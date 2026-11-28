@@ -20,7 +20,7 @@
     { id: 'rapports', label: 'Rapports', icon: 'chart', grp: 'Pilotage', owner: true },
     { id: 'compta', label: 'Comptabilité', icon: 'book', grp: 'Pilotage', owner: true },
     { id: 'parametres', label: 'Paramètres', icon: 'settings', grp: 'Système', owner: true },
-    { id: 'utilisateurs', label: 'Utilisateurs', icon: 'user', grp: 'Système', owner: true },
+    { id: 'utilisateurs', label: 'Vendeurs & propriétaire', icon: 'users', grp: 'Système', owner: true },
     { id: 'sauvegarde', label: 'Sauvegarde', icon: 'save', grp: 'Système' },
   ];
   A.NAV = NAV;
@@ -111,37 +111,29 @@
 
   /* ---------- Premier démarrage : aucun mot de passe par défaut ---------- */
   A.setup = () => {
-    const s = J.db.settings;
     const f = {
-      name: U.field("Nom commercial", 'text', s.name), slogan: U.field('Slogan', 'text', s.slogan),
-      owner: U.field('Propriétaire', 'text', s.owner), phone: U.field('Téléphone', 'tel', s.phone),
-      address: U.field('Adresse', 'text', s.address), nif: U.field('NIF', 'text', s.nif),
-      ninu: U.field('NINU', 'text', s.ninu), rc: U.field("N° d'immatriculation (Registre du commerce)", 'text', s.rc),
-      uname: U.field('Votre nom (compte propriétaire)', 'text', s.owner), login: U.field('Identifiant de connexion', 'text', 'patron'),
+      uname: U.field('Votre nom', 'text', ''), login: U.field("Nom d'utilisateur", 'text', ''),
       pw: U.field('Mot de passe', 'password', ''), pw2: U.field('Confirmer le mot de passe', 'password', ''),
     };
+    f.login.input.autocapitalize = 'none';
     f.pw.input.autocomplete = 'new-password'; f.pw2.input.autocomplete = 'new-password';
     const go = U.safe(() => {
+      if (!f.uname.get()) throw new Error('Indiquez votre nom.');
       if (f.pw.get() !== f.pw2.get()) throw new Error('Les deux mots de passe ne sont pas identiques.');
-      ['name', 'slogan', 'owner', 'phone', 'address', 'nif', 'ninu', 'rc'].forEach((k) => { s[k] = f[k].get(); });
-      if (!s.name) throw new Error('Le nom commercial est obligatoire.');
-      const u = J.createUser(f.uname.get() || s.owner || 'Propriétaire', f.login.get(), 'owner', f.pw.get());
+      const u = J.createUser(f.uname.get(), f.login.get(), 'owner', f.pw.get());
+      if (!J.db.settings.owner) J.db.settings.owner = u.name;
       J.audit(u, 'Installation', 'Compte propriétaire créé');
       J.saveNow();
       A.setUser(u);
       A.go('accueil');
     });
-    const importBtn = h('button', { class: 'btn light block', onclick: () => A.importFile() }, icon('upload'), 'Restaurer une sauvegarde ou un profil');
     return A.authShell([
-      h('div', { class: 'hello' }, 'Installation'), h('div', { class: 'sub' }, 'Votre entreprise, puis votre compte.'),
-      h('div', { class: 'card' }, h('h2', null, '1. Votre entreprise'),
-        h('div', { class: 'grid g2 stack' }, f.name, f.slogan, f.owner, f.phone), f.address,
-        h('div', { class: 'grid g3 stack' }, f.nif, f.ninu, f.rc)),
-      h('div', { class: 'card' }, h('h2', null, '2. Compte du propriétaire'),
-        h('p', { class: 'muted small' }, 'Aucun mot de passe n’est fourni d’avance : choisissez le vôtre. Vous créerez ensuite les comptes des vendeurs.'),
-        h('div', { class: 'grid g2 stack' }, f.uname, f.login, f.pw, f.pw2),
-        h('button', { class: 'btn gold xl block', onclick: go }, icon('check'), 'Créer et commencer')),
-      h('div', { style: { marginTop: '12px' } }, importBtn)], true);
+      h('div', { class: 'hello' }, 'Compte du propriétaire'),
+      h('div', { class: 'sub' }, 'Choisissez votre nom d’utilisateur et votre mot de passe.'),
+      h('div', { class: 'card' }, f.uname, f.login, h('div', { class: 'grid g2 stack' }, f.pw, f.pw2),
+        h('button', { class: 'btn gold xl block', onclick: go }, 'Créer le compte'),
+        h('p', { class: 'small muted', style: { marginTop: '12px', marginBottom: 0 } }, 'Les informations de l’entreprise se règlent ensuite dans Paramètres. Les vendeurs sont ajoutés dans « Vendeurs & propriétaire ».')),
+      h('div', { style: { textAlign: 'center', marginTop: '12px' } }, h('button', { class: 'linkbtn', onclick: () => A.importFile() }, 'Restaurer une sauvegarde'))]);
   };
 
   /* ---------- Connexion ---------- */

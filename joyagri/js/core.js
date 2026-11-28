@@ -384,7 +384,10 @@
 
   /* ---------- États comptables ---------- */
   J.inRange = (key, from, to) => (!from || key >= from) && (!to || key <= to);
+  /** Écritures actives : une écriture d'une fiche annulée est neutralisée et ne compte nulle part. */
+  J.live = (entries) => entries.filter((e) => !e.void);
   J.trialBalance = (entries, accounts, from, to) => {
+    entries = J.live(entries);
     const map = {};
     accounts.forEach((a) => { map[a.code] = { code: a.code, name: a.name, type: a.type, contra: a.contra, debit: 0, credit: 0 }; });
     entries.forEach((e) => {
@@ -401,6 +404,7 @@
     return { rows, totalDebit: td, totalCredit: tc, balanced: td === tc };
   };
   J.ledger = (entries, account, from, to) => {
+    entries = J.live(entries);
     let solde = 0;
     let before = 0;
     const rows = [];
@@ -416,6 +420,7 @@
   };
   /** Compte de résultat par activité (S services, GL crème glacée = G + D + GL, C commun). */
   J.incomeStatement = (entries, accounts, from, to) => {
+    entries = J.live(entries);
     const tb = J.trialBalance(entries, accounts, from, to);
     const byAct = { S: { rev: 0, exp: 0 }, GL: { rev: 0, exp: 0 }, C: { rev: 0, exp: 0 } };
     const detail = {};

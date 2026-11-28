@@ -65,6 +65,10 @@
     const fresh = J.newDB();
     Object.keys(fresh).forEach((k) => { if (db[k] === undefined) db[k] = fresh[k]; });
     db.settings = Object.assign({}, fresh.settings, db.settings);
+    (db.sales || []).filter((x) => x.status === 'annulee').forEach((x) => {
+      (db.entries || []).filter((e) => (x.entryIds || []).includes(e.id) && !e.void).forEach((e) => { e.void = x.cancel || { reason: 'annulée' }; });
+      (db.stockMoves || []).filter((m) => m.ref === x.no && (m.type === 'vente' || m.type === 'annulation') && !m.void).forEach((m) => { m.void = x.cancel || { reason: 'annulée' }; });
+    });
     return db;
   };
   let saveTimer = null;
@@ -256,15 +260,14 @@
     need(reason && reason.trim().length >= 3, "Le motif d'annulation est obligatoire.");
     const sale = J.byId('sales', saleId);
     need(sale && sale.status !== 'annulee', 'Fiche déjà annulée.');
-    const entries = db().entries.filter((e) => (sale.entryIds || []).includes(e.id));
-    if (entries.length) {
-      const rev = J.reverseEntries(entries, J.today(), `Annulation fiche ${sale.no} — ${reason}`, { type: 'annulation', id: sale.id });
-      db().entries.push(rev);
-      sale.entryIds.push(rev.id);
-    }
-    sale.lines.filter((l) => l.kind === 'product').forEach((l) => {
-      const p = J.byId('products', l.refId);
-      if (p) moveStock(p, l.qty, 'annulation', sale.no, reason, J.today(), l.qty ? Math.round(l.cost / l.qty) : p.avgCost);
+    // La fiche annulée ne compte plus nulle part : ses écritures sont neutralisées (gardées pour la trace)
+    const cancel = { date: J.nowISO(), user: user.name, reason };
+    db().entries.filter((e) => (sale.entryIds || []).includes(e.id)).forEach((e) => { e.void = cancel; });
+    // le stock revient comme si la vente n'avait pas eu lieu
+    db().stockMoves.filter((m) => m.ref === sale.no && m.type === 'vente' && !m.void).forEach((m) => {
+      const p = J.byId('products', m.productId);
+      if (p) p.stock = Math.round(((p.stock || 0) - m.qty) * 1000) / 1000;
+      m.void = cancel;
     });
     sale.status = 'annulee';
     sale.cancel = { date: J.nowISO(), user: user.name, reason };
@@ -427,7 +430,7 @@
     const to = session.toIdx != null ? session.toIdx : db().entries.length;
     const out = { sales: 0, collections: 0, expenses: 0, purchases: 0, other: 0 };
     db().entries.slice(session.fromIdx || 0, to).forEach((e) => {
-      if (e.source && e.source.type === 'caisse') return;
+      if (e.void || (e.source && e.source.type === 'caisse')) return;
       e.lines.filter((l) => l.account === '531').forEach((l) => {
         const v = l.debit - l.credit;
         const t = e.source && e.source.type;
@@ -546,6 +549,8 @@
     J.save();
     return asset;
   };
+  /** Date de l'écriture d'amortissement : fin du mois, ou aujourd'hui si le mois n'est pas fini. */
+  const depDate = (m) => { const end = J.lastDayOfMonth(m); return end > J.today() ? J.today() : end; };
   /** Dotation d'un mois pour une liste de biens → lignes d'écriture. */
   const depLines = (assets, m) => {
     const lines = [];
@@ -565,7 +570,7 @@
       let m = a.catchUpFrom;
       while (m <= db().depPostedUntil && m <= untilMonth) {
         const lines = depLines([a], m);
-        if (lines.length) { db().entries.push(J.makeEntry(J.lastDayOfMonth(m), `Amortissement (rattrapage) ${m.slice(5)}/${m.slice(0, 4)} — ${a.name}`, { type: 'amortissement', month: m, asset: a.id }, lines)); count++; }
+        if (lines.length) { db().entries.push(J.makeEntry(depDate(m), `Amortissement (rattrapage) ${m.slice(5)}/${m.slice(0, 4)} — ${a.name}`, { type: 'amortissement', month: m, asset: a.id }, lines)); count++; }
         m = J.nextMonth(m);
       }
       delete a.catchUpFrom;
@@ -573,7 +578,7 @@
     let m = db().depPostedUntil ? J.nextMonth(db().depPostedUntil) : db().assets.map((a) => a.depStart).sort()[0];
     while (m <= untilMonth) {
       const lines = depLines(db().assets, m);
-      if (lines.length) { db().entries.push(J.makeEntry(J.lastDayOfMonth(m), `Amortissements du mois ${m.slice(5)}/${m.slice(0, 4)}`, { type: 'amortissement', month: m }, lines)); count++; }
+      if (lines.length) { db().entries.push(J.makeEntry(depDate(m), `Amortissements du mois ${m.slice(5)}/${m.slice(0, 4)}`, { type: 'amortissement', month: m }, lines)); count++; }
       db().depPostedUntil = m;
       m = J.nextMonth(m);
     }
@@ -636,7 +641,7 @@
     const total = act.S + act.G + act.D;
     const items = Object.values(byItem).map((i) => Object.assign(i, { margin: i.amount - i.cost })).sort((a, b) => b.amount - a.amount);
     const sortObj = (o) => Object.entries(o).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
-    const collected = db().sales.reduce((a, s) => a + (s.payments || []).filter((p) => J.inRange(J.dayKey(p.date), from, to)).reduce((x, p) => x + p.amount, 0), 0);
+    const collected = db().sales.filter((s) => s.status !== 'annulee').reduce((a, s) => a + (s.payments || []).filter((p) => J.inRange(J.dayKey(p.date), from, to)).reduce((x, p) => x + p.amount, 0), 0);
     return { count: sales.length, total, act, items, byClient: sortObj(byClient), bySeller: sortObj(bySeller), byDay, cost, margin: total - cost, disc, collected };
   };
   J.receivables = () => {

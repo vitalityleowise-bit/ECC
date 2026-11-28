@@ -119,7 +119,7 @@
             U.toast(`Inventaire validé : ${res.length} écart(s).`, 'ok'); tab = 'mouv'; draw();
           }) }, icon('check'), "Valider l'inventaire"))));
       } else {
-        const rows = J.db.stockMoves.slice().reverse().slice(0, 300);
+        const rows = J.db.stockMoves.filter((m) => !m.void).slice().reverse().slice(0, 300);
         const lab = { achat: ['Achat', ''], vente: ['Vente', 'blue'], perte: ['Perte', 'red'], inventaire: ['Inventaire', 'gold'], ouverture: ['Ouverture', 'grey'], annulation: ['Annulation', 'grey'] };
         box.appendChild(h('div', { class: 'card' }, rows.length ? U.table(['Date', 'Produit', 'Type', { t: 'Quantité', n: 1 }, { t: 'Valeur', n: 1 }, 'Détail'],
           rows.map((m) => { const p = J.byId('products', m.productId); return h('tr', null, U.td(J.fmtDate(m.date)), U.td(p ? J.productLabel(p) : '?'), U.td(h('span', { class: 'tag ' + (lab[m.type] || ['', ''])[1] }, (lab[m.type] || [m.type])[0])), U.td(h('b', { class: m.qty < 0 ? 'red' : 'green' }, (m.qty > 0 ? '+' : '') + J.fmtQty(m.qty)), 1), U.td(J.fmt(m.value, ''), 1), U.td([m.ref, m.reason].filter(Boolean).join(' — '))); }))
@@ -286,7 +286,14 @@
             h('span', { class: 'avatar' }, icon('wallet')), h('div', { class: 'main' }, h('b', null, c ? c.label : e.category), h('small', null, `${J.fmtDate(e.date)} · ${e.description || ''} · ${J.payLabel(e.mode)}`)), h('b', { class: 'num' }, J.fmt(e.amount)), e.attachment ? icon('image') : null);
         })) : U.empty('wallet', 'Rien pour ce mois.'))));
     };
-    const form = () => {
+    const form = () => A.expenseForm(draw);
+    draw();
+    const mIn = h('input', { type: 'month', class: 'inp sm', value: month, style: { width: 'auto', marginTop: 0 }, onchange: (e) => { month = e.target.value || J.monthKey(); draw(); } });
+    return h('div', null, A.title('Dépenses', mIn, h('button', { class: 'btn gold', onclick: form }, icon('plus'), 'Nouvelle dépense')), box);
+  };
+  /** Formulaire de dépense (utilisé dans Dépenses et dans Comptabilité). */
+  A.expenseForm = (draw) => {
+    {
       let mode = 'cash';
       let att = null;
       const f = {
@@ -300,11 +307,8 @@
         h('label', { class: 'f' }, 'Payée par'), U.seg(J.PAY_MODES.map((m) => [m.id, m.label]), mode, (v) => { mode = v; }, true), h('div', { style: { height: '10px' } }), f.ref, attBtn),
       [{ label: 'Annuler', cls: 'light' }, { label: 'Enregistrer', icon: 'check', cls: 'gold', click: () => {
         J.addExpense({ category: f.cat.get(), amount: f.amt.get(), date: f.date.get(), description: f.desc.get(), act: f.act.get() || undefined, mode, ref: f.ref.get(), attachment: att }, A.user);
-        U.toast('Dépense enregistrée.', 'ok'); draw();
+        U.toast('Dépense enregistrée.', 'ok'); if (draw) draw();
       } }]);
-    };
-    draw();
-    const mIn = h('input', { type: 'month', class: 'inp sm', value: month, style: { width: 'auto', marginTop: 0 }, onchange: (e) => { month = e.target.value || J.monthKey(); draw(); } });
-    return h('div', null, A.title('Dépenses', mIn, h('button', { class: 'btn gold', onclick: form }, icon('plus'), 'Nouvelle dépense')), box);
+    }
   };
 })(window);

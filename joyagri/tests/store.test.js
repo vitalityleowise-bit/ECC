@@ -89,6 +89,11 @@ t('annulation : seulement le propriétaire, stock remis, écritures contre-pass�
   assert.strictEqual(s1.status, 'annulee');
   assert.strictEqual(cone.stock, 73 + 3);
   assert.ok(J.db.sales.includes(s1), 'la fiche est gardée');
+  const its = J.db.entries.filter((e) => s1.entryIds.includes(e.id));
+  assert.ok(its.length && its.every((e) => e.void), 'écritures neutralisées');
+  const tb = J.trialBalance(J.db.entries, J.db.accounts);
+  assert.ok(!tb.rows.some((r) => r.code === '7072'), 'la vente annulée ne compte plus en chiffre d’affaires');
+  assert.strictEqual(J.salesReport(null, null).collected, J.db.sales.filter((x) => x.status !== 'annulee').reduce((a, x) => a + J.salePaid(x), 0));
   balanced();
 });
 

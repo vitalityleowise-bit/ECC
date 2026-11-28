@@ -69,19 +69,171 @@
     return h('div', null, A.title('Rapports'), per, box);
   };
 
-  /* ================= COMPTABILITÉ ================= */
-  const TABS = [['ouverture', "Bilan d'ouverture"], ['immo', 'Immobilisations & amortissements'], ['journal', 'Journal'], ['grandlivre', 'Grand livre'], ['balance', 'Balance'], ['bilan', 'Bilan'], ['resultat', 'Compte de résultat'], ['tresorerie', 'Trésorerie'], ['plan', 'Plan comptable']];
+  /* ================= SYSTÈME COMPTABLE ================= */
+  const TABS = [
+    ['apercu', 'Vue d’ensemble', 'home'], ['actifs', 'Actifs', 'box'], ['passifs', 'Passifs', 'truck'], ['capitaux', 'Capitaux propres', 'bank'],
+    ['bilan', 'Bilan', 'book'], ['balance', 'Balance de vérification', 'check'], ['resultat', 'État des résultats', 'chart'],
+    ['revdep', 'Revenus & dépenses', 'wallet'], ['immo', 'Amortissements', 'refresh'],
+  ];
+  const TOOLS = [['ouverture', "Bilan d'ouverture"], ['journal', 'Journal'], ['grandlivre', 'Grand livre'], ['tresorerie', 'Trésorerie'], ['plan', 'Plan comptable']];
   A.screens.compta = () => {
-    let tab = A.param('tab') || (J.db.opening.done ? 'resultat' : 'ouverture');
+    let tab = A.param('tab') || (J.db.opening.done ? 'apercu' : 'ouverture');
     const box = h('div');
-    const draw = () => { box.innerHTML = ''; box.appendChild((C[tab] || C.resultat)(draw)); };
-    const sel = h('select', { class: 'inp', style: { marginTop: 0 }, onchange: (e) => { tab = e.target.value; draw(); } }, TABS.map(([v, t]) => h('option', { value: v, selected: v === tab ? 'selected' : null }, t)));
+    const tabsEl = h('div', { class: 'ctabs', role: 'tablist' });
+    const toolsEl = h('div', { class: 'ctools' });
+    const draw = () => {
+      tabsEl.innerHTML = ''; toolsEl.innerHTML = '';
+      TABS.forEach(([v, t, ic]) => tabsEl.appendChild(h('button', { class: v === tab ? 'on' : '', role: 'tab', 'aria-selected': v === tab ? 'true' : 'false', onclick: () => { tab = v; draw(); } }, icon(ic), t)));
+      toolsEl.appendChild(h('span', { class: 'small muted' }, 'Outils :'));
+      TOOLS.forEach(([v, t]) => toolsEl.appendChild(h('button', { class: 'linkbtn' + (v === tab ? ' on' : ''), onclick: () => { tab = v; draw(); } }, t)));
+      box.innerHTML = '';
+      box.appendChild((C[tab] || C.apercu)(draw, (v) => { tab = v; draw(); }));
+    };
     draw();
     const tb = J.trialBalance(J.db.entries, J.db.accounts);
-    return h('div', null, A.title('Comptabilité', tb.balanced ? h('span', { class: 'tag' }, icon('check'), 'Balance équilibrée') : h('span', { class: 'tag red' }, 'Balance déséquilibrée !')),
-      h('div', { style: { marginBottom: '12px', maxWidth: '420px' } }, sel), box);
+    return h('div', null, A.title('Comptabilité', tb.balanced ? h('span', { class: 'tag' }, icon('check'), 'Débit = Crédit') : h('span', { class: 'tag red' }, 'Balance déséquilibrée !')),
+      tabsEl, toolsEl, box);
   };
   const C = {};
+
+  /* ---------- Outils d'état financier ---------- */
+  const fiscalStart = () => J.today().slice(0, 4) + '-01-01';
+  /** Situation à une date : soldes par compte, résultat de l'exercice, classement Actifs / Passifs / Capitaux propres. */
+  const situation = (to) => {
+    const tb = J.trialBalance(J.db.entries, J.db.accounts, null, to);
+    const is = J.incomeStatement(J.db.entries, J.db.accounts, null, to);
+    const sol = (code) => (tb.rows.find((r) => r.code === code) || { solde: 0 }).solde;
+    const name = (code) => accName(code);
+    const used = new Set();
+    const take = (code) => { used.add(code); return sol(code); };
+    const immo = J.ASSET_CATEGORIES.map((c) => ({ l: c.label, code: c.acc, brut: take(c.acc), am: -take(c.dep) })).filter((x) => x.brut || x.am);
+    const stock = [{ l: name('37'), code: '37', v: take('37') }].filter((x) => x.v);
+    const rec = take('411');
+    const creances = rec > 0 ? [{ l: 'Clients — créances', code: '411', v: rec }] : [];
+    const treso = ['531', '512', '5141', '5142'].map((c) => ({ l: name(c), code: c, v: take(c) })).filter((x) => x.v);
+    const dettesLT = [{ l: name('164'), code: '164', v: -take('164') }].filter((x) => x.v);
+    const dettesCT = [{ l: 'Fournisseurs', code: '401', v: -take('401') }, { l: 'Personnel — salaires à payer', code: '421', v: -take('421') }].filter((x) => x.v);
+    if (rec < 0) dettesCT.push({ l: 'Avances reçues des clients', code: '411', v: -rec });
+    const cap = [{ l: 'Capital — apport du propriétaire', code: '101', v: -take('101') }, { l: "Compte de l'exploitant (apports / retraits)", code: '108', v: -take('108') }].filter((x) => x.v);
+    // tout autre compte de bilan non prévu
+    tb.rows.filter((r) => !used.has(r.code) && r.solde && (r.type === 'A' || r.type === 'P' || r.type === 'K')).forEach((r) => {
+      if (r.type === 'A') creances.push({ l: r.name, code: r.code, v: r.solde });
+      else if (r.type === 'P') dettesCT.push({ l: r.name, code: r.code, v: -r.solde });
+      else cap.push({ l: r.name, code: r.code, v: -r.solde });
+    });
+    const sum = (arr, k) => arr.reduce((a, x) => a + (k ? x[k] : x.v), 0);
+    const immoNet = immo.reduce((a, x) => a + x.brut - x.am, 0);
+    const actifCirc = sum(stock) + sum(creances);
+    const totalActifs = immoNet + actifCirc + sum(treso);
+    const totalPassifs = sum(dettesLT) + sum(dettesCT);
+    const totalCap = sum(cap) + is.result;
+    return { tb, is, immo, immoNet, stock, creances, actifCirc, treso, totalTreso: sum(treso), dettesLT, dettesCT, totalPassifs, cap, totalCap, totalActifs, result: is.result, ok: totalActifs === totalPassifs + totalCap };
+  };
+  /** Présentation « état financier » : en-tête entreprise, sections, sous-totaux, totaux soulignés, impression A4. */
+  const stmt = (title, period, rows, extra) => {
+    const s = J.db.settings;
+    const body = h('table', { class: 'stmt-t' }, h('tbody', null, rows.filter(Boolean).map((r) => {
+      if (r.t === 'h') return h('tr', { class: 'sh' }, h('td', { colspan: 2 }, r.l));
+      if (r.t === 'sub') return h('tr', { class: 'sub' }, h('td', null, r.l), h('td', { class: 'n' }, J.fmt(r.v, '')));
+      if (r.t === 'tot') return h('tr', { class: 'tot' + (r.neg ? ' neg' : '') }, h('td', null, r.l), h('td', { class: 'n' }, J.fmt(r.v)));
+      if (r.t === 'sp') return h('tr', { class: 'sp' }, h('td', { colspan: 2 }));
+      return h('tr', { class: 'ln' }, h('td', null, r.code ? h('span', { class: 'code' }, r.code) : null, r.l, r.note ? h('small', null, r.note) : null), h('td', { class: 'n' + (r.v < 0 ? ' red' : '') }, J.fmt(r.v, '')));
+    })));
+    const doc = h('div', { class: 'stmt' },
+      h('div', { class: 'stmt-h' }, h('img', { src: A.logo(), alt: '' }), h('div', null, h('div', { class: 'co' }, s.name), h('div', { class: 'small muted' }, [s.address, s.nif && 'NIF ' + s.nif].filter(Boolean).join(' · '))),
+        h('div', { class: 'ttl' }, h('b', null, title), h('div', { class: 'small muted' }, period), h('div', { class: 'small muted' }, 'Montants en gourdes (HTG)'))),
+      body, extra || null);
+    const printBtn = h('button', { class: 'btn sm light', onclick: () => J.print.printHTML(`<div class="stmt print">${doc.innerHTML}</div>`, 'A4') }, icon('print'), 'Imprimer');
+    return h('div', { class: 'card stmt-card' }, h('div', { class: 'row end', style: { marginBottom: '8px' } }, printBtn), doc);
+  };
+  const lines = (arr) => arr.map((x) => ({ l: x.l, code: x.code, v: x.v }));
+  const dateBar = (onchange, label) => {
+    const inp = h('input', { type: 'date', class: 'inp sm', value: J.today(), style: { width: 'auto', marginTop: 0 }, onchange: (e) => onchange(e.target.value || J.today()) });
+    return h('div', { class: 'row', style: { marginBottom: '12px' } }, h('span', { class: 'small muted' }, label || 'Situation au'), inp);
+  };
+
+  /* ----- Vue d'ensemble ----- */
+  C.apercu = (redraw, goTab) => {
+    const st = situation(J.today());
+    const y0 = fiscalStart();
+    const isY = J.incomeStatement(J.db.entries, J.db.accounts, y0, J.today());
+    const m0 = J.today().slice(0, 8) + '01';
+    const isM = J.incomeStatement(J.db.entries, J.db.accounts, m0, J.today());
+    const max = Math.max(1, st.totalActifs, st.totalPassifs + Math.max(0, st.totalCap));
+    const bar = (l, v, c) => h('div', { class: 'eqbar' }, h('div', { class: 'small muted' }, l), h('div', { class: 'eqtrack' }, h('i', { class: c, style: { width: `${Math.max(1, Math.abs(v) / max * 100)}%` } })), h('b', { class: 'num' }, J.fmt(v)));
+    const todo = [];
+    if (!J.db.opening.done) todo.push(h('button', { class: 'alert', onclick: () => goTab('ouverture') }, icon('alert'), "Le bilan d'ouverture n'est pas encore saisi."));
+    const lastFull = J.monthKey(new Date(Date.UTC(+J.today().slice(0, 4), +J.today().slice(5, 7) - 2, 15)).toISOString());
+    if (J.db.assets.length && (!J.db.depPostedUntil || J.db.depPostedUntil < lastFull)) todo.push(h('button', { class: 'alert', onclick: () => goTab('immo') }, icon('clock'), 'Des amortissements mensuels restent à passer.'));
+    const card = (l, v, sub, cls, t) => h('button', { class: 'kpi kbtn ' + (cls || ''), onclick: () => goTab(t) }, h('div', { class: 'l' }, l), h('div', { class: 'v' }, J.fmt(v)), h('div', { class: 's' }, sub));
+    return h('div', null,
+      h('div', { class: 'grid g4' }, card('Total des actifs', st.totalActifs, 'ce que l’entreprise possède', '', 'actifs'), card('Total des passifs', st.totalPassifs, 'ce que l’entreprise doit', 'red', 'passifs'),
+        card('Capitaux propres', st.totalCap, 'part du propriétaire', 'gold', 'capitaux'), card('Résultat de l’exercice', isY.result, isY.result >= 0 ? `bénéfice depuis le ${J.fmtDate(y0)}` : `perte depuis le ${J.fmtDate(y0)}`, 'blue', 'resultat')),
+      todo.length ? h('div', { class: 'list', style: { marginTop: '12px' } }, todo) : null,
+      h('div', { class: 'grid g2 stack', style: { marginTop: '12px' } },
+        h('div', { class: 'card' }, h('h2', null, 'Équation du bilan', st.ok ? h('span', { class: 'tag' }, icon('check'), 'Équilibrée') : h('span', { class: 'tag red' }, 'Écart')),
+          bar('Actifs', st.totalActifs, 'c1'), bar('Passifs', st.totalPassifs, 'c3'), bar('Capitaux propres', st.totalCap, 'c2'),
+          h('p', { class: 'small muted', style: { marginBottom: 0 } }, 'Actifs = Passifs + Capitaux propres')),
+        h('div', { class: 'card' }, h('h2', null, 'Ce mois-ci'),
+          h('div', { class: 'grid g3' }, U.kpi('Revenus', J.fmt(isM.revenue), 'calculés automatiquement'), U.kpi('Charges', J.fmt(isM.expenses), 'dépenses + coûts', 'red'), U.kpi('Résultat', J.fmt(isM.result), null, isM.result >= 0 ? 'gold' : 'red')),
+          h('div', { class: 'row', style: { marginTop: '12px' } }, h('button', { class: 'btn soft', onclick: () => A.expenseForm(redraw) }, icon('plus'), 'Nouvelle dépense'), h('button', { class: 'btn light', onclick: () => goTab('revdep') }, 'Voir revenus & dépenses')))),
+      h('div', { class: 'grid g3', style: { marginTop: '12px' } },
+        h('div', { class: 'card' }, h('h2', null, 'Trésorerie'), st.treso.length ? st.treso.map((x) => h('div', { class: 'kv' }, h('span', null, x.l), h('b', null, J.fmt(x.v)))) : h('p', { class: 'muted' }, '—'), h('div', { class: 'kv tot' }, h('span', null, 'Total'), h('b', null, J.fmt(st.totalTreso)))),
+        h('div', { class: 'card' }, h('h2', null, 'Clients et fournisseurs'), h('div', { class: 'kv' }, h('span', null, 'Clients nous doivent'), h('b', null, J.fmt(Math.max(0, st.tb.rows.filter((r) => r.code === '411').reduce((a, r) => a + r.solde, 0))))),
+          h('div', { class: 'kv' }, h('span', null, 'Nous devons aux fournisseurs'), h('b', null, J.fmt(-st.tb.rows.filter((r) => r.code === '401').reduce((a, r) => a + r.solde, 0))))),
+        h('div', { class: 'card' }, h('h2', null, 'Immobilisations'), h('div', { class: 'kv' }, h('span', null, 'Valeur d’achat'), h('b', null, J.fmt(st.immo.reduce((a, x) => a + x.brut, 0)))),
+          h('div', { class: 'kv' }, h('span', null, 'Amortissements cumulés'), h('b', null, J.fmt(st.immo.reduce((a, x) => a + x.am, 0)))), h('div', { class: 'kv tot' }, h('span', null, 'Valeur nette'), h('b', null, J.fmt(st.immoNet))))));
+  };
+
+  /* ----- Actifs ----- */
+  C.actifs = () => {
+    const box = h('div');
+    const draw = (to) => {
+      const st = situation(to);
+      box.innerHTML = '';
+      box.appendChild(stmt('ACTIFS', `au ${J.fmtDate(to)}`, [
+        { t: 'h', l: 'Actifs immobilisés' },
+        ...st.immo.map((x) => ({ l: x.l, code: x.code, v: x.brut - x.am, note: ` brut ${J.fmt(x.brut, '')} − amort. ${J.fmt(x.am, '')}` })),
+        { t: 'sub', l: 'Total actifs immobilisés (nets)', v: st.immoNet },
+        { t: 'h', l: 'Actifs circulants' }, ...lines(st.stock), ...lines(st.creances),
+        { t: 'sub', l: 'Total actifs circulants', v: st.actifCirc },
+        { t: 'h', l: 'Trésorerie' }, ...lines(st.treso), { t: 'sub', l: 'Total trésorerie', v: st.totalTreso },
+        { t: 'tot', l: 'TOTAL DES ACTIFS', v: st.totalActifs },
+      ]));
+    };
+    draw(J.today());
+    return h('div', null, dateBar(draw), box);
+  };
+  /* ----- Passifs ----- */
+  C.passifs = () => {
+    const box = h('div');
+    const draw = (to) => {
+      const st = situation(to);
+      box.innerHTML = '';
+      box.appendChild(stmt('PASSIFS', `au ${J.fmtDate(to)}`, [
+        { t: 'h', l: 'Dettes à long terme' }, ...lines(st.dettesLT), { t: 'sub', l: 'Total dettes à long terme', v: st.dettesLT.reduce((a, x) => a + x.v, 0) },
+        { t: 'h', l: 'Dettes à court terme' }, ...lines(st.dettesCT), { t: 'sub', l: 'Total dettes à court terme', v: st.dettesCT.reduce((a, x) => a + x.v, 0) },
+        { t: 'tot', l: 'TOTAL DES PASSIFS', v: st.totalPassifs },
+      ]));
+    };
+    draw(J.today());
+    return h('div', null, dateBar(draw), box);
+  };
+  /* ----- Capitaux propres ----- */
+  C.capitaux = (redraw, goTab) => {
+    const box = h('div');
+    const draw = (to) => {
+      const st = situation(to);
+      box.innerHTML = '';
+      box.appendChild(stmt('CAPITAUX PROPRES', `au ${J.fmtDate(to)}`, [
+        { t: 'h', l: 'Apports et retraits' }, ...lines(st.cap),
+        { t: 'h', l: 'Résultat' }, { l: st.result >= 0 ? 'Bénéfice accumulé' : 'Perte accumulée', code: '12', v: st.result },
+        { t: 'tot', l: 'TOTAL DES CAPITAUX PROPRES', v: st.totalCap },
+      ], h('div', { class: 'row', style: { marginTop: '14px' } }, h('button', { class: 'btn sm light', onclick: () => goTab('tresorerie') }, icon('plus'), 'Apport ou retrait du propriétaire'))));
+    };
+    draw(J.today());
+    return h('div', null, dateBar(draw), box);
+  };
 
   /* ----- Bilan d'ouverture ----- */
   C.ouverture = (redraw) => {
@@ -303,7 +455,7 @@
     const box = h('div');
     const per = A.period((st) => {
       box.innerHTML = '';
-      const rows = J.db.entries.filter((e) => J.inRange(e.date, st.from, st.to)).sort((a, b) => (a.date + a.createdAt).localeCompare(b.date + b.createdAt));
+      const rows = J.live(J.db.entries).filter((e) => J.inRange(e.date, st.from, st.to)).sort((a, b) => (a.date + a.createdAt).localeCompare(b.date + b.createdAt));
       const td = rows.reduce((a, e) => a + e.lines.reduce((x, l) => x + l.debit, 0), 0);
       box.append(h('div', { class: 'row between', style: { marginBottom: '10px' } }, h('span', { class: 'muted' }, `${rows.length} écriture(s) · total ${J.fmt(td)}`),
         h('button', { class: 'btn sm light', onclick: () => U.download('journal.csv', U.csv([['Date', 'Libellé', 'Compte', 'Intitulé', 'Débit', 'Crédit']].concat(...rows.map((e) => e.lines.map((l) => [J.fmtDate(e.date), e.label, l.account, accName(l.account), J.fromC(l.debit), J.fromC(l.credit)])))), 'text/csv') }, icon('download'), 'CSV')));
@@ -323,21 +475,30 @@
         U.table(['Date', 'Libellé', { t: 'Débit', n: 1 }, { t: 'Crédit', n: 1 }, { t: 'Solde', n: 1 }],
           [st.from ? h('tr', null, U.td(J.fmtDate(st.from)), U.td(h('i', null, 'Solde antérieur')), h('td'), h('td'), U.td(J.fmt(L.before, ''), 1)) : null].concat(L.rows.map((r) => h('tr', null, U.td(J.fmtDate(r.date)), U.td(r.label), U.td(r.debit ? J.fmt(r.debit, '') : '', 1), U.td(r.credit ? J.fmt(r.credit, '') : '', 1), U.td(h('b', null, J.fmt(r.solde, '')), 1)))))));
     };
-    const used = new Set(); J.db.entries.forEach((e) => e.lines.forEach((l) => used.add(l.account)));
+    const used = new Set(); J.live(J.db.entries).forEach((e) => e.lines.forEach((l) => used.add(l.account)));
     const sel = U.field('Compte', 'select', acc, { options: J.db.accounts.filter((a) => used.has(a.code)).map((a) => [a.code, `${a.code} — ${a.name}`]), onchange: (e) => { acc = e.target.value; draw(); } });
     const per = A.period((s) => { st = s; draw(); }, 'tout');
     setTimeout(per.start, 0);
     return h('div', null, h('div', { style: { maxWidth: '520px' } }, sel), per, box);
   };
+  /* ----- Balance de vérification ----- */
   C.balance = () => {
     const box = h('div');
     const per = A.period((st) => {
       box.innerHTML = '';
       const tb = J.trialBalance(J.db.entries, J.db.accounts, st.from, st.to);
-      box.appendChild(h('div', { class: 'card' }, h('h2', null, 'Balance générale', tb.balanced ? h('span', { class: 'tag' }, icon('check'), 'Débit = Crédit') : h('span', { class: 'tag red' }, 'Déséquilibre')),
-        U.table(['Compte', 'Intitulé', { t: 'Débit', n: 1 }, { t: 'Crédit', n: 1 }, { t: 'Solde débiteur', n: 1 }, { t: 'Solde créditeur', n: 1 }],
+      const sd = tb.rows.reduce((a, r) => a + Math.max(0, r.solde), 0);
+      const sc = tb.rows.reduce((a, r) => a + Math.max(0, -r.solde), 0);
+      const s = J.db.settings;
+      const doc = h('div', { class: 'stmt' },
+        h('div', { class: 'stmt-h' }, h('img', { src: A.logo(), alt: '' }), h('div', null, h('div', { class: 'co' }, s.name), h('div', { class: 'small muted' }, s.address || '')),
+          h('div', { class: 'ttl' }, h('b', null, 'BALANCE DE VÉRIFICATION'), h('div', { class: 'small muted' }, per.label()), tb.balanced ? h('span', { class: 'tag' }, icon('check'), 'Débit = Crédit') : h('span', { class: 'tag red' }, 'Déséquilibre'))),
+        U.table(['Compte', 'Intitulé', { t: 'Mouvement débit', n: 1 }, { t: 'Mouvement crédit', n: 1 }, { t: 'Solde débiteur', n: 1 }, { t: 'Solde créditeur', n: 1 }],
           tb.rows.map((r) => h('tr', null, U.td(h('b', null, r.code)), U.td(r.name), U.td(J.fmt(r.debit, ''), 1), U.td(J.fmt(r.credit, ''), 1), U.td(r.solde > 0 ? J.fmt(r.solde, '') : '', 1), U.td(r.solde < 0 ? J.fmt(-r.solde, '') : '', 1))),
-          h('tr', null, h('td', null, 'TOTAL'), h('td'), U.td(J.fmt(tb.totalDebit, ''), 1), U.td(J.fmt(tb.totalCredit, ''), 1), U.td(J.fmt(tb.rows.reduce((a, r) => a + Math.max(0, r.solde), 0), ''), 1), U.td(J.fmt(tb.rows.reduce((a, r) => a + Math.max(0, -r.solde), 0), ''), 1)))));
+          h('tr', null, h('td', null, 'TOTAUX'), h('td'), U.td(J.fmt(tb.totalDebit, ''), 1), U.td(J.fmt(tb.totalCredit, ''), 1), U.td(J.fmt(sd, ''), 1), U.td(J.fmt(sc, ''), 1))));
+      box.appendChild(h('div', { class: 'card stmt-card' }, h('div', { class: 'row end', style: { marginBottom: '8px' } },
+        h('button', { class: 'btn sm light', onclick: () => U.download('balance-de-verification.csv', U.csv([['Compte', 'Intitulé', 'Débit', 'Crédit', 'Solde débiteur', 'Solde créditeur']].concat(tb.rows.map((r) => [r.code, r.name, J.fromC(r.debit), J.fromC(r.credit), r.solde > 0 ? J.fromC(r.solde) : '', r.solde < 0 ? J.fromC(-r.solde) : '']))), 'text/csv') }, icon('download'), 'CSV'),
+        h('button', { class: 'btn sm light', onclick: () => J.print.printHTML(`<div class="stmt print">${doc.innerHTML}</div>`, 'A4') }, icon('print'), 'Imprimer')), doc));
     }, 'tout');
     setTimeout(per.start, 0);
     return h('div', null, per, box);
@@ -345,45 +506,109 @@
 
   /* ----- Bilan ----- */
   C.bilan = () => {
-    const to = J.today();
-    const bs = J.balanceSheet(J.db.entries, J.db.accounts, to);
-    const tb = J.trialBalance(J.db.entries, J.db.accounts, null, to);
-    const sol = (code) => (tb.rows.find((r) => r.code === code) || { solde: 0 }).solde;
-    const immo = J.ASSET_CATEGORIES.map((c) => ({ l: c.label, brut: sol(c.acc), am: -sol(c.dep) })).filter((x) => x.brut || x.am);
-    const row = (l, v, b) => h('tr', null, U.td(b ? h('b', null, l) : l), U.td(b ? h('b', null, J.fmt(v, '')) : J.fmt(v, ''), 1));
-    const treso = ['531', '512', '5141', '5142'].map((c) => [accName(c), sol(c)]).filter((x) => x[1]);
-    const actif = h('div', { class: 'card' }, h('h2', null, 'ACTIF'), U.table(['', { t: 'Brut', n: 1 }, { t: 'Amort.', n: 1 }, { t: 'Net', n: 1 }],
-      immo.map((x) => h('tr', null, U.td(x.l), U.td(J.fmt(x.brut, ''), 1), U.td(J.fmt(x.am, ''), 1), U.td(J.fmt(x.brut - x.am, ''), 1)))
-        .concat([h('tr', null, U.td(h('b', null, 'Immobilisations nettes')), h('td'), h('td'), U.td(h('b', null, J.fmt(immo.reduce((a, x) => a + x.brut - x.am, 0), '')), 1))]),
-      null), U.table(['', { t: 'Montant', n: 1 }], [row('Stock de crème glacée', sol('37')), row('Clients (créances)', sol('411'))].concat(treso.map(([l, v]) => row(l, v))),
-      row('TOTAL ACTIF', bs.totalAssets, true)));
-    const passif = h('div', { class: 'card' }, h('h2', null, 'PASSIF'), U.table(['', { t: 'Montant', n: 1 }], [
-      row('Capital — apport du propriétaire', -sol('101')), row("Compte de l'exploitant", -sol('108')), row('Résultat de la période', bs.result),
-      row('Capitaux propres', -sol('101') - sol('108') + bs.result, true), row('Emprunts', -sol('164')), row('Fournisseurs', -sol('401')), sol('421') ? row('Personnel', -sol('421')) : null,
-      row('TOTAL PASSIF', bs.totalLiab, true)].filter(Boolean)));
-    return h('div', null, h('p', { class: 'muted' }, `Bilan au ${J.fmtDate(to)} `, bs.balanced ? h('span', { class: 'tag' }, icon('check'), 'Actif = Passif') : h('span', { class: 'tag red' }, 'Écart ' + J.fmt(bs.totalAssets - bs.totalLiab))),
-      h('div', { class: 'grid g2 stack' }, actif, passif));
+    const box = h('div');
+    const draw = (to) => {
+      const st = situation(to);
+      box.innerHTML = '';
+      const s = J.db.settings;
+      const side = (title, rows) => h('div', { class: 'bcol' }, h('div', { class: 'bhead' }, title), h('table', { class: 'stmt-t' }, h('tbody', null, rows.filter(Boolean).map((r) => {
+        if (r.t === 'h') return h('tr', { class: 'sh' }, h('td', { colspan: 2 }, r.l));
+        if (r.t === 'sub') return h('tr', { class: 'sub' }, h('td', null, r.l), h('td', { class: 'n' }, J.fmt(r.v, '')));
+        if (r.t === 'tot') return h('tr', { class: 'tot' }, h('td', null, r.l), h('td', { class: 'n' }, J.fmt(r.v)));
+        return h('tr', { class: 'ln' }, h('td', null, r.l), h('td', { class: 'n' + (r.v < 0 ? ' red' : '') }, J.fmt(r.v, '')));
+      }))));
+      const actif = side('ACTIFS', [
+        { t: 'h', l: 'Actifs immobilisés' }, ...st.immo.map((x) => ({ l: x.l, v: x.brut - x.am })), { t: 'sub', l: 'Total immobilisé', v: st.immoNet },
+        { t: 'h', l: 'Actifs circulants' }, ...lines(st.stock), ...lines(st.creances), { t: 'sub', l: 'Total circulant', v: st.actifCirc },
+        { t: 'h', l: 'Trésorerie' }, ...lines(st.treso), { t: 'sub', l: 'Total trésorerie', v: st.totalTreso },
+        { t: 'tot', l: 'TOTAL ACTIFS', v: st.totalActifs }]);
+      const passif = side('PASSIFS ET CAPITAUX PROPRES', [
+        { t: 'h', l: 'Capitaux propres' }, ...lines(st.cap), { l: st.result >= 0 ? 'Résultat (bénéfice)' : 'Résultat (perte)', v: st.result }, { t: 'sub', l: 'Total capitaux propres', v: st.totalCap },
+        { t: 'h', l: 'Dettes à long terme' }, ...lines(st.dettesLT), { t: 'sub', l: 'Total long terme', v: st.dettesLT.reduce((a, x) => a + x.v, 0) },
+        { t: 'h', l: 'Dettes à court terme' }, ...lines(st.dettesCT), { t: 'sub', l: 'Total court terme', v: st.dettesCT.reduce((a, x) => a + x.v, 0) },
+        { t: 'tot', l: 'TOTAL PASSIFS + CAPITAUX', v: st.totalPassifs + st.totalCap }]);
+      const doc = h('div', { class: 'stmt' },
+        h('div', { class: 'stmt-h' }, h('img', { src: A.logo(), alt: '' }), h('div', null, h('div', { class: 'co' }, s.name), h('div', { class: 'small muted' }, [s.address, s.nif && 'NIF ' + s.nif].filter(Boolean).join(' · '))),
+          h('div', { class: 'ttl' }, h('b', null, 'BILAN'), h('div', { class: 'small muted' }, `au ${J.fmtDate(to)}`), st.ok ? h('span', { class: 'tag' }, icon('check'), 'Actifs = Passifs + Capitaux') : h('span', { class: 'tag red' }, 'Écart ' + J.fmt(st.totalActifs - st.totalPassifs - st.totalCap)))),
+        h('div', { class: 'bilan2' }, actif, passif));
+      box.appendChild(h('div', { class: 'card stmt-card' }, h('div', { class: 'row end', style: { marginBottom: '8px' } }, h('button', { class: 'btn sm light', onclick: () => J.print.printHTML(`<div class="stmt print">${doc.innerHTML}</div>`, 'A4') }, icon('print'), 'Imprimer')), doc));
+    };
+    draw(J.today());
+    return h('div', null, dateBar(draw, 'Bilan au'), box);
   };
 
-  /* ----- Compte de résultat par activité ----- */
+  /* ----- État des résultats ----- */
   C.resultat = () => {
     const box = h('div');
     const per = A.period((st) => {
       box.innerHTML = '';
       const is = J.incomeStatement(J.db.entries, J.db.accounts, st.from, st.to);
+      const v = (code) => is.rows.filter((r) => r.code === code).reduce((a, r) => a + (code[0] === '7' ? -r.solde : r.solde), 0);
+      const used = (code) => is.rows.some((r) => r.code === code && r.solde);
+      const rev = ['7061', '7071', '7072'].map((c) => ({ l: accName(c), code: c, v: v(c) }));
+      const ca = rev.reduce((a, x) => a + x.v, 0);
+      const cogs = v('6071');
+      const charges = is.rows.filter((r) => r.type === 'C' && !['6071', '681', '675'].includes(r.code) && r.solde).map((r) => ({ l: r.name, code: r.code, v: r.solde }));
+      const tch = charges.reduce((a, x) => a + x.v, 0);
+      const dot = v('681');
+      const rex = ca - cogs - tch - dot;
+      const autresP = is.rows.filter((r) => r.type === 'R' && !['7061', '7071', '7072'].includes(r.code) && r.solde).map((r) => ({ l: r.name, code: r.code, v: -r.solde }));
+      const autresC = used('675') ? [{ l: accName('675'), code: '675', v: v('675') }] : [];
+      const net = rex + autresP.reduce((a, x) => a + x.v, 0) - autresC.reduce((a, x) => a + x.v, 0);
+      box.appendChild(stmt('ÉTAT DES RÉSULTATS', per.label(), [
+        { t: 'h', l: 'Revenus (calculés automatiquement à partir des ventes)' }, ...rev, { t: 'sub', l: "Chiffre d'affaires", v: ca },
+        { l: 'Coût d’achat des glaces vendues', code: '6071', v: -cogs }, { t: 'sub', l: 'MARGE BRUTE', v: ca - cogs },
+        { t: 'h', l: 'Charges d’exploitation (dépenses)' }, ...charges.map((x) => Object.assign(x, { v: -x.v })), { t: 'sub', l: 'Total des charges d’exploitation', v: -tch },
+        { t: 'h', l: 'Amortissements' }, { l: 'Dotations aux amortissements', code: '681', v: -dot },
+        { t: 'sub', l: "RÉSULTAT D'EXPLOITATION", v: rex },
+        autresP.length || autresC.length ? { t: 'h', l: 'Autres produits et charges' } : null, ...autresP, ...autresC.map((x) => Object.assign(x, { v: -x.v })),
+        { t: 'tot', l: net >= 0 ? 'RÉSULTAT NET — BÉNÉFICE' : 'RÉSULTAT NET — PERTE', v: net, neg: net < 0 },
+      ]));
       const acts = ['S', 'GL', 'C'];
-      const codes = [...new Set(Object.keys(is.detail).map((k) => k.split('|')[0]))].sort();
-      const v = (code, act) => is.detail[code + '|' + act] || 0;
-      const line = (code) => h('tr', null, U.td(`${code} — ${accName(code)}`), acts.map((a) => U.td(v(code, a) ? J.fmt(v(code, a), '') : '', 1)), U.td(h('b', null, J.fmt(acts.reduce((x, a) => x + v(code, a), 0), '')), 1));
-      const tot = (label, key) => h('tr', null, U.td(h('b', null, label)), acts.map((a) => U.td(h('b', null, J.fmt(is.byAct[a][key], '')), 1)), U.td(h('b', null, J.fmt(acts.reduce((x, a) => x + is.byAct[a][key], 0), '')), 1));
       const g = is.glMargin;
+      box.appendChild(h('div', { class: 'grid g2 stack', style: { marginTop: '12px' } },
+        h('div', { class: 'card' }, h('h2', null, 'Résultat par activité'), U.table(['', { t: 'Services agricoles', n: 1 }, { t: 'Crème glacée', n: 1 }, { t: 'Commun', n: 1 }],
+          [['Revenus', 'rev'], ['Charges', 'exp'], ['Résultat', 'result']].map(([l, k]) => h('tr', null, U.td(h('b', null, l)), acts.map((a) => U.td(h(k === 'result' ? 'b' : 'span', { class: k === 'result' && is.byAct[a][k] < 0 ? 'red' : '' }, J.fmt(is.byAct[a][k], '')), 1)))))),
+        h('div', { class: 'card' }, h('h2', null, 'Marge crème glacée : gros / détail'), U.table(['', { t: 'Ventes', n: 1 }, { t: 'Coût', n: 1 }, { t: 'Marge', n: 1 }, { t: 'Taux', n: 1 }],
+          [['Gros', g.gros], ['Détail', g.detail]].map(([l, x]) => h('tr', null, U.td(l), U.td(J.fmt(x.rev, ''), 1), U.td(J.fmt(x.cost, ''), 1), U.td(h('b', null, J.fmt(x.rev - x.cost, '')), 1), U.td(x.rev ? Math.round(((x.rev - x.cost) / x.rev) * 100) + ' %' : '—', 1)))))));
+    });
+    setTimeout(per.start, 0);
+    return h('div', null, per, box);
+  };
+
+  /* ----- Revenus & dépenses ----- */
+  C.revdep = (redraw) => {
+    const box = h('div');
+    let cur = { from: null, to: null };
+    const per = A.period((st) => {
+      cur = st;
+      box.innerHTML = '';
+      const is = J.incomeStatement(J.db.entries, J.db.accounts, st.from, st.to);
+      const r = J.salesReport(st.from, st.to);
+      const exps = J.db.expenses.filter((e) => J.inRange(e.date, st.from, st.to));
+      const byCat = {};
+      exps.forEach((e) => { const c = J.EXPENSE_CATEGORIES.find((x) => x.id === e.category); const k = c ? c.label : e.category; byCat[k] = (byCat[k] || 0) + e.amount; });
+      const totExp = exps.reduce((a, e) => a + e.amount, 0);
+      const autoCh = [['6071', 'Coût d’achat des glaces vendues'], ['681', 'Amortissements'], ['6587', 'Pertes de stock (fonte, coupures…)'], ['6588', 'Manquants de caisse']]
+        .map(([c, l]) => ({ l, v: is.rows.filter((x) => x.code === c).reduce((a, x) => a + x.solde, 0) })).filter((x) => x.v);
       box.append(
-        h('div', { class: 'grid g4' }, U.kpi('Produits', J.fmt(is.revenue)), U.kpi('Charges', J.fmt(is.expenses), null, 'red'), U.kpi('Résultat', J.fmt(is.result), is.result >= 0 ? 'bénéfice' : 'perte', is.result >= 0 ? 'gold' : 'red'), U.kpi('Résultat services', J.fmt(is.byAct.S.result), `glace : ${J.fmt(is.byAct.GL.result)}`, 'blue')),
-        h('div', { class: 'card', style: { marginTop: '12px' } }, h('h2', null, `Compte de résultat par activité — ${per.label()}`),
-          U.table(['', { t: 'Services agricoles', n: 1 }, { t: 'Crème glacée', n: 1 }, { t: 'Commun', n: 1 }, { t: 'Total', n: 1 }],
-            [h('tr', null, h('td', { colspan: 5 }, h('b', { class: 'green' }, 'PRODUITS')))].concat(codes.filter((c) => c[0] === '7').map(line), [tot('Total produits', 'rev'), h('tr', null, h('td', { colspan: 5 }, h('b', { class: 'red' }, 'CHARGES')))], codes.filter((c) => c[0] === '6').map(line), [tot('Total charges', 'exp'), tot('RÉSULTAT', 'result')]))),
-        h('div', { class: 'card' }, h('h2', null, 'Marge crème glacée : gros / détail'),
-          U.table(['', { t: 'Ventes', n: 1 }, { t: 'Coût d’achat', n: 1 }, { t: 'Marge', n: 1 }, { t: 'Taux', n: 1 }], [['Gros', g.gros], ['Détail', g.detail]].map(([l, x]) => h('tr', null, U.td(l), U.td(J.fmt(x.rev, ''), 1), U.td(J.fmt(x.cost, ''), 1), U.td(h('b', null, J.fmt(x.rev - x.cost, '')), 1), U.td(x.rev ? Math.round(((x.rev - x.cost) / x.rev) * 100) + ' %' : '—', 1))))));
+        h('div', { class: 'grid g4' }, U.kpi('Revenus', J.fmt(is.revenue), `${r.count} fiche(s) — automatique`), U.kpi('Dépenses saisies', J.fmt(totExp), `${exps.length} dépense(s)`, 'red'),
+          U.kpi('Autres charges', J.fmt(autoCh.reduce((a, x) => a + x.v, 0)), 'calculées automatiquement', 'gold'), U.kpi('Résultat', J.fmt(is.result), is.result >= 0 ? 'bénéfice' : 'perte', is.result >= 0 ? 'blue' : 'red')),
+        h('div', { class: 'grid g2 stack', style: { marginTop: '12px' } },
+          h('div', { class: 'card' }, h('h2', null, 'Revenus', h('span', { class: 'tag blue' }, 'automatique')),
+            h('p', { class: 'small muted' }, 'Calculés à partir des fiches de vente validées. Les fiches annulées ne comptent pas.'),
+            A.hbars([{ name: 'Services agricoles', amount: r.act.S }, { name: 'Crème glacée — gros', amount: r.act.G }, { name: 'Crème glacée — détail', amount: r.act.D }]),
+            is.rows.filter((x) => x.type === 'R' && !['7061', '7071', '7072'].includes(x.code) && x.solde).map((x) => h('div', { class: 'kv' }, h('span', null, x.name), h('b', null, J.fmt(-x.solde)))),
+            h('div', { class: 'kv tot' }, h('span', null, 'Total des revenus'), h('b', null, J.fmt(is.revenue)))),
+          h('div', { class: 'card' }, h('h2', null, 'Dépenses', h('button', { class: 'btn sm soft', onclick: () => A.expenseForm(() => per.start()) }, icon('plus'), 'Nouvelle dépense')),
+            Object.keys(byCat).length ? A.hbars(Object.entries(byCat).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount)) : h('p', { class: 'muted' }, 'Aucune dépense sur la période.'),
+            autoCh.length ? h('div', { style: { marginTop: '10px' } }, h('div', { class: 'small muted', style: { marginBottom: '4px' } }, 'Charges calculées automatiquement'), autoCh.map((x) => h('div', { class: 'kv' }, h('span', null, x.l), h('b', null, J.fmt(x.v))))) : null,
+            h('div', { class: 'kv tot' }, h('span', null, 'Total des charges'), h('b', null, J.fmt(is.expenses))))),
+        h('div', { class: 'card', style: { marginTop: '12px' } }, h('h2', null, 'Liste des dépenses'),
+          exps.length ? U.table(['Date', 'Catégorie', 'Description', 'Payée par', { t: 'Montant', n: 1 }], exps.slice().reverse().map((e) => {
+            const c = J.EXPENSE_CATEGORIES.find((x) => x.id === e.category);
+            return h('tr', null, U.td(J.fmtDate(e.date)), U.td(c ? c.label : e.category), U.td(e.description || ''), U.td(J.payLabel(e.mode)), U.td(J.fmt(e.amount, ''), 1));
+          }), h('tr', null, h('td', null, 'Total'), h('td'), h('td'), h('td'), U.td(J.fmt(totExp), 1))) : h('p', { class: 'muted' }, '—')));
     });
     setTimeout(per.start, 0);
     return h('div', null, per, box);
@@ -475,33 +700,62 @@
 
   /* ================= UTILISATEURS ================= */
   A.screens.utilisateurs = () => {
-    const form = (u) => {
+    const form = (u, role) => {
       const isNew = !u;
-      const n = U.field('Nom', 'text', u && u.name); const l = U.field('Identifiant', 'text', u && u.login);
-      const r = U.field('Rôle', 'select', u ? u.role : 'seller', { options: [['seller', 'Vendeur — vend et encaisse, ne supprime rien, ne voit pas la comptabilité'], ['owner', 'Propriétaire — accès à tout']] });
+      const n = U.field('Nom complet (imprimé sur les fiches)', 'text', u && u.name);
+      const ph = U.field('Téléphone', 'tel', u && u.phone);
+      const l = U.field("Nom d'utilisateur", 'text', u && u.login);
+      l.input.autocapitalize = 'none';
+      let r = u ? u.role : role || 'seller';
+      const seg = U.seg([['seller', 'Vendeur'], ['owner', 'Propriétaire']], r, (v) => { r = v; info.textContent = v === 'owner' ? 'Accès à tout : comptabilité, paramètres, annulations, vendeurs.' : 'Vend et encaisse. Ne supprime rien, n’annule pas de fiche, ne voit pas la comptabilité.'; }, true);
+      const info = h('p', { class: 'small muted' }, r === 'owner' ? 'Accès à tout : comptabilité, paramètres, annulations, vendeurs.' : 'Vend et encaisse. Ne supprime rien, n’annule pas de fiche, ne voit pas la comptabilité.');
       const p = U.field(isNew ? 'Mot de passe' : 'Nouveau mot de passe (laisser vide pour ne pas changer)', 'password', '');
       p.input.autocomplete = 'new-password';
       if (!isNew) l.input.disabled = true;
-      U.modal(isNew ? 'Nouvel utilisateur' : `Modifier ${u.name}`, h('div', null, n, l, r, p, !isNew ? h('p', { class: 'small muted' }, 'L’ancien mot de passe n’est pas nécessaire pour en donner un nouveau.') : null),
-        [{ label: 'Annuler', cls: 'light' }, { label: 'Enregistrer', icon: 'check', click: () => {
-          if (isNew) { J.createUser(n.get(), l.get(), r.get(), p.input.value); J.audit(A.user, 'Utilisateur créé', n.get()); } else {
-            if (u.role === 'owner' && r.get() !== 'owner' && J.db.users.filter((x) => x.role === 'owner' && x.active).length < 2) throw new Error('Il faut garder au moins un propriétaire actif.');
-            u.name = n.get(); u.role = r.get();
-            if (p.input.value) { J.setPassword(u.id, p.input.value); J.audit(A.user, 'Mot de passe changé', u.name); }
-          }
-          J.save(); U.toast('Utilisateur enregistré.', 'ok'); A.render();
-        } }]);
+      U.modal(isNew ? (r === 'owner' ? 'Nouveau propriétaire' : 'Nouveau vendeur') : `Modifier — ${u.name}`, h('div', null, n, h('div', { class: 'grid g2 stack' }, ph, l), h('label', { class: 'f' }, 'Rôle'), seg, info, p,
+        !isNew ? h('p', { class: 'small muted' }, 'L’ancien mot de passe n’est pas nécessaire pour en donner un nouveau.') : null),
+      [{ label: 'Annuler', cls: 'light' }, { label: 'Enregistrer', icon: 'check', click: () => {
+        if (isNew) { const nu = J.createUser(n.get(), l.get(), r, p.input.value); nu.phone = ph.get(); J.audit(A.user, r === 'owner' ? 'Propriétaire ajouté' : 'Vendeur ajouté', n.get()); } else {
+          if (u.role === 'owner' && r !== 'owner' && J.db.users.filter((x) => x.role === 'owner' && x.active).length < 2) throw new Error('Il faut garder au moins un propriétaire actif.');
+          if (!n.get()) throw new Error('Le nom est obligatoire.');
+          u.name = n.get(); u.role = r; u.phone = ph.get();
+          if (p.input.value) { J.setPassword(u.id, p.input.value); J.audit(A.user, 'Mot de passe changé', u.name); }
+        }
+        J.save(); U.toast('Enregistré.', 'ok'); A.render();
+      } }]);
     };
     const toggle = (u) => {
       if (u.id === A.user.id) { U.toast('Vous ne pouvez pas désactiver votre propre compte.', 'err'); return; }
-      u.active = !u.active; J.audit(A.user, u.active ? 'Utilisateur réactivé' : 'Utilisateur désactivé', u.name); J.save(); A.render();
+      u.active = !u.active; J.audit(A.user, u.active ? 'Compte réactivé' : 'Compte désactivé', u.name); J.save(); A.render();
     };
-    return h('div', null, A.title('Utilisateurs', h('button', { class: 'btn gold', onclick: () => form() }, icon('plus'), 'Nouvel utilisateur')),
-      h('div', { class: 'list' }, J.db.users.map((u) => h('div', { class: 'item' }, h('span', { class: 'avatar ' + (u.role === 'owner' ? 'gold' : '') }, U.initials(u.name)),
-        h('div', { class: 'main', onclick: () => form(u) }, h('b', null, u.name), h('small', null, `identifiant : ${u.login} · ${u.role === 'owner' ? 'Propriétaire' : 'Vendeur'}`)),
-        u.active ? h('span', { class: 'tag' }, 'Actif') : h('span', { class: 'tag grey' }, 'Désactivé'),
-        h('button', { class: 'btn sm light', onclick: () => form(u) }, icon('lock'), 'Mot de passe'), h('button', { class: 'btn sm ghost', onclick: () => toggle(u) }, u.active ? 'Désactiver' : 'Réactiver')))),
-      h('div', { class: 'card', style: { marginTop: '12px' } }, h('h2', null, 'Journal des actions'), U.table(['Date', 'Utilisateur', 'Action', 'Détail'], J.db.audit.slice().reverse().slice(0, 80).map((x) => h('tr', null, U.td(J.fmtDateTime(x.date)), U.td(x.user), U.td(x.action), U.td(x.detail))))));
+    const today = J.today(); const month0 = today.slice(0, 8) + '01';
+    const stats = (u) => {
+      const mine = J.db.sales.filter((x) => x.type === 'vente' && x.status !== 'annulee' && x.sellerId === u.id);
+      const sum = (arr) => arr.reduce((a, x) => a + x.total, 0);
+      const d = mine.filter((x) => J.dayKey(x.date) === today); const m = mine.filter((x) => J.dayKey(x.date) >= month0);
+      return { day: sum(d), dayN: d.length, month: sum(m), monthN: m.length, last: mine.length ? mine[mine.length - 1].date : null };
+    };
+    const card = (u) => {
+      const st = stats(u);
+      return h('div', { class: 'card person' + (u.active ? '' : ' off') },
+        h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, h('span', { class: 'avatar big ' + (u.role === 'owner' ? 'gold' : '') }, U.initials(u.name)),
+          h('div', { style: { flex: 1, minWidth: 0 } }, h('b', { class: 'pname' }, u.name), h('div', { class: 'small muted' }, `@${u.login}${u.phone ? ' · ' + u.phone : ''}`)),
+          h('span', { class: 'tag ' + (u.role === 'owner' ? 'gold' : 'blue') }, u.role === 'owner' ? 'Propriétaire' : 'Vendeur')),
+        h('div', { class: 'pstats' }, h('div', null, h('small', null, "Aujourd'hui"), h('b', null, J.fmt(st.day)), h('small', null, `${st.dayN} fiche(s)`)),
+          h('div', null, h('small', null, 'Ce mois'), h('b', null, J.fmt(st.month)), h('small', null, `${st.monthN} fiche(s)`)),
+          h('div', null, h('small', null, 'Dernière vente'), h('b', null, st.last ? J.fmtDate(st.last) : '—'), h('small', null, st.last ? J.fmtTime(st.last) : ''))),
+        h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn sm light', onclick: () => form(u) }, icon('edit'), 'Modifier'),
+          h('button', { class: 'btn sm light', onclick: () => form(u) }, icon('lock'), 'Mot de passe'), h('span', { class: 'spacer' }),
+          u.active ? null : h('span', { class: 'tag grey' }, 'Désactivé'), u.id !== A.user.id ? h('button', { class: 'btn sm ghost', onclick: () => toggle(u) }, u.active ? 'Désactiver' : 'Réactiver') : null));
+    };
+    const owners = J.db.users.filter((u) => u.role === 'owner');
+    const sellers = J.db.users.filter((u) => u.role !== 'owner');
+    return h('div', null, A.title('Vendeurs & propriétaire', h('button', { class: 'btn gold', onclick: () => form(null, 'seller') }, icon('plus'), 'Nouveau vendeur')),
+      h('h3', { class: 'sect' }, 'Propriétaire'), h('div', { class: 'grid g2 stack' }, owners.map(card)),
+      h('h3', { class: 'sect' }, `Vendeurs (${sellers.length})`),
+      sellers.length ? h('div', { class: 'grid g2 stack' }, sellers.map(card)) : h('div', { class: 'card' }, U.empty('users', 'Aucun vendeur. Ajoutez-en un : son nom sera imprimé sur les fiches qu’il fait.', h('button', { class: 'btn soft', onclick: () => form(null, 'seller') }, icon('plus'), 'Ajouter un vendeur'))),
+      h('p', { class: 'small muted' }, 'Chaque personne se connecte avec son propre nom d’utilisateur. Le nom de la personne connectée est imprimé sur chaque fiche de vente (« Vendeur »).'),
+      h('div', { class: 'card', style: { marginTop: '12px' } }, h('h2', null, 'Journal des actions'), U.table(['Date', 'Personne', 'Action', 'Détail'], J.db.audit.slice().reverse().slice(0, 80).map((x) => h('tr', null, U.td(J.fmtDateTime(x.date)), U.td(x.user), U.td(x.action), U.td(x.detail))))));
   };
 
   /* ================= SAUVEGARDE ================= */
