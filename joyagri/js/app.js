@@ -12,19 +12,21 @@
     { id: 'fiches', label: 'Fiches de vente', icon: 'receipt', grp: 'Ventes' },
     { id: 'credits', label: 'Crédits clients', icon: 'clock', grp: 'Ventes' },
     { id: 'clients', label: 'Clients', icon: 'users', grp: 'Ventes' },
-    { id: 'caisse', label: 'Caisse du jour', icon: 'cash', grp: 'Argent' },
-    { id: 'depenses', label: 'Dépenses', icon: 'wallet', grp: 'Argent' },
-    { id: 'catalogue', label: 'Catalogue', icon: 'icecream', grp: 'Gestion' },
+    { id: 'caisse', label: 'Ma caisse', icon: 'cash', grp: 'Argent' },
+    { id: 'depenses', label: 'Dépenses', icon: 'wallet', grp: 'Argent', owner: true },
+    { id: 'catalogue', label: 'Catalogue', icon: 'icecream', grp: 'Gestion', owner: true },
     { id: 'stock', label: 'Stock', icon: 'box', grp: 'Gestion' },
+    { id: 'points', label: 'Points de service', icon: 'pin', grp: 'Gestion', owner: true },
     { id: 'achats', label: 'Achats & fournisseurs', icon: 'truck', grp: 'Gestion', owner: true },
     { id: 'rapports', label: 'Rapports', icon: 'chart', grp: 'Pilotage', owner: true },
     { id: 'compta', label: 'Comptabilité', icon: 'book', grp: 'Pilotage', owner: true },
+    { id: 'utilisateurs', label: 'Équipe & vendeurs', icon: 'users', grp: 'Système', owner: true },
     { id: 'parametres', label: 'Paramètres', icon: 'settings', grp: 'Système', owner: true },
-    { id: 'utilisateurs', label: 'Vendeurs & propriétaire', icon: 'users', grp: 'Système', owner: true },
-    { id: 'sauvegarde', label: 'Sauvegarde', icon: 'save', grp: 'Système' },
+    { id: 'sauvegarde', label: 'Sauvegarde', icon: 'save', grp: 'Système', owner: true },
+    { id: 'guide', label: 'Guide d’utilisation', icon: 'help', grp: 'Système' },
   ];
   A.NAV = NAV;
-  A.allowed = (id) => { const n = NAV.find((x) => x.id === id); return !n || !n.owner || J.isOwner(A.user); };
+  A.allowed = (id) => { const n = NAV.find((x) => x.id === id); return !n || ((!n.owner || J.isOwner(A.user)) && (!n.admin || J.isAdmin(A.user))); };
 
   /* ---------- Démarrage ---------- */
   A.start = async () => {
@@ -120,19 +122,18 @@
     const go = U.safe(() => {
       if (!f.uname.get()) throw new Error('Indiquez votre nom.');
       if (f.pw.get() !== f.pw2.get()) throw new Error('Les deux mots de passe ne sont pas identiques.');
-      const u = J.createUser(f.uname.get(), f.login.get(), 'owner', f.pw.get());
-      if (!J.db.settings.owner) J.db.settings.owner = u.name;
-      J.audit(u, 'Installation', 'Compte propriétaire créé');
+      const u = J.createUser(f.uname.get(), f.login.get(), 'admin', f.pw.get());
+      J.audit(u, 'Installation', 'Compte administrateur créé');
       J.saveNow();
       A.setUser(u);
       A.go('accueil');
     });
     return A.authShell([
-      h('div', { class: 'hello' }, 'Compte du propriétaire'),
-      h('div', { class: 'sub' }, 'Choisissez votre nom d’utilisateur et votre mot de passe.'),
+      h('div', { class: 'hello' }, 'Compte administrateur'),
+      h('div', { class: 'sub' }, 'Vous installez et paramétrez le système : choisissez votre nom d’utilisateur et votre mot de passe.'),
       h('div', { class: 'card' }, f.uname, f.login, h('div', { class: 'grid g2 stack' }, f.pw, f.pw2),
         h('button', { class: 'btn gold xl block', onclick: go }, 'Créer le compte'),
-        h('p', { class: 'small muted', style: { marginTop: '12px', marginBottom: 0 } }, 'Les informations de l’entreprise se règlent ensuite dans Paramètres. Les vendeurs sont ajoutés dans « Vendeurs & propriétaire ».')),
+        h('p', { class: 'small muted', style: { marginTop: '12px', marginBottom: 0 } }, 'Ensuite : Paramètres (entreprise), Équipe & vendeurs (compte du propriétaire et des vendeurs). Un guide complet est dans le menu.')),
       h('div', { style: { textAlign: 'center', marginTop: '12px' } }, h('button', { class: 'linkbtn', onclick: () => A.importFile() }, 'Restaurer une sauvegarde'))]);
   };
 
@@ -162,7 +163,14 @@
     user.addEventListener('keydown', (e) => { if (e.key === 'Enter') pw.focus(); });
     pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     setTimeout(() => user.focus(), 50);
-    const eye = h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Afficher le mot de passe', onclick: () => { pw.type = pw.type === 'password' ? 'text' : 'password'; } }, icon('eye'));
+    const eye = h('button', { class: 'iconbtn eye', type: 'button', title: 'Afficher le mot de passe', 'aria-label': 'Afficher le mot de passe', 'aria-pressed': 'false', onclick: () => {
+      const show = pw.type === 'password';
+      pw.type = show ? 'text' : 'password';
+      eye.replaceChildren(icon(show ? 'eyeoff' : 'eye'));
+      eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+      eye.title = show ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+      pw.focus();
+    } }, icon('eye'));
     const forgot = h('button', { class: 'linkbtn', type: 'button', onclick: () => U.modal('Mot de passe oublié', h('p', null, 'Demandez au propriétaire : il peut vous donner un nouveau mot de passe depuis « Utilisateurs », sans avoir besoin de l’ancien.'), [{ label: 'Compris' }]) }, 'Mot de passe oublié ?');
     return A.authShell([
       h('div', { class: 'hello' }, `${greeting()} !`),
@@ -230,24 +238,29 @@
 
   A.screens.accueil = () => {
     const today = J.today();
-    const r = J.salesReport(today, today);
     const owner = J.isOwner(A.user);
-    const rec = J.receivables();
+    const mine = owner ? null : { sellerId: A.user.id };
+    const r = J.salesReport(today, today, mine);
+    const rec = owner ? J.receivables() : J.receivables().filter((x) => x.sales.some((s) => s.sellerId === A.user.id));
     const due = rec.reduce((a, x) => a + x.amount, 0);
-    const cash = J.currentCash();
-    const low = J.db.products.filter((p) => p.active !== false && p.lowStock && (p.stock || 0) <= p.lowStock);
-    const sleeping = J.sleepingStock(10);
+    const cash = J.currentCash(A.user);
+    const myPoint = J.userPoint(A.user);
+    const low = [];
+    (owner ? J.db.points.filter((x) => x.active !== false) : [J.byId('points', myPoint)]).forEach((pt) => {
+      J.db.products.filter((p) => p.active !== false && p.lowStock && J.pointStock(p, pt.id) <= p.lowStock).forEach((p) => low.push(`${J.productLabel(p)} (${J.fmtQty(J.pointStock(p, pt.id))}${J.db.points.length > 1 ? ' à ' + pt.name : ''})`));
+    });
+    const sleeping = owner ? J.sleepingStock(10) : [];
     const overdue = rec.filter((x) => x.overdue);
     const hour = Number(new Intl.DateTimeFormat('fr', { timeZone: J.TZ, hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
     const hello = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
     const alerts = [];
     if (owner && !J.db.opening.done) alerts.push(h('a', { class: 'alert', href: '#/compta?tab=ouverture' }, icon('alert'), h('span', null, h('b', null, "Bilan d'ouverture à saisir. "), 'Entrez ce que l’entreprise possède déjà (solaire, congélateurs, stock, caisse, capital).')));
     if (!cash) alerts.push(h('a', { class: 'alert', href: '#/caisse' }, icon('cash'), h('span', null, h('b', null, 'Caisse non ouverte. '), 'Ouvrez la caisse avant les premières ventes en cash.')));
-    if (low.length) alerts.push(h('a', { class: 'alert red', href: '#/stock' }, icon('box'), h('span', null, h('b', null, `Stock bas : `), low.map((p) => `${J.productLabel(p)} (${J.fmtQty(p.stock || 0)})`).join(', '))));
+    if (low.length) alerts.push(h('a', { class: 'alert red', href: '#/stock' }, icon('box'), h('span', null, h('b', null, `Stock bas / rupture : `), low.join(', '))));
     if (sleeping.length) alerts.push(h('a', { class: 'alert', href: '#/stock' }, icon('snow'), h('span', null, h('b', null, 'Risque de fonte / qualité : '), sleeping.map((x) => `${J.productLabel(x.p)} (${x.since} j sans vente)`).join(', '))));
     if (overdue.length) alerts.push(h('a', { class: 'alert red', href: '#/credits' }, icon('clock'), h('span', null, h('b', null, `${overdue.length} crédit(s) en retard. `), 'Envoyez un rappel WhatsApp.')));
     const week0 = J.addDays(today, -6);
-    const wk = J.salesReport(week0, today);
+    const wk = J.salesReport(week0, today, mine);
     return h('div', null,
       h('div', { class: 'page-title' }, h('div', null, h('h1', null, `${hello}, ${A.user.name.split(' ')[0]}`), h('div', { class: 'muted' }, new Intl.DateTimeFormat('fr-FR', { timeZone: J.TZ, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(new Date()))),
         h('a', { class: 'btn soft', href: '#/vente' }, icon('cart'), 'Nouvelle vente')),

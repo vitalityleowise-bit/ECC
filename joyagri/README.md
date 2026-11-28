@@ -15,6 +15,20 @@ Le même code fonctionne sur trois supports :
 
 > **Confidentialité.** Le code ne contient **aucune donnée réelle**. Les informations de l'entreprise (NIF, NINU, adresse…) se saisissent au premier démarrage ou s'importent depuis un fichier « profil ». Ne publiez jamais une sauvegarde ni un profil dans un dépôt public.
 
+
+## Nouveautés : équipe, points de service, bonus, transport
+
+- **Trois rôles**
+  - *Administrateur* : l'installateur. Il fait tout, y compris les écritures de correction et le plan comptable.
+  - *Propriétaire* : voit et gère tout.
+  - *Vendeur* : la vente, ses fiches, son stock et sa caisse.
+- **Fiche du vendeur** : identité, CIN/NIF, poste, date d'embauche, point de service, salaire, commission, contact d'urgence. La commission du mois se paie en charge (6412).
+- **Points de service** : un stock par point, des transferts sans écriture comptable et des ruptures visibles par le propriétaire. Chaque vendeur vend depuis le stock de son point.
+- **Caisse personnelle** : chaque vendeur a sa propre caisse.
+- **Bonus (bonis)** : des unités offertes au client. Elles sortent du stock sans être facturées, et leur coût va en charge (6234).
+- **Frais de transport sur les achats** : ils vont en charge (6241) et n'augmentent jamais la valeur du stock.
+- **Guide d'utilisation intégré** : il s'adapte au rôle de la personne connectée et contient une liste de mise en route.
+
 ## Démarrer
 
 | Support | Comment |

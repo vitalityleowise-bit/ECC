@@ -25,6 +25,7 @@
     lr('N°', sale.no, { b: true });
     lr('Date', J.fmtDateTime(sale.date));
     if (sale.sellerName) lr('Vendeur', sale.sellerName);
+    if (sale.pointName && J.db.points && J.db.points.length > 1) lr('Point de vente', sale.pointName);
     lr('Client', sale.client.name);
     if (sale.client.phone) lr('Tél. client', sale.client.phone);
     if (sale.client.address) lr('Adresse', sale.client.address);
@@ -35,6 +36,7 @@
       const pt = l.priceType === 'gros' ? ' (GROS)' : l.priceType === 'detail' ? ' (détail)' : '';
       lr(`  ${J.fmtQty(l.qty)} ${l.unit || ''} × ${J.fmt(l.unitPrice, '')}${pt}`, J.fmt(l.gross != null ? l.gross : l.total, ''));
       if (l.disc) lr(`  Réduction${l.discType === 'pct' ? ' ' + J.fmtQty(l.discValue) + ' %' : ''}`, '-' + J.fmt(l.disc, ''));
+      if (l.bonus) lr(`  + ${J.fmtQty(l.bonus)} ${l.unit || ''} offert(s) (bonus)`, '0');
       if (l.kind === 'service' && (l.serviceDate || l.serviceLocation)) {
         R.push({ t: 'txt', v: '  Prestation' + (l.serviceDate ? ' le ' + J.fmtDate(l.serviceDate) : '') + (l.serviceLocation ? ' à ' + l.serviceLocation : ''), small: true });
       }
@@ -289,7 +291,7 @@
   Pr.whatsappText = (sale) => {
     const s = S();
     const L = [`*${s.name}* — Fiche ${sale.no}`, `${J.fmtDateTime(sale.date)}`, `Client : ${sale.client.name}`, ''];
-    sale.lines.forEach((l) => L.push(`• ${l.name} : ${J.fmtQty(l.qty)} ${l.unit || ''} × ${J.fmt(l.unitPrice)}${l.disc ? ` (réd. -${J.fmt(l.disc)})` : ''} = ${J.fmt(l.total)}`));
+    sale.lines.forEach((l) => L.push(`• ${l.name} : ${J.fmtQty(l.qty)} ${l.unit || ''} × ${J.fmt(l.unitPrice)}${l.disc ? ` (réd. -${J.fmt(l.disc)})` : ''} = ${J.fmt(l.total)}${l.bonus ? ` + ${J.fmtQty(l.bonus)} offert(s)` : ''}`));
     if (sale.globalDisc) L.push(`Réduction sur la fiche : -${J.fmt(sale.globalDisc)}`);
     L.push('', `*TOTAL : ${J.fmt(sale.total)}*`);
     const paid = J.salePaid(sale); const rest = J.saleRest(sale);

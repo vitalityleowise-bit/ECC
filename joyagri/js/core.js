@@ -179,10 +179,12 @@
     ['6071', 'Coût d’achat des glaces vendues', 'C'],
     ['613', 'Loyer', 'C'],
     ['615', 'Entretien et réparations', 'C'],
-    ['6241', 'Transport', 'C'],
+    ['6234', 'Bonus (bonis) offerts aux clients', 'C'],
+    ['6241', 'Transport (dont frais de transport sur achats)', 'C'],
     ['626', 'Téléphone et Internet', 'C'],
     ['627', 'Frais bancaires, MonCash / NatCash', 'C'],
     ['641', 'Salaires', 'C'],
+    ['6412', 'Primes et commissions des vendeurs', 'C'],
     ['658', 'Charges diverses', 'C'],
     ['6587', 'Pertes sur stock (fonte, coupure de courant, produit abîmé)', 'C'],
     ['6588', 'Manquants de caisse', 'C'],
@@ -224,6 +226,7 @@
     { id: 'transport', label: 'Transport', acc: '6241', act: 'C' },
     { id: 'glace', label: 'Glace pour glacières', acc: '6063', act: 'GL' },
     { id: 'salaires', label: 'Salaires', acc: '641', act: 'C' },
+    { id: 'commissions', label: 'Primes et commissions des vendeurs', acc: '6412', act: 'C' },
     { id: 'entretien', label: 'Entretien et réparations', acc: '615', act: 'C' },
     { id: 'loyer', label: 'Loyer', acc: '613', act: 'C' },
     { id: 'telephone', label: 'Téléphone / Internet', acc: '626', act: 'C' },
@@ -265,6 +268,10 @@
         lines.push({ account: '6071', act: revAct(l), debit: l.cost });
         lines.push({ account: '37', credit: l.cost });
       }
+      if (l.kind === 'product' && l.bonusCost) { // unités offertes : coût en charge, pas de chiffre d'affaires
+        lines.push({ account: '6234', act: revAct(l), debit: l.bonusCost });
+        lines.push({ account: '37', credit: l.bonusCost });
+      }
     });
     const first = (sale.payments || []).filter((p) => p.atSale);
     let paid = 0;
@@ -285,6 +292,11 @@
     const lines = [{ account: '37', debit: p.total }];
     if (p.paid > 0) lines.push({ account: J.payAcc(p.payMode), credit: p.paid });
     if (p.total - p.paid > 0) lines.push({ account: '401', credit: p.total - p.paid });
+    // Frais de transport : une CHARGE (6241), jamais ajoutée à la valeur du stock
+    if (p.transport > 0) {
+      lines.push({ account: '6241', act: 'GL', debit: p.transport });
+      lines.push({ account: p.transportMode === 'credit' ? '401' : J.payAcc(p.transportMode), credit: p.transport });
+    }
     return J.makeEntry(p.date, `Achat ${p.no} — ${p.supplierName}`, { type: 'achat', id: p.id }, lines);
   };
   J.supplierPaymentEntry = (sp, supplierName) => J.makeEntry(sp.date, `Paiement fournisseur — ${supplierName}`,
@@ -299,6 +311,8 @@
     [{ account: '6587', act: 'GL', debit: m.value }, { account: '37', credit: m.value }]);
   J.inventoryGainEntry = (m, label) => J.makeEntry(m.date, label, { type: 'inventaire', id: m.id },
     [{ account: '37', debit: m.value }, { account: '7587', act: 'GL', credit: m.value }]);
+  /** Écriture de correction saisie par l'administrateur (doit être équilibrée). */
+  J.manualEntryCheck = (lines) => lines.reduce((a, l) => a + (l.debit || 0) - (l.credit || 0), 0) === 0;
   J.cashDiffEntry = (date, diff, sid) => (diff > 0
     ? J.makeEntry(date, 'Excédent de caisse', { type: 'caisse', id: sid }, [{ account: '531', debit: diff }, { account: '7588', act: 'C', credit: diff }])
     : J.makeEntry(date, 'Manquant de caisse', { type: 'caisse', id: sid }, [{ account: '6588', act: 'C', debit: -diff }, { account: '531', credit: -diff }]));

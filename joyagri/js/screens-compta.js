@@ -39,9 +39,16 @@
   /* ================= RAPPORTS ================= */
   A.screens.rapports = () => {
     const box = h('div');
-    const per = A.period((st) => {
+    const filt = { pointId: '', sellerId: '' };
+    let last = null;
+    const fbar = h('div', { class: 'row', style: { marginBottom: '12px' } },
+      J.db.points.length > 1 ? h('select', { class: 'inp sm', style: { width: 'auto', marginTop: 0 }, onchange: (e) => { filt.pointId = e.target.value; if (last) render(last); } }, [h('option', { value: '' }, 'Tous les points')].concat(J.db.points.map((x) => h('option', { value: x.id }, x.name)))) : null,
+      h('select', { class: 'inp sm', style: { width: 'auto', marginTop: 0 }, onchange: (e) => { filt.sellerId = e.target.value; if (last) render(last); } }, [h('option', { value: '' }, 'Tous les vendeurs')].concat(J.db.users.map((u) => h('option', { value: u.id }, u.name)))));
+    const render = (st) => {
+      last = st;
       box.innerHTML = '';
-      const r = J.salesReport(st.from, st.to);
+      const o = { pointId: filt.pointId || null, sellerId: filt.sellerId || null };
+      const r = J.salesReport(st.from, st.to, o);
       const rec = J.receivables().reduce((a, x) => a + x.amount, 0);
       box.append(
         h('div', { class: 'grid g4' }, U.kpi('Chiffre d’affaires', J.fmt(r.total), `${r.count} fiche(s) ${per.label()}`), U.kpi('Marge brute', J.fmt(r.margin), r.total ? `${Math.round((r.margin / r.total) * 100)} % du CA` : '', 'gold'),
@@ -63,10 +70,14 @@
             : h('p', { class: 'muted' }, 'Aucune vente.')),
         h('div', { class: 'grid g2 stack', style: { marginTop: '12px' } },
           h('div', { class: 'card' }, h('h2', null, 'Par client'), r.byClient.length ? A.hbars(r.byClient.slice(0, 10)) : h('p', { class: 'muted' }, '—')),
-          h('div', { class: 'card' }, h('h2', null, 'Par vendeur'), r.bySeller.length ? A.hbars(r.bySeller, 'blue') : h('p', { class: 'muted' }, '—'))));
-    });
+          h('div', { class: 'card' }, h('h2', null, 'Par vendeur'), r.bySeller.length ? A.hbars(r.bySeller, 'blue') : h('p', { class: 'muted' }, '—'))),
+        J.db.points.length > 1 ? h('div', { class: 'card', style: { marginTop: '12px' } }, h('h2', null, 'Par point de service'),
+          A.hbars(J.db.points.map((x) => ({ name: x.name, amount: J.salesReport(st.from, st.to, { pointId: x.id, sellerId: o.sellerId }).total })).sort((a2, b2) => b2.amount - a2.amount))) : null,
+        r.bonus ? h('p', { class: 'small muted' }, `Bonus offerts aux clients sur la période : coût ${J.fmt(r.bonus)}.`) : null);
+    };
+    const per = A.period(render);
     setTimeout(per.start, 0);
-    return h('div', null, A.title('Rapports'), per, box);
+    return h('div', null, A.title('Rapports'), per, fbar, box);
   };
 
   /* ================= SYSTÈME COMPTABLE ================= */
@@ -451,7 +462,37 @@
   /* ----- Journal, grand livre, balance ----- */
   const entryTable = (e) => U.table(['Compte', 'Libellé', { t: 'Débit', n: 1 }, { t: 'Crédit', n: 1 }], e.lines.map((l) => h('tr', null, U.td(h('b', null, l.account)), U.td(accName(l.account)), U.td(l.debit ? J.fmt(l.debit, '') : '', 1), U.td(l.credit ? J.fmt(l.credit, '') : '', 1))),
     h('tr', null, h('td', null, 'Total'), h('td'), U.td(J.fmt(e.lines.reduce((a, l) => a + l.debit, 0), ''), 1), U.td(J.fmt(e.lines.reduce((a, l) => a + l.credit, 0), ''), 1)));
-  C.journal = () => {
+  /** Écriture de correction : réservée à l'administrateur, doit être équilibrée. */
+  A.manualEntryForm = (done) => {
+    const lines = [{ account: '', debit: 0, credit: 0 }, { account: '', debit: 0, credit: 0 }];
+    const d = U.field('Date', 'date', J.today()); const lab = U.field('Motif de la correction', 'text', '', { placeholder: 'ex. erreur de compte sur la dépense du 12/11' });
+    const body = h('div'); const tot = h('div');
+    const opts = [['', '— compte —']].concat(J.db.accounts.map((a) => [a.code, `${a.code} — ${a.name}`]));
+    const draw = () => {
+      body.innerHTML = '';
+      lines.forEach((l, i) => body.appendChild(h('div', { class: 'mline' },
+        h('select', { class: 'inp sm', onchange: (e) => { l.account = e.target.value; } }, opts.map(([v, t]) => h('option', { value: v, selected: v === l.account ? 'selected' : null }, t))),
+        h('input', { class: 'inp sm', inputmode: 'decimal', placeholder: 'Débit', value: l.debit ? J.fmt(l.debit, '').replace(/\u00a0/g, ' ') : '', oninput: (e) => { l.debit = J.toC(e.target.value); upd(); } }),
+        h('input', { class: 'inp sm', inputmode: 'decimal', placeholder: 'Crédit', value: l.credit ? J.fmt(l.credit, '').replace(/\u00a0/g, ' ') : '', oninput: (e) => { l.credit = J.toC(e.target.value); upd(); } }),
+        lines.length > 2 ? h('button', { class: 'iconbtn', onclick: () => { lines.splice(i, 1); draw(); } }, icon('trash')) : h('span'))));
+      upd();
+    };
+    const upd = () => {
+      const dd = lines.reduce((a, l) => a + (l.debit || 0), 0); const cc = lines.reduce((a, l) => a + (l.credit || 0), 0);
+      tot.innerHTML = '';
+      tot.appendChild(h('div', { class: 'alert ' + (dd === cc && dd ? 'green' : 'red') }, icon(dd === cc && dd ? 'check' : 'alert'), `Débit ${J.fmt(dd)} · Crédit ${J.fmt(cc)}${dd !== cc ? ' — écart ' + J.fmt(dd - cc) : ' — équilibrée'}`));
+    };
+    draw();
+    U.modal('Écriture de correction', h('div', null, h('div', { class: 'grid g2 stack' }, d, lab), h('div', { class: 'mline head' }, h('span', null, 'Compte'), h('span', null, 'Débit'), h('span', null, 'Crédit'), h('span')), body,
+      h('button', { class: 'btn sm light', style: { margin: '8px 0' }, onclick: () => { lines.push({ account: '', debit: 0, credit: 0 }); draw(); } }, icon('plus'), 'Ligne'), tot,
+      h('p', { class: 'small muted' }, 'Réservé à l’administrateur. L’écriture est tracée dans le journal des actions et ne peut pas être enregistrée si elle n’est pas équilibrée.')),
+    [{ label: 'Annuler', cls: 'light' }, { label: 'Enregistrer', icon: 'check', cls: 'gold', click: () => {
+      const ls = lines.filter((l) => l.account && (l.debit || l.credit));
+      J.manualEntry(d.get(), lab.get(), ls, A.user);
+      U.toast('Écriture de correction enregistrée.', 'ok'); if (done) done();
+    } }], { wide: true, sticky: true });
+  };
+  C.journal = (redraw) => {
     const box = h('div');
     const per = A.period((st) => {
       box.innerHTML = '';
@@ -462,7 +503,7 @@
       rows.slice().reverse().slice(0, 200).forEach((e) => box.appendChild(h('div', { class: 'card' }, h('h2', null, h('span', null, `${J.fmtDate(e.date)} — ${e.label}`)), entryTable(e))));
     });
     setTimeout(per.start, 0);
-    return h('div', null, per, box);
+    return h('div', null, J.isAdmin(A.user) ? h('div', { class: 'row end', style: { marginBottom: '8px' } }, h('button', { class: 'btn soft', onclick: () => A.manualEntryForm(() => per.start()) }, icon('edit'), 'Écriture de correction')) : null, per, box);
   };
   C.grandlivre = () => {
     const box = h('div');
@@ -643,9 +684,9 @@
         J.save(); redraw();
       } }]);
     };
-    return h('div', { class: 'card' }, h('h2', null, 'Plan comptable proposé — à valider', h('button', { class: 'btn sm gold', onclick: () => edit() }, icon('plus'), 'Compte')),
+    return h('div', { class: 'card' }, h('h2', null, 'Plan comptable proposé — à valider', J.isAdmin(A.user) ? h('button', { class: 'btn sm gold', onclick: () => edit() }, icon('plus'), 'Compte') : h('span', { class: 'tag grey' }, 'Modifiable par l’administrateur')),
       h('p', { class: 'small muted' }, 'Inspiré du plan comptable général. Produits séparés par activité : 7061 services agricoles, 7071 glace en gros, 7072 glace au détail. Stock suivi en inventaire permanent (coût moyen pondéré).'),
-      U.table(['N°', 'Intitulé', 'Nature'], J.db.accounts.map((a) => h('tr', { class: 'click', onclick: () => edit(a) }, U.td(h('b', null, a.code)), U.td(a.name), U.td(h('span', { class: 'tag ' + ({ A: 'blue', P: 'red', K: 'gold', C: 'red', R: '' }[a.type]) }, T[a.type] + (a.contra ? ' (amort.)' : '')))))));
+      U.table(['N°', 'Intitulé', 'Nature'], J.db.accounts.map((a) => h('tr', { class: J.isAdmin(A.user) ? 'click' : '', onclick: J.isAdmin(A.user) ? () => edit(a) : null }, U.td(h('b', null, a.code)), U.td(a.name), U.td(h('span', { class: 'tag ' + ({ A: 'blue', P: 'red', K: 'gold', C: 'red', R: '' }[a.type]) }, T[a.type] + (a.contra ? ' (amort.)' : '')))))));
   };
 
   /* ================= PARAMÈTRES ================= */
@@ -700,62 +741,107 @@
 
   /* ================= UTILISATEURS ================= */
   A.screens.utilisateurs = () => {
+    const me = A.user;
+    const canEdit = (u) => J.isAdmin(me) || u.role !== 'admin';
+    const ROLE_INFO = {
+      seller: 'Vend, encaisse, voit son stock et sa caisse. Ne voit pas la comptabilité, n’annule pas de fiche, ne supprime rien.',
+      owner: 'Voit et gère tout : ventes de tous les vendeurs, stock de tous les points, achats, comptabilité, équipe.',
+      admin: 'Installe et corrige le système : tout ce que fait le propriétaire + écritures de correction et plan comptable.',
+    };
+    /** Fiche complète d'une personne (vendeur, propriétaire ou administrateur). */
     const form = (u, role) => {
       const isNew = !u;
-      const n = U.field('Nom complet (imprimé sur les fiches)', 'text', u && u.name);
-      const ph = U.field('Téléphone', 'tel', u && u.phone);
-      const l = U.field("Nom d'utilisateur", 'text', u && u.login);
-      l.input.autocapitalize = 'none';
-      let r = u ? u.role : role || 'seller';
-      const seg = U.seg([['seller', 'Vendeur'], ['owner', 'Propriétaire']], r, (v) => { r = v; info.textContent = v === 'owner' ? 'Accès à tout : comptabilité, paramètres, annulations, vendeurs.' : 'Vend et encaisse. Ne supprime rien, n’annule pas de fiche, ne voit pas la comptabilité.'; }, true);
-      const info = h('p', { class: 'small muted' }, r === 'owner' ? 'Accès à tout : comptabilité, paramètres, annulations, vendeurs.' : 'Vend et encaisse. Ne supprime rien, n’annule pas de fiche, ne voit pas la comptabilité.');
-      const p = U.field(isNew ? 'Mot de passe' : 'Nouveau mot de passe (laisser vide pour ne pas changer)', 'password', '');
-      p.input.autocomplete = 'new-password';
-      if (!isNew) l.input.disabled = true;
-      U.modal(isNew ? (r === 'owner' ? 'Nouveau propriétaire' : 'Nouveau vendeur') : `Modifier — ${u.name}`, h('div', null, n, h('div', { class: 'grid g2 stack' }, ph, l), h('label', { class: 'f' }, 'Rôle'), seg, info, p,
-        !isNew ? h('p', { class: 'small muted' }, 'L’ancien mot de passe n’est pas nécessaire pour en donner un nouveau.') : null),
-      [{ label: 'Annuler', cls: 'light' }, { label: 'Enregistrer', icon: 'check', click: () => {
-        if (isNew) { const nu = J.createUser(n.get(), l.get(), r, p.input.value); nu.phone = ph.get(); J.audit(A.user, r === 'owner' ? 'Propriétaire ajouté' : 'Vendeur ajouté', n.get()); } else {
-          if (u.role === 'owner' && r !== 'owner' && J.db.users.filter((x) => x.role === 'owner' && x.active).length < 2) throw new Error('Il faut garder au moins un propriétaire actif.');
-          if (!n.get()) throw new Error('Le nom est obligatoire.');
-          u.name = n.get(); u.role = r; u.phone = ph.get();
-          if (p.input.value) { J.setPassword(u.id, p.input.value); J.audit(A.user, 'Mot de passe changé', u.name); }
+      u = u || {};
+      let r = u.role || role || 'seller';
+      const f = {
+        name: U.field('Nom complet (imprimé sur les fiches)', 'text', u.name), phone: U.field('Téléphone', 'tel', u.phone),
+        address: U.field('Adresse', 'text', u.address), idnum: U.field('N° CIN / NIF', 'text', u.idnum),
+        birth: U.field('Date de naissance', 'date', u.birth), hired: U.field("Date d'embauche", 'date', u.hired || (isNew ? J.today() : '')),
+        job: U.field('Poste', 'text', u.job || (r === 'seller' ? 'Vendeur / vendeuse' : '')),
+        point: U.field('Point de service', 'select', u.pointId || J.mainPoint().id, { options: J.db.points.filter((x) => x.active !== false).map((x) => [x.id, x.name]) }),
+        salary: U.field('Salaire mensuel', 'money', u.salary), comm: U.field('Commission sur ses ventes (%)', 'number', u.commissionPct || ''),
+        emName: U.field("Personne à contacter en cas d'urgence", 'text', u.emName), emPhone: U.field('Téléphone (urgence)', 'tel', u.emPhone),
+        note: U.field('Notes', 'textarea', u.note), login: U.field("Nom d'utilisateur", 'text', u.login),
+        pw: U.field(isNew ? 'Mot de passe' : 'Nouveau mot de passe (laisser vide pour ne pas changer)', 'password', ''),
+      };
+      f.login.input.autocapitalize = 'none'; f.pw.input.autocomplete = 'new-password';
+      if (!isNew) f.login.input.disabled = true;
+      const info = h('p', { class: 'small muted' }, ROLE_INFO[r]);
+      const roles = [['seller', 'Vendeur'], ['owner', 'Propriétaire']].concat(J.isAdmin(me) ? [['admin', 'Administrateur']] : []);
+      const seg = U.seg(roles, r, (v) => { r = v; info.textContent = ROLE_INFO[v]; }, true);
+      const section = (t, ...kids) => h('div', { class: 'fsec' }, h('div', { class: 'fsec-t' }, t), kids);
+      U.modal(isNew ? (r === 'seller' ? 'Nouveau vendeur' : r === 'owner' ? 'Compte du propriétaire' : 'Nouvel administrateur') : `Fiche — ${u.name}`, h('div', null,
+        section('Identité', f.name, h('div', { class: 'grid g2 stack' }, f.phone, f.idnum), f.address, h('div', { class: 'grid g2 stack' }, f.birth, f.emName), f.emPhone),
+        section('Poste', h('div', { class: 'grid g2 stack' }, f.job, f.hired), f.point, h('div', { class: 'grid g2 stack' }, f.salary, f.comm)),
+        section('Accès', h('label', { class: 'f' }, 'Rôle'), seg, info, h('div', { class: 'grid g2 stack' }, f.login, f.pw),
+          !isNew ? h('p', { class: 'small muted' }, 'L’ancien mot de passe n’est jamais demandé pour en donner un nouveau.') : null),
+        section('Notes', f.note)),
+      [{ label: 'Annuler', cls: 'light' }, { label: 'Enregistrer', icon: 'check', cls: 'gold', click: () => {
+        if (!f.name.get()) throw new Error('Le nom est obligatoire.');
+        const data = { name: f.name.get(), phone: f.phone.get(), address: f.address.get(), idnum: f.idnum.get(), birth: f.birth.get(), hired: f.hired.get(), job: f.job.get(),
+          pointId: f.point.get(), salary: f.salary.get(), commissionPct: J.parseNum(f.comm.input.value) || 0, emName: f.emName.get(), emPhone: f.emPhone.get(), note: f.note.get() };
+        if (isNew) {
+          J.createUser(data.name, f.login.get(), r, f.pw.input.value, data);
+          J.audit(me, `${J.ROLE_LABEL[r]} ajouté`, data.name);
+          if (r === 'owner' && !J.db.settings.owner) J.db.settings.owner = data.name;
+        } else {
+          const managers = J.db.users.filter((x) => (x.role === 'owner' || x.role === 'admin') && x.active);
+          if (u.role !== 'seller' && r === 'seller' && managers.length < 2) throw new Error('Il faut garder au moins un propriétaire ou administrateur actif.');
+          Object.assign(u, data, { role: r });
+          if (f.pw.input.value) { J.setPassword(u.id, f.pw.input.value); J.audit(me, 'Mot de passe changé', u.name); }
+          J.audit(me, 'Fiche modifiée', u.name);
         }
         J.save(); U.toast('Enregistré.', 'ok'); A.render();
-      } }]);
+      } }], { wide: true, sticky: true });
     };
     const toggle = (u) => {
-      if (u.id === A.user.id) { U.toast('Vous ne pouvez pas désactiver votre propre compte.', 'err'); return; }
-      u.active = !u.active; J.audit(A.user, u.active ? 'Compte réactivé' : 'Compte désactivé', u.name); J.save(); A.render();
+      if (u.id === me.id) { U.toast('Vous ne pouvez pas désactiver votre propre compte.', 'err'); return; }
+      u.active = !u.active; J.audit(me, u.active ? 'Compte réactivé' : 'Compte désactivé', u.name); J.save(); A.render();
     };
-    const today = J.today(); const month0 = today.slice(0, 8) + '01';
-    const stats = (u) => {
-      const mine = J.db.sales.filter((x) => x.type === 'vente' && x.status !== 'annulee' && x.sellerId === u.id);
-      const sum = (arr) => arr.reduce((a, x) => a + x.total, 0);
-      const d = mine.filter((x) => J.dayKey(x.date) === today); const m = mine.filter((x) => J.dayKey(x.date) >= month0);
-      return { day: sum(d), dayN: d.length, month: sum(m), monthN: m.length, last: mine.length ? mine[mine.length - 1].date : null };
+    const month = J.monthKey(); const m0 = month + '-01'; const today = J.today();
+    const payCommission = (u, due) => {
+      let mode = 'cash';
+      const amt = U.field('Montant', 'money', due);
+      U.modal(`Payer la commission — ${u.name}`, h('div', null, h('p', null, `Commission de ${J.fmtQty(u.commissionPct)} % sur les ventes de ${month.slice(5)}/${month.slice(0, 4)}.`), amt,
+        U.seg(J.PAY_MODES.map((x) => [x.id, x.label]), mode, (v) => { mode = v; }, true), h('p', { class: 'small muted' }, 'Enregistrée en charge (compte 6412 Primes et commissions).')),
+      [{ label: 'Annuler', cls: 'light' }, { label: 'Payer', icon: 'check', cls: 'gold', click: () => {
+        J.addExpense({ category: 'commissions', amount: amt.get(), mode, sellerId: u.id, period: month, description: `Commission ${u.name} ${month.slice(5)}/${month.slice(0, 4)}` }, me);
+        U.toast('Commission payée.', 'ok'); A.render();
+      } }]);
     };
     const card = (u) => {
-      const st = stats(u);
+      const ms = J.salesReport(m0, today, { sellerId: u.id }); const ds = J.salesReport(today, today, { sellerId: u.id });
+      const comm = J.sellerCommission(u, m0, today); const paid = J.commissionsPaid(u, month); const due = Math.max(0, comm - paid);
+      const cash = J.currentCash(u);
+      const rc = { admin: 'blue', owner: 'gold', seller: '' }[u.role];
       return h('div', { class: 'card person' + (u.active ? '' : ' off') },
-        h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, h('span', { class: 'avatar big ' + (u.role === 'owner' ? 'gold' : '') }, U.initials(u.name)),
-          h('div', { style: { flex: 1, minWidth: 0 } }, h('b', { class: 'pname' }, u.name), h('div', { class: 'small muted' }, `@${u.login}${u.phone ? ' · ' + u.phone : ''}`)),
-          h('span', { class: 'tag ' + (u.role === 'owner' ? 'gold' : 'blue') }, u.role === 'owner' ? 'Propriétaire' : 'Vendeur')),
-        h('div', { class: 'pstats' }, h('div', null, h('small', null, "Aujourd'hui"), h('b', null, J.fmt(st.day)), h('small', null, `${st.dayN} fiche(s)`)),
-          h('div', null, h('small', null, 'Ce mois'), h('b', null, J.fmt(st.month)), h('small', null, `${st.monthN} fiche(s)`)),
-          h('div', null, h('small', null, 'Dernière vente'), h('b', null, st.last ? J.fmtDate(st.last) : '—'), h('small', null, st.last ? J.fmtTime(st.last) : ''))),
-        h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn sm light', onclick: () => form(u) }, icon('edit'), 'Modifier'),
-          h('button', { class: 'btn sm light', onclick: () => form(u) }, icon('lock'), 'Mot de passe'), h('span', { class: 'spacer' }),
-          u.active ? null : h('span', { class: 'tag grey' }, 'Désactivé'), u.id !== A.user.id ? h('button', { class: 'btn sm ghost', onclick: () => toggle(u) }, u.active ? 'Désactiver' : 'Réactiver') : null));
+        h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, h('span', { class: 'avatar big ' + (u.role !== 'seller' ? 'gold' : '') }, U.initials(u.name)),
+          h('div', { style: { flex: 1, minWidth: 0 } }, h('b', { class: 'pname' }, u.name), h('div', { class: 'small muted' }, [u.job, '@' + u.login, u.phone].filter(Boolean).join(' · ')),
+            h('div', { class: 'small muted' }, [J.pointName(u.pointId || J.mainPoint().id), u.hired ? 'depuis le ' + J.fmtDate(u.hired) : ''].filter(Boolean).join(' · '))),
+          h('div', { class: 'col-end' }, h('span', { class: 'tag ' + rc }, J.ROLE_LABEL[u.role] || u.role), cash ? h('span', { class: 'tag blue' }, 'Caisse ouverte') : null)),
+        h('div', { class: 'pstats' }, h('div', null, h('small', null, "Aujourd'hui"), h('b', null, J.fmt(ds.total)), h('small', null, `${ds.count} fiche(s)`)),
+          h('div', null, h('small', null, 'Ce mois'), h('b', null, J.fmt(ms.total)), h('small', null, `${ms.count} fiche(s)`)),
+          u.commissionPct ? h('div', null, h('small', null, `Commission ${J.fmtQty(u.commissionPct)} %`), h('b', null, J.fmt(due)), h('small', null, paid ? `déjà payé ${J.fmt(paid)}` : 'à payer ce mois'))
+            : h('div', null, h('small', null, 'Salaire'), h('b', null, u.salary ? J.fmt(u.salary) : '—'), h('small', null, 'par mois'))),
+        h('div', { class: 'row', style: { marginTop: '10px' } },
+          canEdit(u) ? h('button', { class: 'btn sm light', onclick: () => form(u) }, icon('edit'), 'Fiche') : null,
+          canEdit(u) ? h('button', { class: 'btn sm light', onclick: () => form(u) }, icon('lock'), 'Mot de passe') : null,
+          due > 0 ? h('button', { class: 'btn sm soft', onclick: () => payCommission(u, due) }, icon('cash'), 'Payer la commission') : null,
+          h('span', { class: 'spacer' }), u.active ? null : h('span', { class: 'tag grey' }, 'Désactivé'),
+          u.id !== me.id && canEdit(u) ? h('button', { class: 'btn sm ghost', onclick: () => toggle(u) }, u.active ? 'Désactiver' : 'Réactiver') : null));
     };
+    const group = (title, list, empty) => [h('h3', { class: 'sect' }, `${title} (${list.length})`), list.length ? h('div', { class: 'grid g2 stack' }, list.map(card)) : empty];
     const owners = J.db.users.filter((u) => u.role === 'owner');
-    const sellers = J.db.users.filter((u) => u.role !== 'owner');
-    return h('div', null, A.title('Vendeurs & propriétaire', h('button', { class: 'btn gold', onclick: () => form(null, 'seller') }, icon('plus'), 'Nouveau vendeur')),
-      h('h3', { class: 'sect' }, 'Propriétaire'), h('div', { class: 'grid g2 stack' }, owners.map(card)),
-      h('h3', { class: 'sect' }, `Vendeurs (${sellers.length})`),
-      sellers.length ? h('div', { class: 'grid g2 stack' }, sellers.map(card)) : h('div', { class: 'card' }, U.empty('users', 'Aucun vendeur. Ajoutez-en un : son nom sera imprimé sur les fiches qu’il fait.', h('button', { class: 'btn soft', onclick: () => form(null, 'seller') }, icon('plus'), 'Ajouter un vendeur'))),
-      h('p', { class: 'small muted' }, 'Chaque personne se connecte avec son propre nom d’utilisateur. Le nom de la personne connectée est imprimé sur chaque fiche de vente (« Vendeur »).'),
-      h('div', { class: 'card', style: { marginTop: '12px' } }, h('h2', null, 'Journal des actions'), U.table(['Date', 'Personne', 'Action', 'Détail'], J.db.audit.slice().reverse().slice(0, 80).map((x) => h('tr', null, U.td(J.fmtDateTime(x.date)), U.td(x.user), U.td(x.action), U.td(x.detail))))));
+    const admins = J.db.users.filter((u) => u.role === 'admin');
+    const sellers = J.db.users.filter((u) => u.role === 'seller');
+    return h('div', null, A.title('Équipe & vendeurs',
+      !owners.length ? h('button', { class: 'btn light', onclick: () => form(null, 'owner') }, icon('plus'), 'Compte du propriétaire') : null,
+      h('button', { class: 'btn gold', onclick: () => form(null, 'seller') }, icon('plus'), 'Nouveau vendeur')),
+      h('div', { class: 'alert blue-a' }, icon('help'), h('span', null, 'Tant qu’il n’y a pas de vendeur, le propriétaire vend avec son propre compte. Chaque vendeur se connecte avec son nom d’utilisateur : son nom est imprimé sur ses fiches et il ne voit que la vente, son stock et sa caisse.')),
+      group('Propriétaire', owners, h('div', { class: 'card' }, U.empty('user', 'Créez le compte du propriétaire : il verra tout ce que font les vendeurs.', h('button', { class: 'btn soft', onclick: () => form(null, 'owner') }, icon('plus'), 'Créer le compte du propriétaire')))),
+      group('Vendeurs', sellers, h('div', { class: 'card' }, U.empty('users', 'Aucun vendeur pour le moment.', h('button', { class: 'btn soft', onclick: () => form(null, 'seller') }, icon('plus'), 'Ajouter un vendeur')))),
+      J.isAdmin(me) || admins.length ? group('Administrateur', admins, null) : null,
+      h('div', { class: 'card', style: { marginTop: '14px' } }, h('h2', null, 'Journal des actions'), U.table(['Date', 'Personne', 'Action', 'Détail'], J.db.audit.slice().reverse().slice(0, 80).map((x) => h('tr', null, U.td(J.fmtDateTime(x.date)), U.td(x.user), U.td(x.action), U.td(x.detail))))));
   };
 
   /* ================= SAUVEGARDE ================= */

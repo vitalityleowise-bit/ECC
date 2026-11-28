@@ -65,7 +65,7 @@
     sell(3, 17, bout, cr1, 'cash', Math.round(tot(cr1, bout) / 2));
     const cr2 = [{ kind: 'service', refId: labour.id, qty: 1, unitPrice: C(6500), serviceDate: J.addDays(J.today(), -2), serviceLocation: 'Ravine Sèche', cost: C(2100), discType: 'pct', discValue: 0 }];
     sell(2, 8, jean, cr2, 'credit', 0);
-    J.createPurchase({ supplierId: fr.id, date: J.addDays(J.today(), -6), payMode: 'cash', paid: C(5000), lines: [{ productId: vanille.id, qty: 100, unitCost: C(31) }, { productId: choco.id, qty: 60, unitCost: C(35) }], ref: 'FAC-0001' }, user);
+    J.createPurchase({ supplierId: fr.id, date: J.addDays(J.today(), -6), payMode: 'cash', paid: C(5000), lines: [{ productId: vanille.id, qty: 100, unitCost: C(31) }, { productId: choco.id, qty: 60, unitCost: C(35) }], ref: 'FAC-0001', transport: C(750), transportMode: 'cash', transportNote: 'camionnette' }, user);
     [['electricite', 1500, 'Recharge EDH', 8], ['glace', 600, 'Sacs de glace pour igloos', 5], ['services', 2500, 'Gasoil tracteur', 4], ['transport', 400, 'Moto taxi', 2]].forEach(([category, amt, description, d]) => {
       J.addExpense({ category, amount: C(amt), description, mode: 'cash', date: J.addDays(J.today(), -d) }, user);
     });
@@ -76,6 +76,17 @@
     J.createSale({ client: null, lines: t1, payMode: 'cash', paidNow: tot(t1, null), received: C(250) }, user);
     const t2 = [pl(coco, 6)];
     J.createSale({ client: marie, lines: t2, payMode: 'moncash', paidNow: tot(t2, marie) }, user);
+    // second point de service + vendeuse (exemple)
+    const main = J.mainPoint().id;
+    const pm = J.savePoint({ name: 'Point Marché', address: 'Marché de Petit-Goâve (exemple)', phone: '3700 0020', resp: 'Vendeuse Exemple', equip: '1 congélateur, 2 glacières' }, user);
+    J.transferStock(vanille.id, 40, main, pm.id, user, 'livraison du matin');
+    J.transferStock(choco.id, 25, main, pm.id, user);
+    J.transferStock(fraise.id, 35, main, pm.id, user);
+    let v = J.db.users.find((x) => x.login === 'vendeuse');
+    if (!v) v = J.createUser('Vendeuse Exemple', 'vendeuse', 'seller', 'vente123', { pointId: pm.id, commissionPct: 5, phone: '3700 0011', job: 'Vendeuse', hired: J.addDays(J.today(), -60), salary: C(6000), address: 'Petit-Goâve' });
+    J.openCash(C(1000), v);
+    const vs = [pl(vanille, 6, { bonus: 1 }), pl(fraise, 4)];
+    J.createSale({ client: null, lines: vs, payMode: 'cash', paidNow: tot(vs, null), received: C(500) }, v);
     J.postDepreciation(J.monthKey(), user);
     J.saveNow();
   };

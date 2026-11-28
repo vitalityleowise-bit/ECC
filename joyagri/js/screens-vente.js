@@ -72,7 +72,7 @@
           if (!list.length) grid.appendChild(h('div', { style: { gridColumn: '1/-1' } }, U.empty('icecream', 'Aucun produit. Ajoutez-les dans le Catalogue.', owner ? h('a', { class: 'btn light', href: '#/catalogue' }, 'Ouvrir le catalogue') : null)));
           list.forEach((p) => {
             const inCart = qtyInCart(p.id);
-            const st = p.stock || 0;
+            const st = J.pointStock(p, J.userPoint(A.user, cart.pointId));
             const pr = J.priceFor(p, Math.max(1, inCart), cart.client);
             grid.appendChild(h('button', { class: 'prod' + (st <= 0 && !J.db.settings.allowNegativeStock ? ' out' : ''), onclick: () => addProduct(p) },
               inCart ? h('span', { class: 'badge' }, J.fmtQty(inCart)) : null,
@@ -90,7 +90,12 @@
         }
       };
       drawGrid();
-      left.append(clientCard, h('div', { style: { height: '10px' } }), tabs, h('div', { style: { height: '10px' } }), search, h('div', { style: { height: '10px' } }), grid);
+      const pts = J.db.points.filter((x) => x.active !== false);
+      const pointBar = pts.length > 1 ? (owner
+        ? h('div', { class: 'pointbar' }, icon('pin'), h('span', null, 'Point de vente'), h('select', { class: 'inp sm', onchange: (e) => { cart.pointId = e.target.value; redraw(); } },
+          pts.map((x) => h('option', { value: x.id, selected: J.userPoint(A.user, cart.pointId) === x.id ? 'selected' : null }, x.name))))
+        : h('div', { class: 'pointbar' }, icon('pin'), h('span', null, 'Point de vente'), h('b', null, J.pointName(J.userPoint(A.user))))) : null;
+      left.append(pointBar || '', clientCard, h('div', { style: { height: '10px' } }), tabs, h('div', { style: { height: '10px' } }), search, h('div', { style: { height: '10px' } }), grid);
     };
 
     /* ----- Colonne droite : la fiche ----- */
@@ -112,11 +117,12 @@
           h('input', { value: J.fmtQty(src.qty), inputmode: 'decimal', 'aria-label': 'Quantité', onchange: (e) => { const v = J.parseNum(e.target.value); if (v > 0) src.qty = v; else cart.lines.splice(i, 1); redraw(); } }),
           h('button', { 'aria-label': 'Plus', onclick: () => { src.qty = Number(src.qty) + 1; redraw(); } }, '+'));
         const discBtn = h('button', { class: 'btn sm light', onclick: () => A.discountDialog(src, l.gross, redraw) }, icon('percent'), l.disc ? '-' + J.fmt(l.disc) : 'Réduction');
+        const bonusBtn = isSvc ? null : h('button', { class: 'btn sm ' + (src.bonus ? 'soft' : 'light'), title: 'Unités offertes au client (bonis)', onclick: () => A.bonusDialog(src, l.name, redraw) }, icon('gift'), src.bonus ? `+${J.fmtQty(src.bonus)} offert` : 'Bonus');
         card.appendChild(h('div', { class: 'cline' },
           h('div', { class: 'top' }, h('div', { class: 'nm' }, l.name, h('div', { class: 'small muted' }, `${J.fmt(l.unitPrice)} / ${l.unit || 'unité'}`,
             isSvc && (src.serviceDate || src.serviceLocation) ? ` · ${J.fmtDate(src.serviceDate)} ${src.serviceLocation ? '· ' + src.serviceLocation : ''}` : '')),
           h('b', { class: 'num' }, J.fmt(l.total)), h('button', { class: 'iconbtn', 'aria-label': 'Retirer', onclick: () => { cart.lines.splice(i, 1); redraw(); } }, icon('trash'))),
-          h('div', { class: 'ctr' }, tag, h('span', { class: 'spacer' }), isSvc ? h('button', { class: 'btn sm light', onclick: () => serviceDialog(J.byId('services', src.refId), src) }, icon('edit'), J.fmtQty(src.qty) + ' ' + l.unit) : qty, discBtn)));
+          h('div', { class: 'ctr' }, tag, h('span', { class: 'spacer' }), isSvc ? h('button', { class: 'btn sm light', onclick: () => serviceDialog(J.byId('services', src.refId), src) }, icon('edit'), J.fmtQty(src.qty) + ' ' + l.unit) : qty, bonusBtn, discBtn)));
       });
       if (cart.lines.length) {
         const gd = h('button', { class: 'btn sm ghost', onclick: () => A.discountDialog(cart, calc.subtotal, redraw, true) }, icon('percent'), calc.globalDisc ? `Réduction fiche : -${J.fmt(calc.globalDisc)}` : 'Réduction sur toute la fiche');
@@ -171,7 +177,7 @@
         if (!cart.client) box.appendChild(h('div', { class: 'alert red' }, icon('user'), 'Choisissez un client enregistré : impossible de faire crédit à un « client de passage ».'));
       }
       box.appendChild(U.field('Note (facultatif)', 'text', cart.note, { oninput: (e) => { cart.note = e.target.value; } }));
-      const cashWarn = cart.payMode === 'cash' && paidNow > 0 && !J.currentCash();
+      const cashWarn = cart.payMode === 'cash' && paidNow > 0 && !J.currentCash(A.user);
       if (cashWarn) box.appendChild(h('div', { class: 'alert' }, icon('cash'), h('span', null, 'La caisse n’est pas ouverte. ', h('a', { href: '#/caisse' }, 'Ouvrir la caisse'))));
       card.appendChild(h('div', { class: 'row', style: { marginTop: '12px' } },
         h('button', { class: 'btn light', onclick: async () => { if (await U.confirm('Vider la fiche ?', 'Toutes les lignes seront retirées.', 'Vider', 'danger')) { A.cart = newCart(); A.render(); } } }, icon('trash')),
@@ -188,14 +194,25 @@
       const sale = J.createSale({
         client: cart.client, lines: cart.lines, globalDiscType: cart.globalDiscType, globalDiscValue: cart.globalDiscValue,
         payMode: cart.payStatus === 'credit' ? 'credit' : cart.payMode, paidNow, received: cart.received, promiseDate: cart.promiseDate, note: cart.note,
+        pointId: J.userPoint(A.user, cart.pointId),
       }, A.user);
+      const keepPoint = cart.pointId;
       A.cart = newCart();
+      A.cart.pointId = keepPoint;
       A.render();
       A.showSale(sale, true);
     };
 
     redraw();
     return h('div', null, A.title('Nouvelle vente'), h('div', { class: 'pos' }, left, h('div', null, right)), sticky);
+  };
+
+  /** Bonus (bonis) : unités offertes au client, sorties du stock sans être facturées. */
+  A.bonusDialog = (line, name, done) => {
+    const f = U.field('Unités offertes', 'qty', line.bonus ? J.fmtQty(line.bonus) : '');
+    const quick = h('div', { class: 'row' }, [1, 2, 3, 5].map((n) => h('button', { class: 'btn sm light', onclick: () => { line.bonus = n; m.close(); done(); } }, '+' + n)));
+    const m = U.modal(`Bonus — ${name}`, h('div', null, h('p', { class: 'small muted' }, 'Le client reçoit ces unités en plus, gratuitement. Elles sortent du stock et leur coût est suivi en charge (compte 6234), sans chiffre d’affaires.'), f, quick),
+      [{ label: 'Retirer', cls: 'light', click: () => { line.bonus = 0; done(); } }, { label: 'Appliquer', icon: 'check', click: () => { const v = f.get(); if (v < 0) throw new Error('Valeur invalide.'); line.bonus = v; done(); } }]);
   };
 
   /** Réduction d'une ligne (ou de toute la fiche) : en % ou en montant. */
@@ -302,7 +319,7 @@
       if (filter === 'jour') rows = rows.filter((s) => J.dayKey(s.date) === today);
       if (filter === 'credit') rows = rows.filter((s) => J.saleRest(s) > 0);
       if (filter === 'annulee') rows = rows.filter((s) => s.status === 'annulee');
-      if (!J.isOwner(A.user) && filter !== 'credit') rows = rows.filter((s) => s.sellerId === A.user.id || J.dayKey(s.date) === today);
+      if (!J.isOwner(A.user)) rows = rows.filter((s) => s.sellerId === A.user.id);
       if (q) rows = rows.filter((s) => (s.no + ' ' + s.client.name + ' ' + (s.client.phone || '')).toLowerCase().includes(q.toLowerCase()));
       const valid = rows.filter((s) => s.status !== 'annulee' && s.type === 'vente');
       sumBox.innerHTML = '';
@@ -313,7 +330,7 @@
         const cls = { payee: '', partielle: 'gold', credit: 'red', annulee: 'grey' }[st];
         list.appendChild(h('div', { class: 'item', onclick: () => A.showSale(s) },
           h('span', { class: 'avatar ' + (st === 'credit' || st === 'partielle' ? 'gold' : '') }, icon('receipt')),
-          h('div', { class: 'main' }, h('b', null, `${s.no} — ${s.client.name}`), h('small', null, `${J.fmtDateTime(s.date)} · ${s.sellerName || ''} · ${s.lines.length} ligne(s)`)),
+          h('div', { class: 'main' }, h('b', null, `${s.no} — ${s.client.name}`), h('small', null, [J.fmtDateTime(s.date), s.sellerName, J.db.points.length > 1 && s.pointName, `${s.lines.length} ligne(s)`].filter(Boolean).join(' · '))),
           h('div', { class: 'side-v' }, h('div', { style: s.status === 'annulee' ? { textDecoration: 'line-through' } : null }, J.fmt(s.total)), h('span', { class: 'tag ' + cls }, J.PAY_STATUS_LABEL[st]))));
       });
     };

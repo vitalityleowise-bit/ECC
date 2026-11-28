@@ -18,6 +18,7 @@
     users: [], clients: [], products: [], services: [], suppliers: [],
     sales: [], purchases: [], supplierPayments: [], stockMoves: [], expenses: [],
     cashSessions: [], assets: [], entries: [], audit: [], treasury: [],
+    points: [{ id: 'main', name: 'Point principal', address: '', phone: '', main: true, active: true }],
     accounts: J.DEFAULT_ACCOUNTS.map((a) => Object.assign({}, a)),
     opening: { done: false },
     depPostedUntil: null,
@@ -65,6 +66,10 @@
     const fresh = J.newDB();
     Object.keys(fresh).forEach((k) => { if (db[k] === undefined) db[k] = fresh[k]; });
     db.settings = Object.assign({}, fresh.settings, db.settings);
+    if (!db.points || !db.points.length) db.points = [{ id: 'main', name: 'Point principal', address: '', phone: '', main: true, active: true }];
+    (db.products || []).forEach((pr) => { if (!pr.stockBy) pr.stockBy = { [db.points[0].id]: pr.stock || 0 }; });
+    J.DEFAULT_ACCOUNTS.forEach((a) => { if (!db.accounts.some((x) => x.code === a.code)) db.accounts.push(Object.assign({}, a)); });
+    db.accounts.sort((x, y) => x.code.localeCompare(y.code));
     (db.sales || []).filter((x) => x.status === 'annulee').forEach((x) => {
       (db.entries || []).filter((e) => (x.entryIds || []).includes(e.id) && !e.void).forEach((e) => { e.void = x.cancel || { reason: 'annulée' }; });
       (db.stockMoves || []).filter((m) => m.ref === x.no && (m.type === 'vente' || m.type === 'annulation') && !m.void).forEach((m) => { m.void = x.cancel || { reason: 'annulée' }; });
@@ -111,16 +116,21 @@
     db().audit.push({ id: J.uid(), date: J.nowISO(), user: user ? user.name : '—', action, detail: detail || '' });
   };
   J.byId = (list, id) => db()[list].find((x) => x.id === id);
-  J.isOwner = (u) => u && u.role === 'owner';
+  /** Rôles : 'admin' (installateur, corrige tout), 'owner' (propriétaire, voit et gère tout), 'seller' (vente seulement). */
+  J.isOwner = (u) => !!u && (u.role === 'owner' || u.role === 'admin');
+  J.isAdmin = (u) => !!u && u.role === 'admin';
+  J.ROLE_LABEL = { admin: 'Administrateur', owner: 'Propriétaire', seller: 'Vendeur' };
+  /** Chaque écriture garde la personne qui l'a faite (caisse par vendeur, contrôle). */
+  const pushE = (user, e) => { if (user) { e.userId = user.id; e.userName = user.name; } db().entries.push(e); return e; };
   const need = (cond, msg) => { if (!cond) throw new Error(msg); };
 
   /* ---------- Utilisateurs ---------- */
-  J.createUser = (name, login, role, pw) => {
+  J.createUser = (name, login, role, pw, info) => {
     need(name && login, 'Nom et identifiant obligatoires.');
     need(pw && pw.length >= 4, 'Mot de passe : au moins 4 caractères.');
     need(!db().users.some((u) => u.login.toLowerCase() === login.toLowerCase()), 'Cet identifiant existe déjà.');
     const salt = J.uid() + J.uid();
-    const u = { id: J.uid(), name, login, role, salt, hash: J.hashPassword(pw, salt), active: true, createdAt: J.nowISO() };
+    const u = Object.assign({ id: J.uid(), name, login, role, salt, hash: J.hashPassword(pw, salt), active: true, createdAt: J.nowISO() }, info || {});
     db().users.push(u);
     return u;
   };
@@ -134,12 +144,45 @@
   J.checkPassword = (u, pw) => u && u.active && J.hashPassword(pw, u.salt) === u.hash;
 
   /* ---------- Stock ---------- */
-  const moveStock = (product, qty, type, ref, reason, date, unitCost) => {
-    const m = { id: J.uid(), date: date || J.today(), at: J.nowISO(), productId: product.id, qty, type, ref: ref || '', reason: reason || '', unitCost: unitCost != null ? unitCost : product.avgCost || 0 };
+  /* ---------- Points de service ---------- */
+  J.mainPoint = () => db().points.find((x) => x.main) || db().points[0];
+  J.pointName = (id) => (J.byId('points', id) || { name: '—' }).name;
+  J.pointStock = (p, pid) => ((p.stockBy || {})[pid || J.mainPoint().id] || 0);
+  J.savePoint = (pt, user) => {
+    need(J.isOwner(user), 'Réservé au propriétaire.');
+    need(pt.name && pt.name.trim(), 'Le nom du point de service est obligatoire.');
+    if (pt.id) Object.assign(J.byId('points', pt.id), pt);
+    else { pt.id = J.uid(); pt.active = true; pt.createdAt = J.nowISO(); db().points.push(pt); J.audit(user, 'Point de service créé', pt.name); }
+    J.save();
+    return pt;
+  };
+  /** Point de travail d'une personne : son point pour un vendeur, sinon le point choisi / principal. */
+  J.userPoint = (user, chosen) => (user && user.role === 'seller' && user.pointId ? user.pointId : chosen || J.mainPoint().id);
+
+  /* ---------- Stock (par point de service) ---------- */
+  const moveStock = (product, qty, type, ref, reason, date, unitCost, pointId) => {
+    const pid = pointId || J.mainPoint().id;
+    const m = { id: J.uid(), date: date || J.today(), at: J.nowISO(), productId: product.id, qty, type, ref: ref || '', reason: reason || '', unitCost: unitCost != null ? unitCost : product.avgCost || 0, pointId: pid };
     m.value = Math.round(Math.abs(qty) * m.unitCost);
+    if (!product.stockBy) product.stockBy = {};
+    product.stockBy[pid] = Math.round(((product.stockBy[pid] || 0) + qty) * 1000) / 1000;
     product.stock = Math.round(((product.stock || 0) + qty) * 1000) / 1000;
     db().stockMoves.push(m);
     return m;
+  };
+  /** Transfert entre points de service : pas d'écriture comptable (le stock reste à l'entreprise). */
+  J.transferStock = (productId, qty, fromId, toId, user, note) => {
+    need(fromId !== toId, 'Choisissez deux points différents.');
+    need(J.isOwner(user) || [fromId, toId].includes(user.pointId), 'Vous ne pouvez transférer que vers ou depuis votre point de service.');
+    const p = J.byId('products', productId);
+    qty = Number(qty);
+    need(qty > 0 && qty <= J.pointStock(p, fromId), `Quantité invalide (disponible à ${J.pointName(fromId)} : ${J.fmtQty(J.pointStock(p, fromId))}).`);
+    const ref = 'TR-' + J.uid().slice(-5).toUpperCase();
+    moveStock(p, -qty, 'transfert', ref, `vers ${J.pointName(toId)}${note ? ' — ' + note : ''}`, J.today(), p.avgCost, fromId);
+    moveStock(p, qty, 'transfert', ref, `depuis ${J.pointName(fromId)}${note ? ' — ' + note : ''}`, J.today(), p.avgCost, toId);
+    J.audit(user, 'Transfert de stock', `${J.productLabel(p)} × ${J.fmtQty(qty)} : ${J.pointName(fromId)} → ${J.pointName(toId)}`);
+    J.save();
+    return ref;
   };
   J.stockValue = () => db().products.reduce((a, p) => a + Math.round(Math.max(0, p.stock || 0) * (p.avgCost || 0)), 0);
 
@@ -176,12 +219,14 @@
       need(pct <= s.sellerMaxDiscountPct + 1e-9, `Réduction trop forte (${pct.toFixed(1)} %). Maximum autorisé au vendeur : ${s.sellerMaxDiscountPct} %.`);
     }
     // Stock suffisant ?
+    const pointId = J.userPoint(user, draft.pointId);
     const needQty = {};
-    calc.lines.filter((l) => l.kind === 'product').forEach((l) => { needQty[l.refId] = (needQty[l.refId] || 0) + Number(l.qty); });
+    calc.lines.filter((l) => l.kind === 'product').forEach((l) => { needQty[l.refId] = (needQty[l.refId] || 0) + Number(l.qty) + Number(l.bonus || 0); });
     if (!s.allowNegativeStock) {
       Object.keys(needQty).forEach((id) => {
         const p = J.byId('products', id);
-        need((p.stock || 0) >= needQty[id], `Stock insuffisant pour « ${J.productLabel(p)} » (reste ${J.fmtQty(p.stock || 0)}).`);
+        const av = J.pointStock(p, pointId);
+        need(av >= needQty[id], `Stock insuffisant à ${J.pointName(pointId)} pour « ${J.productLabel(p)} » (reste ${J.fmtQty(av)}).`);
       });
     }
     const paidNow = draft.payMode === 'credit' ? 0 : Math.min(Math.max(0, draft.paidNow || 0), calc.total);
@@ -196,7 +241,7 @@
     const date = J.nowISO();
     const sale = {
       id: J.uid(), no: J.nextSlipNo(), date, type: 'vente', status: 'valide',
-      sellerId: user.id, sellerName: user.name,
+      sellerId: user.id, sellerName: user.name, pointId, pointName: J.pointName(pointId),
       clientId: draft.client ? draft.client.id || null : null,
       client: draft.client
         ? { name: draft.client.name, phone: draft.client.phone || '', address: draft.client.address || '', type: draft.client.type || 'particulier' }
@@ -207,6 +252,7 @@
         gross: l.gross, disc: l.disc, total: l.total, globalShare: l.globalShare, net: l.net,
         serviceDate: l.serviceDate || '', serviceLocation: l.serviceLocation || '', cost: 0,
         extraCost: l.kind === 'service' ? Math.round(l.cost || 0) : 0,
+        bonus: l.kind === 'product' ? Number(l.bonus || 0) : 0, bonusCost: 0,
       })),
       gross: calc.gross, lineDisc: calc.lineDisc, subtotal: calc.subtotal,
       globalDiscType: draft.globalDiscType || 'pct', globalDiscValue: draft.globalDiscValue || 0, globalDisc: calc.globalDisc,
@@ -225,11 +271,12 @@
     sale.lines.forEach((l) => {
       if (l.kind !== 'product') return;
       const p = J.byId('products', l.refId);
-      const m = moveStock(p, -l.qty, 'vente', sale.no, '', J.dayKey(date));
+      const m = moveStock(p, -l.qty, 'vente', sale.no, '', J.dayKey(date), null, pointId);
       l.cost = m.value;
+      if (l.bonus > 0) { const mb = moveStock(p, -l.bonus, 'vente', sale.no, 'bonus offert', J.dayKey(date), null, pointId); l.bonusCost = mb.value; }
     });
     const e = J.saleEntry(sale);
-    db().entries.push(e);
+    pushE(user, e);
     sale.entryIds = [e.id];
     db().sales.push(sale);
     s.nextSlipNo += 1;
@@ -248,7 +295,7 @@
     const p = { id: J.uid(), date: J.nowISO(), amount, mode, userId: user.id, userName: user.name, received: received || amount };
     sale.payments.push(p);
     const e = J.paymentEntry(sale, p);
-    db().entries.push(e);
+    pushE(user, e);
     sale.entryIds = (sale.entryIds || []).concat(e.id);
     J.audit(user, 'Encaissement', `${sale.no} — ${J.fmt(amount)} (${J.payLabel(mode)})`);
     J.save();
@@ -266,7 +313,12 @@
     // le stock revient comme si la vente n'avait pas eu lieu
     db().stockMoves.filter((m) => m.ref === sale.no && m.type === 'vente' && !m.void).forEach((m) => {
       const p = J.byId('products', m.productId);
-      if (p) p.stock = Math.round(((p.stock || 0) - m.qty) * 1000) / 1000;
+      if (p) {
+        p.stock = Math.round(((p.stock || 0) - m.qty) * 1000) / 1000;
+        const pid = m.pointId || J.mainPoint().id;
+        if (!p.stockBy) p.stockBy = {};
+        p.stockBy[pid] = Math.round(((p.stockBy[pid] || 0) - m.qty) * 1000) / 1000;
+      }
       m.void = cancel;
     });
     sale.status = 'annulee';
@@ -323,7 +375,7 @@
     return f;
   };
   J.supplierBalance = (id) => {
-    const due = db().purchases.filter((p) => p.supplierId === id && p.status !== 'annule').reduce((a, p) => a + p.total - p.paid, 0);
+    const due = db().purchases.filter((p) => p.supplierId === id && p.status !== 'annule').reduce((a, p) => a + p.total - p.paid + (p.transportMode === 'credit' ? p.transport || 0 : 0), 0);
     const paid = db().supplierPayments.filter((x) => x.supplierId === id).reduce((a, x) => a + x.amount, 0);
     return due - paid;
   };
@@ -341,15 +393,16 @@
       id: J.uid(), no: `${s.purchasePrefix}-${String(s.nextPurchaseNo).padStart(4, '0')}`, date: d.date || J.today(),
       supplierId: sup.id, supplierName: sup.name, lines, total, paid, payMode: d.payMode, dueDate: d.dueDate || '',
       ref: d.ref || '', note: d.note || '', attachment: d.attachment || null, status: 'valide', createdAt: J.nowISO(), user: user.name,
+      pointId: d.pointId || J.mainPoint().id, transport: Math.max(0, Math.round(d.transport || 0)), transportMode: d.transportMode || 'cash', transportNote: d.transportNote || '',
     };
     lines.forEach((l) => {
       const pr = J.byId('products', l.productId);
       pr.avgCost = J.newAvgCost(pr.stock || 0, pr.avgCost || 0, l.qty, l.unitCost);
       pr.buyPrice = l.unitCost;
-      moveStock(pr, l.qty, 'achat', p.no, sup.name, p.date, l.unitCost);
+      moveStock(pr, l.qty, 'achat', p.no, sup.name, p.date, l.unitCost, p.pointId);
     });
     const e = J.purchaseEntry(p);
-    db().entries.push(e);
+    pushE(user, e);
     p.entryId = e.id;
     db().purchases.push(p);
     s.nextPurchaseNo += 1;
@@ -363,36 +416,39 @@
     need(amount > 0 && amount <= bal, `Montant invalide (dette actuelle : ${J.fmt(bal)}).`);
     const sp = { id: J.uid(), supplierId, amount, mode, date: date || J.today(), user: user.name };
     db().supplierPayments.push(sp);
-    db().entries.push(J.supplierPaymentEntry(sp, J.byId('suppliers', supplierId).name));
+    pushE(user, J.supplierPaymentEntry(sp, J.byId('suppliers', supplierId).name));
     J.save();
     return sp;
   };
 
   /* ---------- Pertes et inventaire ---------- */
   J.LOSS_REASONS = ['Fonte', 'Coupure de courant', 'Produit abîmé', 'Date dépassée', 'Vol / disparition', 'Autre'];
-  J.declareLoss = (productId, qty, reason, note, user) => {
+  J.declareLoss = (productId, qty, reason, note, user, pointId) => {
     need(J.isOwner(user) || db().settings.sellerCanDeclareLoss, 'Seul le propriétaire déclare les pertes.');
+    const pid = J.userPoint(user, pointId);
     const p = J.byId('products', productId);
-    need(qty > 0 && qty <= (p.stock || 0), `Quantité invalide (stock : ${J.fmtQty(p.stock || 0)}).`);
-    const m = moveStock(p, -qty, 'perte', '', `${reason}${note ? ' — ' + note : ''}`);
-    db().entries.push(J.lossEntry(m, `Perte de stock — ${J.productLabel(p)} × ${J.fmtQty(qty)} (${reason})`));
+    const av = J.pointStock(p, pid);
+    need(qty > 0 && qty <= av, `Quantité invalide (stock à ${J.pointName(pid)} : ${J.fmtQty(av)}).`);
+    const m = moveStock(p, -qty, 'perte', '', `${reason}${note ? ' — ' + note : ''}`, null, null, pid);
+    pushE(user, J.lossEntry(m, `Perte de stock — ${J.productLabel(p)} × ${J.fmtQty(qty)} (${reason})`));
     J.audit(user, 'Perte', `${J.productLabel(p)} × ${J.fmtQty(qty)} — ${reason}`);
     J.save();
     return m;
   };
   /** counts = { productId: quantité comptée }. Génère l'écart et l'écriture. */
-  J.applyInventory = (counts, user) => {
+  J.applyInventory = (counts, user, pointId) => {
+    const pid = pointId || J.mainPoint().id;
     need(J.isOwner(user), "Seul le propriétaire valide l'inventaire.");
     const res = [];
     Object.keys(counts).forEach((id) => {
       const p = J.byId('products', id);
       const counted = Number(counts[id]);
       if (!isFinite(counted) || counted < 0) return;
-      const diff = Math.round((counted - (p.stock || 0)) * 1000) / 1000;
+      const diff = Math.round((counted - J.pointStock(p, pid)) * 1000) / 1000;
       if (!diff) return;
-      const m = moveStock(p, diff, 'inventaire', 'Inventaire', diff < 0 ? 'Manquant constaté' : 'Excédent constaté');
+      const m = moveStock(p, diff, 'inventaire', 'Inventaire ' + J.pointName(pid), diff < 0 ? 'Manquant constaté' : 'Excédent constaté', null, null, pid);
       const label = `Inventaire — ${J.productLabel(p)} : écart ${diff > 0 ? '+' : ''}${J.fmtQty(diff)}`;
-      if (m.value) db().entries.push(diff < 0 ? J.lossEntry(m, label) : J.inventoryGainEntry(m, label));
+      if (m.value) pushE(user, diff < 0 ? J.lossEntry(m, label) : J.inventoryGainEntry(m, label));
       res.push({ product: p, diff, value: m.value });
     });
     J.audit(user, 'Inventaire', `${res.length} écart(s)`);
@@ -407,7 +463,7 @@
     Object.assign(e, { id: J.uid(), date: e.date || J.today(), user: user.name, createdAt: J.nowISO() });
     db().expenses.push(e);
     const en = J.expenseEntry(e);
-    db().entries.push(en);
+    pushE(user, en);
     e.entryId = en.id;
     J.audit(user, 'Dépense', `${J.fmt(e.amount)} — ${e.category}`);
     J.save();
@@ -415,10 +471,11 @@
   };
 
   /* ---------- Caisse du jour ---------- */
-  J.currentCash = () => db().cashSessions.find((c) => !c.closedAt);
+  /** Chaque vendeur a sa propre caisse (sa session). */
+  J.currentCash = (user) => db().cashSessions.find((c) => !c.closedAt && (!user || !c.userId || c.userId === user.id));
   J.openCash = (amount, user) => {
-    need(!J.currentCash(), 'La caisse est déjà ouverte.');
-    const c = { id: J.uid(), day: J.today(), openedAt: J.nowISO(), openedBy: user.name, opening: amount, fromIdx: db().entries.length };
+    need(!J.currentCash(user), 'Votre caisse est déjà ouverte.');
+    const c = { id: J.uid(), day: J.today(), openedAt: J.nowISO(), openedBy: user.name, userId: user.id, pointId: J.userPoint(user), opening: amount, fromIdx: db().entries.length };
     db().cashSessions.push(c);
     J.audit(user, 'Ouverture de caisse', J.fmt(amount));
     J.save();
@@ -431,6 +488,7 @@
     const out = { sales: 0, collections: 0, expenses: 0, purchases: 0, other: 0 };
     db().entries.slice(session.fromIdx || 0, to).forEach((e) => {
       if (e.void || (e.source && e.source.type === 'caisse')) return;
+      if (session.userId && e.userId && e.userId !== session.userId) return;
       e.lines.filter((l) => l.account === '531').forEach((l) => {
         const v = l.debit - l.credit;
         const t = e.source && e.source.type;
@@ -445,13 +503,13 @@
     return out;
   };
   J.closeCash = (counted, note, user) => {
-    const c = J.currentCash();
+    const c = J.currentCash(user);
     need(c, "La caisse n'est pas ouverte.");
     const mv = J.cashMovements(c);
     c.toIdx = db().entries.length;
     c.closedAt = J.nowISO(); c.closedBy = user.name; c.counted = counted; c.expected = mv.expected;
     c.diff = counted - mv.expected; c.note = note || ''; c.detail = mv;
-    if (c.diff) db().entries.push(J.cashDiffEntry(J.today(), c.diff, c.id));
+    if (c.diff) pushE(user, J.cashDiffEntry(J.today(), c.diff, c.id));
     J.audit(user, 'Clôture de caisse', `compté ${J.fmt(counted)}, écart ${J.fmt(c.diff)}`);
     J.save();
     return c;
@@ -470,7 +528,7 @@
       need(J.payAcc(mode) !== J.payAcc(mode2), 'Choisissez deux comptes différents.');
       e = J.makeEntry(date, label || `Transfert ${J.payLabel(mode)} → ${J.payLabel(mode2)}`, src, [{ account: J.payAcc(mode2), debit: amount }, { account: J.payAcc(mode), credit: amount }]);
     }
-    db().entries.push(e);
+    pushE(user, e);
     J.save();
     return e;
   };
@@ -494,7 +552,7 @@
       date: o.date, assets: o.assets, stockValue, cash: o.cash, bank: o.bank, moncash: o.moncash, natcash: o.natcash,
       receivables, payables, loans: o.loans,
     });
-    db().entries.push(e);
+    pushE(user, e);
     (o.assets || []).forEach((a) => {
       const cat = J.ASSET_CATEGORIES.find((c) => c.acc === a.acc);
       db().assets.push(Object.assign({ id: J.uid(), dep: cat.dep, depPosted: 0, residual: 0, qty: 1, atOpening: true }, a,
@@ -538,7 +596,7 @@
     if (pay > 0) lines.push({ account: J.payAcc(mode), credit: pay });
     if (a.cost - pay > 0) lines.push({ account: '401', credit: a.cost - pay });
     const e = J.makeEntry(a.date, `Acquisition — ${a.name}`, { type: 'immobilisation', id: asset.id }, lines);
-    db().entries.push(e);
+    pushE(user, e);
     asset.entryId = e.id;
     asset.paid = pay; asset.payMode = mode;
     db().assets.push(asset);
@@ -570,7 +628,7 @@
       let m = a.catchUpFrom;
       while (m <= db().depPostedUntil && m <= untilMonth) {
         const lines = depLines([a], m);
-        if (lines.length) { db().entries.push(J.makeEntry(depDate(m), `Amortissement (rattrapage) ${m.slice(5)}/${m.slice(0, 4)} — ${a.name}`, { type: 'amortissement', month: m, asset: a.id }, lines)); count++; }
+        if (lines.length) { pushE(user, J.makeEntry(depDate(m), `Amortissement (rattrapage) ${m.slice(5)}/${m.slice(0, 4)} — ${a.name}`, { type: 'amortissement', month: m, asset: a.id }, lines)); count++; }
         m = J.nextMonth(m);
       }
       delete a.catchUpFrom;
@@ -578,7 +636,7 @@
     let m = db().depPostedUntil ? J.nextMonth(db().depPostedUntil) : db().assets.map((a) => a.depStart).sort()[0];
     while (m <= untilMonth) {
       const lines = depLines(db().assets, m);
-      if (lines.length) { db().entries.push(J.makeEntry(depDate(m), `Amortissements du mois ${m.slice(5)}/${m.slice(0, 4)}`, { type: 'amortissement', month: m }, lines)); count++; }
+      if (lines.length) { pushE(user, J.makeEntry(depDate(m), `Amortissements du mois ${m.slice(5)}/${m.slice(0, 4)}`, { type: 'amortissement', month: m }, lines)); count++; }
       db().depPostedUntil = m;
       m = J.nextMonth(m);
     }
@@ -609,7 +667,7 @@
     const price = d.price || 0;
     if (price > 0) lines.push({ account: d.mode === 'credit' ? '411' : J.payAcc(d.mode), debit: price }, { account: '775', act: a.act || 'C', credit: price });
     const e = J.makeEntry(d.date, `${price > 0 ? 'Vente' : 'Mise au rebut'} — ${a.name}${d.reason ? ' (' + d.reason + ')' : ''}`, { type: 'cession', id: a.id }, lines);
-    db().entries.push(e);
+    pushE(user, e);
     a.disposal = { date: d.date, price, mode: d.mode, reason: d.reason || '', nbv, gain: price - nbv, entryId: e.id };
     J.audit(user, 'Sortie immobilisation', `${a.name} — VNC ${J.fmt(nbv)}, prix ${J.fmt(price)}`);
     J.save();
@@ -617,9 +675,10 @@
   };
 
   /* ---------- Rapports ---------- */
-  J.salesIn = (from, to) => db().sales.filter((s) => s.type === 'vente' && s.status !== 'annulee' && J.inRange(J.dayKey(s.date), from, to));
-  J.salesReport = (from, to) => {
-    const sales = J.salesIn(from, to);
+  J.salesIn = (from, to, o) => db().sales.filter((s) => s.type === 'vente' && s.status !== 'annulee' && J.inRange(J.dayKey(s.date), from, to)
+    && (!o || ((!o.sellerId || s.sellerId === o.sellerId) && (!o.pointId || (s.pointId || J.mainPoint().id) === o.pointId))));
+  J.salesReport = (from, to, o) => {
+    const sales = J.salesIn(from, to, o);
     const act = { S: 0, G: 0, D: 0 };
     const byItem = {}; const byClient = {}; const bySeller = {}; const byDay = {};
     let cost = 0; let disc = 0;
@@ -641,8 +700,23 @@
     const total = act.S + act.G + act.D;
     const items = Object.values(byItem).map((i) => Object.assign(i, { margin: i.amount - i.cost })).sort((a, b) => b.amount - a.amount);
     const sortObj = (o) => Object.entries(o).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
-    const collected = db().sales.filter((s) => s.status !== 'annulee').reduce((a, s) => a + (s.payments || []).filter((p) => J.inRange(J.dayKey(p.date), from, to)).reduce((x, p) => x + p.amount, 0), 0);
-    return { count: sales.length, total, act, items, byClient: sortObj(byClient), bySeller: sortObj(bySeller), byDay, cost, margin: total - cost, disc, collected };
+    const collected = db().sales.filter((s) => s.status !== 'annulee' && (!o || !o.sellerId || s.sellerId === o.sellerId)).reduce((a, s) => a + (s.payments || []).filter((p) => J.inRange(J.dayKey(p.date), from, to)).reduce((x, p) => x + p.amount, 0), 0);
+    const bonus = sales.reduce((a, s) => a + s.lines.reduce((x, l) => x + (l.bonusCost || 0), 0), 0);
+    return { bonus, count: sales.length, total, act, items, byClient: sortObj(byClient), bySeller: sortObj(bySeller), byDay, cost, margin: total - cost, disc, collected };
+  };
+  /** Commission d'un vendeur sur ses ventes validées de la période (taux de sa fiche). */
+  J.sellerCommission = (u, from, to) => Math.round(J.salesIn(from, to, { sellerId: u.id }).reduce((a, s) => a + s.total, 0) * (Number(u.commissionPct) || 0) / 100);
+  J.commissionsPaid = (u, month) => db().expenses.filter((e) => e.category === 'commissions' && e.sellerId === u.id && (!month || e.period === month)).reduce((a, e) => a + e.amount, 0);
+  /** Écriture de correction (administrateur seulement). */
+  J.manualEntry = (date, label, lines, user) => {
+    need(J.isAdmin(user), "Réservé à l'administrateur.");
+    need(label && lines.length >= 2, 'Libellé et au moins deux lignes.');
+    lines.forEach((l) => need(db().accounts.some((a) => a.code === l.account), `Compte inconnu : ${l.account}`));
+    const e = J.makeEntry(date || J.today(), 'Correction — ' + label, { type: 'correction' }, lines);
+    pushE(user, e);
+    J.audit(user, 'Écriture de correction', `${label} — ${J.fmt(e.lines.reduce((a, l) => a + l.debit, 0))}`);
+    J.save();
+    return e;
   };
   J.receivables = () => {
     const today = J.today();

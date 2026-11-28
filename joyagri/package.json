@@ -5,7 +5,7 @@
   "main": "electron/main.js",
   "private": true,
   "scripts": {
-    "test": "node tests/core.test.js && node tests/store.test.js && node tests/amortissement.test.js",
+    "test": "node tests/core.test.js && node tests/store.test.js && node tests/amortissement.test.js && node tests/points.test.js",
     "start": "electron .",
     "dist:win": "electron-builder --win nsis"
   },
