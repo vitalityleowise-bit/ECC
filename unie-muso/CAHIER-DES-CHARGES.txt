@@ -200,3 +200,20 @@ N. SÉCURITÉ — BRIEF DU TRÉSORIER (29/11/2026) — points 1a, 1b, 1c FAITS e
      seulement en son propre nom ; collection secrets réservée au trésorier.
    Testé à l'émulateur : un membre ne voit aucun autre mot de passe, ne lit pas secrets, ne peut pas
    écrire au nom d'un autre ni envoyer un texte de 3000 caractères.
+
+O. DÉCONNEXION EN QUITTANT L'APPLICATION (29/11/2026) — EN ATTENTE, à faire à la prochaine version
+   Demande du trésorier : quand on quitte l'application, la personne doit être déconnectée.
+   Aujourd'hui la session reste ouverte (uniemuso-session-v1 dans localStorage) : en rouvrant,
+   on entre directement sans mot de passe.
+   À faire :
+   - Ne plus garder la session après fermeture : la garder seulement pour la durée de
+     l'ouverture (sessionStorage / mémoire) → à chaque ouverture, écran de connexion.
+   - Téléphone : déconnecter aussi quand l'application reste en arrière-plan plus de quelques
+     minutes (durée à choisir avec le trésorier, ex. 5 min), et quand on la retire des
+     applications récentes.
+   - PC (Windows) : fermer la fenêtre = déconnexion, même si UNIE-MUSO reste près de l'horloge
+     pour les rappels de réunion.
+   - Garder : les données sur l'appareil, les rappels de réunion, la synchronisation au
+     prochain login. Fermer aussi la session en ligne (Firebase) à la déconnexion.
+   - Vérifier que la connexion hors ligne reste possible pour un membre qui s'est déjà
+     connecté une fois sur ce téléphone (son mot de passe est gardé localement).
