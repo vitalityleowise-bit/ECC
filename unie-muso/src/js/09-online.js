@@ -214,6 +214,8 @@ function sharedValue(name) {
   if (name === 'cfg_grille') return GRILLE;
   if (name === 'cfg_docs') return DOCS;
   if (name === 'cfg_settings') { const s = clone(SETTINGS); delete s.notif_asked; delete s.lang; return s; }
+  // Sécurité : les mots de passe des membres ne partent JAMAIS dans la liste lue par tous les membres
+  if (name === 'members') return (DB.members || []).map((m) => { const c = Object.assign({}, m); delete c.portal_password; return c; });
   return DB[name] || [];
 }
 function applySharedValue(name, v) {
@@ -221,7 +223,57 @@ function applySharedValue(name, v) {
   if (name === 'cfg_grille') { GRILLE = migrateGrille(v); store.set(KEYS.grille, GRILLE); return; }
   if (name === 'cfg_docs') { DOCS = v; store.set(KEYS.docs, DOCS); return; }
   if (name === 'cfg_settings') { SETTINGS = Object.assign(clone(DEFAULT_SETTINGS), v, { lang: SETTINGS.lang, notif_asked: SETTINGS.notif_asked }); store.set(KEYS.settings, SETTINGS); return; }
+  if (name === 'members' && Array.isArray(v)) {
+    // Garder les mots de passe de CET appareil : le sien pour un membre, tous pour le trésorier
+    const local = {}; (DB.members || []).forEach((m) => { if (m.portal_password) local[m.code] = m.portal_password; });
+    const me = mySelfCode(); const admin = isAdmin();
+    DB.members = v.map((m) => {
+      const c = Object.assign({}, m);
+      if (admin) c.portal_password = local[m.code] || c.portal_password || '';   // trésorier : tous (anciens envois compris)
+      else c.portal_password = m.code === me ? (local[m.code] || '') : '';        // membre : seulement le sien
+      return c;
+    });
+    store.set(KEYS.db, DB); return;
+  }
   DB[name] = Array.isArray(v) ? v : []; store.set(KEYS.db, DB);
+}
+/* ---------- Mots de passe des membres entre les appareils du trésorier ----------
+   Document secrets/pwds : lisible et modifiable UNIQUEMENT par le trésorier (règles Firestore). */
+function pwdMap() { const o = {}; (DB.members || []).forEach((m) => { if (m.portal_password) o[m.code] = m.portal_password; }); return o; }
+/* Première réception sur cet appareil : on FUSIONNE (le serveur gagne en cas de différence,
+   les mots de passe connus seulement ici sont gardés et seront envoyés). Jamais de liste vide envoyée. */
+function mergeSecretsFirst(map) {
+  const st = syncState(); let changed = false;
+  DB.members.forEach((m) => { if (map[m.code] !== undefined && m.portal_password !== map[m.code]) { m.portal_password = map[m.code]; changed = true; } });
+  st.arrays.__pwds = hashStr(JSON.stringify(map)); saveSyncState();
+  if (changed) { store.set(KEYS.db, DB); afterRemoteChange(); }
+  if (hashStr(JSON.stringify(pwdMap())) !== st.arrays.__pwds) setTimeout(schedulePush, 500); // envoyer l'union
+}
+async function pushSecrets() {
+  if (!isAdmin()) return;
+  const st = syncState(); const ref = ONLINE.fs.collection('secrets').doc('pwds');
+  try {
+    if (st.arrays.__pwds === undefined) {
+      const d = await ref.get();
+      if (d.exists) { mergeSecretsFirst((d.data() || {}).map || {}); return; }
+      if (!Object.keys(pwdMap()).length) return; // rien à partager : ne jamais créer une liste vide
+    }
+    const map = pwdMap(); const h = hashStr(JSON.stringify(map));
+    if (h === st.arrays.__pwds) return;
+    await ref.set({ map, updated_at: Date.now() }); st.arrays.__pwds = h; saveSyncState();
+  } catch (_e) { /* règles pas encore publiées, ou hors ligne : réessayé au prochain envoi */ }
+}
+function onRemoteSecrets(d) {
+  if (!d.exists || !isAdmin()) return;
+  const st = syncState(); const map = (d.data() || {}).map || {}; const h = hashStr(JSON.stringify(map));
+  if (h === st.arrays.__pwds) return;
+  if (st.arrays.__pwds === undefined) { mergeSecretsFirst(map); return; }
+  // Changements faits ici et pas encore envoyés : ils gagnent (pushSecrets les enverra)
+  if (hashStr(JSON.stringify(pwdMap())) !== st.arrays.__pwds) return;
+  let changed = false;
+  DB.members.forEach((m) => { const p = map[m.code] || ''; if (m.portal_password !== p) { m.portal_password = p; changed = true; } });
+  st.arrays.__pwds = h; saveSyncState();
+  if (changed) { store.set(KEYS.db, DB); afterRemoteChange(); }
 }
 /* Marque les données modifiées localement (appelé à chaque enregistrement) */
 function noteLocalChanges() {
@@ -288,7 +340,7 @@ async function pushAll() {
   ONLINE.pushing = true; setOnlineStatus('sync');
   // Messages, annonces, suggestions, demandes d'abord (petits, attendus tout de suite),
   // puis les grandes listes partagées (membres avec photos, cotisations, réunions…)
-  try { await pushCollab(); await pushShared(); } finally { ONLINE.pushing = false; }
+  try { await pushCollab(); await pushShared(); await pushSecrets(); } finally { ONLINE.pushing = false; }
   if (ONLINE.pushAgain) { ONLINE.pushAgain = false; await pushAll(); }
 }
 
@@ -387,6 +439,7 @@ function startListeners() {
   const fs = ONLINE.fs; const me = mySelfCode(); const comite = isOnlineComite();
   const fail = (e) => { if (!accessRemoved(e)) setOnlineStatus('err', errText(e)); };
   ONLINE.unsub.push(fs.collection('db').onSnapshot(onRemoteDb, fail));
+  if (isAdmin()) ONLINE.unsub.push(fs.collection('secrets').doc('pwds').onSnapshot(onRemoteSecrets, () => {}));
   Object.keys(COLLAB).forEach((arr) => {
     const conf = COLLAB[arr];
     let q = fs.collection(conf.col); let scoped = false;

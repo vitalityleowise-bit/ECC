@@ -143,7 +143,7 @@ L. NOTIFICATIONS (27/11/2026) — FAIT en version 3.6.3
      actif près de l'horloge. Application complètement fermée sur le téléphone : pas de
      notification (demanderait Firebase Cloud Messaging + Cloud Functions, formule Blaze).
 
-N. SÉCURITÉ — BRIEF DU TRÉSORIER (29/11/2026) — EN ATTENTE, à faire plus tard
+N. SÉCURITÉ — BRIEF DU TRÉSORIER (29/11/2026) — points 1a, 1b, 1c FAITS en 3.8.3 ; 1d/1e à faire par le trésorier ; 2 et 3 non appliqués
    Brief reçu (« Brief de sécurité UNIE-MUSO »). Principe retenu : la sécurité ne repose jamais
    sur le secret du code ; même en lisant tout le code, on ne doit pas pouvoir entrer.
    Analyse point par point, adaptée à l'application telle qu'elle est (à relire avant de coder) :
@@ -188,3 +188,15 @@ N. SÉCURITÉ — BRIEF DU TRÉSORIER (29/11/2026) — EN ATTENTE, à faire plus
 
    Ordre conseillé le jour venu : 1a → 1c (+ test émulateur) → 1d/1e → 1b → 3.
    Chaque changement de règles : tester d'abord avec l'émulateur Firebase, puis publier.
+
+   FAIT en 3.8.3 (29/11/2026) :
+   - 1a : la liste « members » partagée ne contient plus aucun mot de passe ; chaque membre garde
+     seulement le sien sur son téléphone ; les mots de passe passent entre les appareils du trésorier
+     par secrets/pwds (lisible uniquement par le trésorier), fusion à la 1re réception, jamais de
+     liste vide envoyée.
+   - 1b : fichiers distribués (HTML, APK, .exe) sans aucune donnée de membre ; les données arrivent
+     du serveur après connexion. Copie privée avec données : UNIE_WITH_DATA=1 node build.js.
+   - 1c : règles : texteOk (< 2000 caractères) sur messages, suggestions, demandes ; suggestion
+     seulement en son propre nom ; collection secrets réservée au trésorier.
+   Testé à l'émulateur : un membre ne voit aucun autre mot de passe, ne lit pas secrets, ne peut pas
+   écrire au nom d'un autre ni envoyer un texte de 3000 caractères.

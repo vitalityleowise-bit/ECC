@@ -16,8 +16,11 @@ const logo = fs.existsSync(logoPath) ? 'data:image/jpeg;base64,' + fs.readFileSy
 // Données réelles des membres : fichier privé, jamais versionné (voir .gitignore)
 const seedPath = path.join(src, 'private', 'seed.json');
 function readPrivate(name) { const f = path.join(src, 'private', name); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
-const privateSeed = fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : null;
-if (!privateSeed) console.warn('Attention : src/private/seed.json absent — build sans données de membres.');
+// Sécurité : par défaut, AUCUNE donnée de membre dans les fichiers distribués (APK, .exe, HTML) ;
+// les données viennent du serveur après connexion. Copie privée avec données : UNIE_WITH_DATA=1 node build.js
+const withData = process.env.UNIE_WITH_DATA === '1';
+const privateSeed = withData && fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : null;
+if (!privateSeed) console.log('Build sans données de membres (distribuable).');
 // Jamais de mot de passe de membre dans le fichier installé : seul le trésorier les donne (et en ligne)
 if (privateSeed) { const d = privateSeed.data || privateSeed; (d.members || []).forEach((m) => { m.portal_password = ''; delete m.uid; }); }
 

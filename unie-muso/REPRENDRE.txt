@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 3.8.2 (APK et Windows) — 27/11/2026. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 3.8.3 (APK et Windows) — 27/11/2026. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -159,9 +159,9 @@ POINTS TECHNIQUES IMPORTANTS
 
 RESTE À FAIRE (détail dans CAHIER-DES-CHARGES.txt)
 --------------------------------------------------
-- SÉCURITÉ (section N du cahier) : brief du trésorier analysé, EN ATTENTE. Ne PAS appliquer
-  email_verified ni App Check tels quels (bloqueraient l'app) ; priorité aux mots de passe des
-  membres lisibles dans la liste « members » et au build sans données.
+- SÉCURITÉ (section N du cahier) : 1a/1b/1c faits en 3.8.3 (mots de passe hors de la liste
+  « members », secrets/pwds pour le trésorier, build sans données, règles texteOk). Ne PAS
+  appliquer email_verified ni App Check tels quels (bloqueraient l'app). Obfuscation : plus tard.
 - Messagerie automatique : remerciement, montant dû, rappels de réunion et d'impayés,
   accusé de demande de prêt, anniversaires (section B).
 - Convocations avec confirmation et relances répétées (section C).

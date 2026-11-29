@@ -14,6 +14,8 @@ service cloud.firestore {
     // Deux personnes peuvent modifier : le trésorier et le membre du comité choisi
     function isEditor() { return isAdmin() || (hasRole() && roleDoc().role == 'editeur'); }
     function isComite() { return isEditor() || (hasRole() && roleDoc().role == 'comite'); }
+    // Un texte écrit par un membre, s'il est présent, reste une chaîne de moins de 2000 caractères
+    function texteOk(d, champ) { return !(champ in d) || (d[champ] is string && d[champ].size() < 2000); }
 
     // Rôles : écrits seulement par le trésorier ; chacun lit le sien
     match /roles/{uid} {
@@ -28,14 +30,17 @@ service cloud.firestore {
     // Messages au comité : le membre voit les siens ; le comité voit et répond à tout
     match /messages/{id} {
       allow read: if isComite() || (isMember() && resource.data.from_code == myCode());
-      allow create: if isMember() && (isComite() || request.resource.data.from_code == myCode());
+      allow create: if isMember() && (isComite() || request.resource.data.from_code == myCode())
+        && texteOk(request.resource.data, 'texte') && texteOk(request.resource.data, 'sujet');
       allow update: if isComite() || (isMember() && resource.data.from_code == myCode());
       allow delete: if isEditor();
     }
     // Suggestions : le membre envoie et voit les siennes ; le comité voit et répond
     match /suggestions/{id} {
       allow read: if isComite() || (isMember() && resource.data.from_code == myCode());
-      allow create: if isMember();
+      // Un membre ne peut envoyer une suggestion qu'en son propre nom
+      allow create: if isMember() && (isComite() || request.resource.data.from_code == myCode())
+        && texteOk(request.resource.data, 'texte');
       allow update, delete: if isComite();
     }
     // Annonces : publiées par le comité, lues par tous les membres (chacun peut marquer « lu »)
@@ -47,9 +52,14 @@ service cloud.firestore {
     // Demandes de prêt : le membre dépose la sienne ; le comité note ; les éditeurs décident
     match /demandes/{id} {
       allow read: if isComite() || (isMember() && resource.data.code_membre == myCode());
-      allow create: if isComite() || (isMember() && request.resource.data.code_membre == myCode());
+      allow create: if (isComite() || (isMember() && request.resource.data.code_membre == myCode()))
+        && texteOk(request.resource.data, 'motif');
       allow update: if isComite();
       allow delete: if isEditor();
+    }
+    // Mots de passe des membres (pour les appareils du trésorier) : trésorier UNIQUEMENT
+    match /secrets/{doc} {
+      allow read, write: if isAdmin();
     }
     // Préférences personnelles (langue)
     match /prefs/{code} {
