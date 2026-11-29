@@ -161,6 +161,7 @@ RESTE À FAIRE (détail dans CAHIER-DES-CHARGES.txt)
 --------------------------------------------------
 - DÉCONNEXION en quittant l'app (section O du cahier) : demandée par le trésorier, EN ATTENTE.
   Session non conservée à la fermeture, délai d'inactivité en arrière-plan, fenêtre PC fermée = déconnexion.
+  + « Se souvenir de mon mot de passe » (stockage protégé, empreinte digitale en option).
 - SÉCURITÉ (section N du cahier) : 1a/1b/1c faits en 3.8.3 (mots de passe hors de la liste
   « members », secrets/pwds pour le trésorier, build sans données, règles texteOk). Ne PAS
   appliquer email_verified ni App Check tels quels (bloqueraient l'app). Obfuscation : plus tard.

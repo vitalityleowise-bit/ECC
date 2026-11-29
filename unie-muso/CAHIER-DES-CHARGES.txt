@@ -217,3 +217,16 @@ O. DÉCONNEXION EN QUITTANT L'APPLICATION (29/11/2026) — EN ATTENTE, à faire 
      prochain login. Fermer aussi la session en ligne (Firebase) à la déconnexion.
    - Vérifier que la connexion hors ligne reste possible pour un membre qui s'est déjà
      connecté une fois sur ce téléphone (son mot de passe est gardé localement).
+   Complément (29/11/2026) : MÉMORISER LE MOT DE PASSE pour aider à le remettre
+   - Case « Se souvenir de mon mot de passe » sur l'écran de connexion (décochée par défaut) :
+     si cochée, l'identifiant et le mot de passe sont pré-remplis à la prochaine ouverture ;
+     la personne n'a qu'à toucher « Entrer ».
+   - Android : garder ces informations dans le stockage protégé du téléphone
+     (EncryptedSharedPreferences / Keystore), pas en clair ; option « déverrouiller avec
+     l'empreinte digitale » (BiometricPrompt) si le téléphone en a une.
+   - Windows : stockage protégé du système (safeStorage d'Electron).
+   - Permettre aussi l'enregistrement par Google (gestionnaire de mots de passe) : champs avec
+     autocomplete="username" et "current-password".
+   - Bouton « Oublier ce mot de passe » ; oubli automatique si le trésorier change le mot de passe
+     (la fenêtre « Mot de passe » le remplace par le nouveau).
+   - Prévenir : sur un téléphone partagé, ne pas cocher la case.
