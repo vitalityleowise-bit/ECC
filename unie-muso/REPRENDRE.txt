@@ -159,6 +159,9 @@ POINTS TECHNIQUES IMPORTANTS
 
 RESTE À FAIRE (détail dans CAHIER-DES-CHARGES.txt)
 --------------------------------------------------
+- SÉCURITÉ (section N du cahier) : brief du trésorier analysé, EN ATTENTE. Ne PAS appliquer
+  email_verified ni App Check tels quels (bloqueraient l'app) ; priorité aux mots de passe des
+  membres lisibles dans la liste « members » et au build sans données.
 - Messagerie automatique : remerciement, montant dû, rappels de réunion et d'impayés,
   accusé de demande de prêt, anniversaires (section B).
 - Convocations avec confirmation et relances répétées (section C).

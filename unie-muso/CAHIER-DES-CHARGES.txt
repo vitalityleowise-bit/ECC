@@ -142,3 +142,49 @@ L. NOTIFICATIONS (27/11/2026) — FAIT en version 3.6.3
    - Fonctionne quand l'application est ouverte ou en arrière-plan. Sur PC, UNIE-MUSO reste
      actif près de l'horloge. Application complètement fermée sur le téléphone : pas de
      notification (demanderait Firebase Cloud Messaging + Cloud Functions, formule Blaze).
+
+N. SÉCURITÉ — BRIEF DU TRÉSORIER (29/11/2026) — EN ATTENTE, à faire plus tard
+   Brief reçu (« Brief de sécurité UNIE-MUSO »). Principe retenu : la sécurité ne repose jamais
+   sur le secret du code ; même en lisant tout le code, on ne doit pas pouvoir entrer.
+   Analyse point par point, adaptée à l'application telle qu'elle est (à relire avant de coder) :
+
+   1. À FAIRE EN PRIORITÉ (vraies protections)
+      a) Mots de passe des membres lisibles par les autres membres : portal_password est dans la
+         liste « members » synchronisée, que tout membre connecté peut lire (db/members__*).
+         C'est la faille la plus importante. Piste : ne plus synchroniser portal_password (la
+         connexion locale d'un membre se fait alors par Firebase), ou ne garder qu'une empreinte.
+      b) Build distribué SANS données : l'APK et le .exe contiennent encore les données réelles
+         (PRIVATE_SEED : noms, cotisations, prêts ; les mots de passe en sont déjà retirés depuis
+         3.8.1). Viser un build vide pour les membres, les données venant de Firestore.
+         Attention : un appareil neuf sans Internet ne verrait alors rien avant sa 1re connexion.
+      c) Règles Firestore du brief : bonnes idées à reprendre —
+         - limite de taille des textes (texte, sujet, motif < 2000 caractères) ;
+         - suggestions : forcer from_code == myCode() à la création (comme messages).
+         À CONSERVER en plus : le bloc « notifs » n'est plus utile (peut être retiré).
+      d) Compte Google propriétaire du projet Firebase : validation en 2 étapes + 2e propriétaire.
+      e) Mot de passe admin long et unique (il protège isAdmin()).
+
+   2. À NE PAS APPLIQUER TEL QUEL (casserait l'application)
+      a) « isAdmin exige email_verified == true » : admin@uniemuso.app n'est pas une vraie boîte
+         mail, l'e-mail ne peut jamais être vérifié → le trésorier serait BLOQUÉ partout.
+         Alternative : reconnaître l'admin par son UID (fixé dans les règles) ou par un document
+         roles/{uid} avec role 'admin', écrit une seule fois depuis la console.
+      b) App Check : reCAPTCHA v3 exige un vrai domaine web ; l'app tourne sur app://unie-muso
+         (Windows) et https://appassets.androidplatform.net (WebView Android). Play Integrity
+         concerne le SDK Firebase Android natif, pas le SDK JavaScript dans une WebView.
+         Activer l'« enforcement » maintenant BLOQUERAIT toute la synchro. À étudier seulement
+         avec une version hébergée (Firebase Hosting) ou un pont natif Android dédié.
+      c) « 2FA sur admin@uniemuso.app » : l'authentification multifacteur de Firebase Auth demande
+         Identity Platform (formule Blaze) et un numéro de téléphone. La 2FA réaliste est celle du
+         compte Google propriétaire (point 1d).
+
+   3. DISSUASION SEULEMENT (ralentit la lecture, ne protège pas) — en dernier
+      a) Obfuscation du JS dans build.js (javascript-obfuscator) : garder une version lisible pour
+         la maintenance ; éviter selfDefending / disableConsoleOutput au début (risque de pannes).
+      b) APK : minifyEnabled / R8 possible, MAIS ajouter des règles « keep » pour NativeBridge et
+         toutes les méthodes @JavascriptInterface, sinon le pont natif ne marche plus.
+      c) Electron : asar est déjà utilisé ; bytenode optionnel.
+      d) Anti-falsification (Play Integrity, checksum) : optionnel, effet limité.
+
+   Ordre conseillé le jour venu : 1a → 1c (+ test émulateur) → 1d/1e → 1b → 3.
+   Chaque changement de règles : tester d'abord avec l'émulateur Firebase, puis publier.
