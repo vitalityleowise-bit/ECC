@@ -1,9 +1,8 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8">
-<link rel="stylesheet" href="../logo/fonts-local.css">
 <style>
-@font-face{font-family:'Jakarta';src:url('/home/user/ECC/unie-muso/assets/fonts/plus-jakarta-sans-latin-600-normal.woff2');font-weight:600}
-@font-face{font-family:'Jakarta';src:url('/home/user/ECC/unie-muso/assets/fonts/plus-jakarta-sans-latin-700-normal.woff2');font-weight:700}
-@font-face{font-family:'Jakarta';src:url('/home/user/ECC/unie-muso/assets/fonts/plus-jakarta-sans-latin-800-normal.woff2');font-weight:800}
+@font-face{font-family:'Jakarta';src:url('../assets/fonts/plus-jakarta-sans-latin-600-normal.woff2');font-weight:600}
+@font-face{font-family:'Jakarta';src:url('../assets/fonts/plus-jakarta-sans-latin-700-normal.woff2');font-weight:700}
+@font-face{font-family:'Jakarta';src:url('../assets/fonts/plus-jakarta-sans-latin-800-normal.woff2');font-weight:800}
 :root{--navy:#13294B;--blue:#1E3F73;--pale:#EEF2F8;--pale2:#DCE6F5;--gold:#D4A73A;--gold2:#F0CF7A;--goldd:#B8862A;--sub:#4A5D80;
 --disp:'Bricolage Grotesque','Jakarta',sans-serif;--body:'Jakarta',sans-serif;--mono:'JetBrains Mono','DejaVu Sans Mono',monospace}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -14,7 +13,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--pale);font
 .chap{margin-left:auto;font:800 17px var(--body);color:var(--navy);background:var(--gold2);border-radius:30px;padding:9px 22px}
 .prog{position:absolute;left:0;top:92px;height:7px;background:var(--gold)}
 .main{position:absolute;left:56px;right:56px;top:128px;bottom:178px}
-.sub{position:absolute;left:56px;right:56px;bottom:30px;height:118px;background:rgba(19,41,75,.94);border-radius:18px;color:#fff;
+.sub{position:absolute;left:56px;right:56px;bottom:30px;min-height:118px;padding-top:12px;padding-bottom:12px;background:rgba(19,41,75,.94);border-radius:18px;color:#fff;
  display:flex;align-items:center;justify-content:center;text-align:center;padding:0 48px;font:600 30px/1.38 var(--body)}
 /* title */
 .ttl{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
@@ -50,8 +49,26 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--pale);font
 .bar span{margin-left:12px;flex:1;background:#fff;border-radius:16px;font:600 15px var(--body);color:var(--sub);padding:6px 16px}
 .br iframe{flex:1;border:0;width:100%}
 .empty{flex:1;display:grid;place-items:center;color:#AAB5C7;font:600 22px var(--body)}
+/* tree (explorateur de fichiers) */
+.tr{display:grid;grid-template-columns:1.05fr .95fr;grid-template-rows:52px minmax(0,1fr);gap:24px 30px;height:100%}
+.tr h2{grid-column:1/-1;font:800 42px var(--disp);height:52px}
+.ex{background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(19,41,75,.16);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.ex .bar span{font:600 17px var(--mono)}
+.it{display:flex;align-items:center;gap:14px;padding:7px 22px;font:600 var(--tfs,25px) var(--body);border-left:5px solid transparent}
+.it .ic{width:30px;height:26px;flex:none;border-radius:4px}
+.it .ic.d{background:#E8B84A;clip-path:polygon(0 12%,40% 12%,50% 0,100% 0,100% 100%,0 100%)}
+.it .ic.f{background:#DCE6F5;border:2px solid #9FB3D3;width:24px;height:30px;margin:0 3px}
+.it .xt{color:var(--goldd);font-weight:800}
+.it .in{margin-left:auto;font:600 18px var(--body);color:var(--sub)}
+.it.hl{background:rgba(240,207,122,.22);border-left-color:var(--gold)}
+.it.dim{opacity:.35}
+.side{display:flex;flex-direction:column;gap:22px;min-height:0}
+.pth{background:var(--navy);color:#fff;border-radius:16px;padding:22px 28px}
+.pth b{display:block;font:700 18px var(--body);color:var(--gold2);margin-bottom:10px;letter-spacing:.04em}
+.pth code{font:600 25px/1.45 var(--mono);word-break:break-all}
+.nt{background:#fff;border:2px solid var(--gold);border-radius:16px;padding:24px 28px;font:600 28px/1.45 var(--body)}
 </style></head><body>
-<div class="top"><img src="../adezyon/logo.png" alt=""><div><div class="t1" id="t1"></div><div class="t2">Cours de programmation · VITALITY SERVICE MUSO</div></div><div class="chap" id="chap"></div></div>
+<div class="top"><img src="assets/logo-cours.svg" alt=""><div><div class="t1" id="t1"></div><div class="t2">Cours de programmation · de zéro au niveau avancé</div></div><div class="chap" id="chap"></div></div>
 <div class="prog" id="prog"></div>
 <div class="main" id="main"></div>
 <div class="sub" id="sub"></div>
@@ -69,24 +86,55 @@ window.render = (s) => {
   document.getElementById('t1').textContent = `Leçon ${s.num} · ${s.lesson}`;
   document.getElementById('chap').textContent = s.chap;
   document.getElementById('prog').style.width = (s.progress * 100).toFixed(2) + '%';
-  document.getElementById('sub').textContent = s.say;
+  const sb = document.getElementById('sub'); sb.textContent = s.say; sb.style.fontSize = s.say.length > 190 ? '25px' : '';
   const m = document.getElementById('main');
   if (s.kind === 'title') {
-    m.innerHTML = `<div class="ttl"><img src="../adezyon/logo.png" alt=""><h1>${esc(s.title)}</h1><p>${esc(s.sub)}</p></div>`;
+    m.innerHTML = `<div class="ttl"><img src="assets/logo-cours.svg" alt=""><h1>${esc(s.title)}</h1><p>${esc(s.sub)}</p></div>`;
   } else if (s.kind === 'slide') {
     m.innerHTML = `<div class="sl"><h2>${esc(s.title)}</h2><div class="bl">${s.bullets.map((b, i) => `<div class="bi ${i >= s.b ? 'off' : ''} ${i === s.b - 1 ? 'cur' : ''}"><div class="k">${esc(b[0])}</div><div class="v">${esc(b[1])}</div></div>`).join('')}</div></div>`;
+  } else if (s.kind === 'tree') {
+    const items = s.items.slice(0, s.n);
+    const hl = s.hl || [];
+    const tfs = s.items.length > 14 ? 21 : 25;
+    const rows = items.map((it, i) => {
+      const [depth, type, name, info] = it;
+      const dot = type === 'f' ? name.lastIndexOf('.') : -1;
+      const nm = dot > 0 ? `${esc(name.slice(0, dot))}<span class="xt">${esc(name.slice(dot))}</span>` : esc(name);
+      return `<div class="it ${hl.includes(i + 1) ? 'hl' : ''} ${hl.length && !hl.includes(i + 1) ? 'dim' : ''}" style="padding-left:${22 + depth * 38}px"><i class="ic ${type}"></i><span>${nm}</span>${info ? `<span class="in">${esc(info)}</span>` : ''}</div>`;
+    }).join('');
+    m.innerHTML = `<div class="tr"><h2>${esc(s.title)}</h2>
+      <div class="ex"><div class="bar"><i></i><i></i><i></i><span>${esc(s.root || 'Explorateur de fichiers')}</span></div><div style="padding:12px 0;--tfs:${tfs}px">${rows || '<div class="empty" style="height:300px">Le dossier est vide</div>'}</div></div>
+      <div class="side">${s.path ? `<div class="pth"><b>CHEMIN (ADRESSE)</b><code>${esc(s.path)}</code></div>` : ''}${s.note ? `<div class="nt">${esc(s.note)}</div>` : ''}</div></div>`;
   } else {
     const shown = s.code.slice(0, s.n);
     const fs = s.code.length > 17 ? 20 : s.code.length > 12 ? 23 : 26; const lh = s.code.length > 17 ? 1.4 : 1.5;
     const hl = s.hl || [];
     const lines = shown.map((l, i) => `<div class="ln ${hl.includes(i + 1) ? 'hl' : ''} ${hl.length && !hl.includes(i + 1) ? 'dim' : ''}"><span class="no">${i + 1}</span><span>${hlHtml(l)}</span></div>`).join('');
     m.innerHTML = `<div class="cd"><h2>${esc(s.title)}</h2>
-      <div class="ed"><div class="tab"><span>index.html</span></div><div class="lines" style="--fs:${fs}px;--lh:${lh}">${lines}</div></div>
-      <div class="br"><div class="bar"><i></i><i></i><i></i><span>127.0.0.1:5500/index.html</span></div>${shown.length ? '<iframe id="pv"></iframe>' : '<div class="empty">La page est vide</div>'}</div></div>`;
+      <div class="ed"><div class="tab"><span>${esc(s.file || 'index.html')}</span></div><div class="lines" style="--fs:${fs}px;--lh:${lh}">${lines}</div></div>
+      <div class="br"><div class="bar"><i></i><i></i><i></i><span>127.0.0.1:5500/${esc(s.file || 'index.html')}</span></div>${shown.length ? '<iframe id="pv"></iframe>' : '<div class="empty">La page est vide</div>'}</div></div>`;
     if (shown.length) {
       const doc = shown.join('\n').replace('src="logo.png"', `src="${s.logo}"`);
       const f = document.getElementById('pv');
-      f.srcdoc = `<style>body{font-family:Times New Roman,serif;font-size:23px;margin:22px}</style>` + doc;
+      f.srcdoc = `<style>body{font-family:Times New Roman,serif;font-size:23px;margin:22px}/* tree (explorateur de fichiers) */
+.tr{display:grid;grid-template-columns:1.05fr .95fr;grid-template-rows:52px minmax(0,1fr);gap:24px 30px;height:100%}
+.tr h2{grid-column:1/-1;font:800 42px var(--disp);height:52px}
+.ex{background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(19,41,75,.16);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.ex .bar span{font:600 17px var(--mono)}
+.it{display:flex;align-items:center;gap:14px;padding:7px 22px;font:600 var(--tfs,25px) var(--body);border-left:5px solid transparent}
+.it .ic{width:30px;height:26px;flex:none;border-radius:4px}
+.it .ic.d{background:#E8B84A;clip-path:polygon(0 12%,40% 12%,50% 0,100% 0,100% 100%,0 100%)}
+.it .ic.f{background:#DCE6F5;border:2px solid #9FB3D3;width:24px;height:30px;margin:0 3px}
+.it .xt{color:var(--goldd);font-weight:800}
+.it .in{margin-left:auto;font:600 18px var(--body);color:var(--sub)}
+.it.hl{background:rgba(240,207,122,.22);border-left-color:var(--gold)}
+.it.dim{opacity:.35}
+.side{display:flex;flex-direction:column;gap:22px;min-height:0}
+.pth{background:var(--navy);color:#fff;border-radius:16px;padding:22px 28px}
+.pth b{display:block;font:700 18px var(--body);color:var(--gold2);margin-bottom:10px;letter-spacing:.04em}
+.pth code{font:600 25px/1.45 var(--mono);word-break:break-all}
+.nt{background:#fff;border:2px solid var(--gold);border-radius:16px;padding:24px 28px;font:600 28px/1.45 var(--body)}
+</style>` + doc;
       return new Promise((r) => { f.onload = () => r(); });
     }
   }

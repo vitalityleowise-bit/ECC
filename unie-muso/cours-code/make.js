@@ -5,7 +5,7 @@ const path = require('path');
 const dir = __dirname;
 const lesson = require(path.resolve(process.argv[2]));
 const phase = process.argv[3];
-const out = path.join(dir, 'build-' + lesson.num);
+const out = process.env.BUILD_DIR || path.join(dir, 'build-' + lesson.num);
 fs.mkdirSync(out, { recursive: true });
 
 const flat = [];
@@ -18,7 +18,7 @@ if (phase === 'steps') {
   const { chromium } = require('playwright');
   const durs = JSON.parse(fs.readFileSync(path.join(out, 'audio', 'durations.json')));
   const total = durs.reduce((a, b) => a + b, 0);
-  const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(dir, '..', 'adezyon', 'logo.png')).toString('base64');
+  const logo = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(dir, 'assets', 'logo-cours.svg')).toString('base64');
   (async () => {
     const b = await chromium.launch();
     const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
