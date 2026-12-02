@@ -20,5 +20,8 @@ COURS DE PROGRAMMATION (formation, 100 leçons) — sources des vidéos et des f
 
 Progression :
 - leçon1.js (HTML, 10 min) livrée le 02/12/2026 ; couvre les leçons 05-06 du programme.
-- lecon-01.js (M0 · L'ordinateur, les fichiers et les dossiers, ~10 min) livrée le 02/12/2026.
-- À faire : leçons 02, 03, 04 puis quiz M0 (/20).
+- Module M0 complet livré le 02/12/2026 (vidéos ~10 min chacune) :
+  lecon-01.js Fichiers et dossiers · lecon-02.js VS Code · lecon-03.js Navigateur et F12 ·
+  lecon-04.js Lire une erreur, chercher, demander · lecons/quiz-m0.html (quiz /20, hors ligne).
+- Type de scène code : champs facultatifs console, chl, preview, page, noPreview, empty.
+- À faire : module M1 (HTML) — leçons 05-06 déjà couvertes par lecon1.js.

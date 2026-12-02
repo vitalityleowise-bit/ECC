@@ -67,6 +67,15 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--pale);font
 .pth b{display:block;font:700 18px var(--body);color:var(--gold2);margin-bottom:10px;letter-spacing:.04em}
 .pth code{font:600 25px/1.45 var(--mono);word-break:break-all}
 .nt{background:#fff;border:2px solid var(--gold);border-radius:16px;padding:24px 28px;font:600 28px/1.45 var(--body)}
+/* console (outils de développement F12) */
+.dev{flex:none;height:46%;border-top:2px solid #C9D2E0;display:flex;flex-direction:column;background:#fff}
+.dtabs{height:38px;background:#F1F3F6;display:flex;align-items:flex-end;gap:4px;padding-left:10px;font:600 15px var(--body);color:#5F6B7D}
+.dtabs b{padding:8px 14px}.dtabs b.on{background:#fff;color:var(--navy);border-top:2px solid #1A73E8}
+.crow{font:500 17px/1.4 var(--mono);padding:6px 14px;border-bottom:1px solid #EEF0F3;white-space:pre-wrap;color:#202124}
+.crow.err{background:#FCEBEB;color:#B3261E;border-color:#F6CACA}
+.crow.warn{background:#FEF7E0;color:#7A5A00}
+.crow.in{color:#1A73E8}
+.crow.hl{outline:3px solid var(--gold);outline-offset:-3px}
 </style></head><body>
 <div class="top"><img src="assets/logo-cours.svg" alt=""><div><div class="t1" id="t1"></div><div class="t2">Cours de programmation · de zéro au niveau avancé</div></div><div class="chap" id="chap"></div></div>
 <div class="prog" id="prog"></div>
@@ -74,6 +83,13 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--pale);font
 <div class="sub" id="sub"></div>
 <script>
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function hlPlain(line) {
+  const ci = line.search(/\/\/|\/\*/);
+  const code = ci >= 0 ? line.slice(0, ci) : line, com = ci >= 0 ? line.slice(ci) : '';
+  const body = code.split(/("[^"]*"|'[^']*')/).map((p, i) => i % 2 ? `<span class="av">${esc(p)}</span>` :
+    esc(p).replace(/\b(const|let|function|return|if|else|for|console|document|true|false)\b/g, '<span class="tg">$1</span>')).join('');
+  return body + (com ? `<span class="cm">${esc(com)}</span>` : '');
+}
 function hlHtml(line) {
   if (/^\s*<!--/.test(line)) return `<span class="cm">${esc(line)}</span>`;
   return line.replace(/(<\/?)([!\w-]+)([^>]*)(>)|([^<]+)/g, (m, a, name, attrs, b, text) => {
@@ -109,12 +125,12 @@ window.render = (s) => {
     const shown = s.code.slice(0, s.n);
     const fs = s.code.length > 17 ? 20 : s.code.length > 12 ? 23 : 26; const lh = s.code.length > 17 ? 1.4 : 1.5;
     const hl = s.hl || [];
-    const lines = shown.map((l, i) => `<div class="ln ${hl.includes(i + 1) ? 'hl' : ''} ${hl.length && !hl.includes(i + 1) ? 'dim' : ''}"><span class="no">${i + 1}</span><span>${hlHtml(l)}</span></div>`).join('');
+    const lines = shown.map((l, i) => `<div class="ln ${hl.includes(i + 1) ? 'hl' : ''} ${hl.length && !hl.includes(i + 1) ? 'dim' : ''}"><span class="no">${i + 1}</span><span>${/\.(js|css|txt)$/.test(s.file || '') ? hlPlain(l) : hlHtml(l)}</span></div>`).join('');
     m.innerHTML = `<div class="cd"><h2>${esc(s.title)}</h2>
       <div class="ed"><div class="tab"><span>${esc(s.file || 'index.html')}</span></div><div class="lines" style="--fs:${fs}px;--lh:${lh}">${lines}</div></div>
-      <div class="br"><div class="bar"><i></i><i></i><i></i><span>127.0.0.1:5500/${esc(s.file || 'index.html')}</span></div>${shown.length ? '<iframe id="pv"></iframe>' : '<div class="empty">La page est vide</div>'}</div></div>`;
-    if (shown.length) {
-      const doc = shown.join('\n').replace('src="logo.png"', `src="${s.logo}"`);
+      <div class="br"><div class="bar"><i></i><i></i><i></i><span>127.0.0.1:5500/${esc(s.page || s.file || 'index.html')}</span></div>${(s.preview || shown.length) && !s.noPreview ? '<iframe id="pv"></iframe>' : '<div class="empty">' + esc(s.empty || 'La page est vide') + '</div>'}${s.console ? `<div class="dev"><div class="dtabs"><b>Éléments</b><b class="on">Console</b><b>Réseau</b></div>${s.console.map((c, i) => `<div class="crow ${c[0]} ${(s.chl || []).includes(i + 1) ? 'hl' : ''}">${esc(c[1])}</div>`).join('')}</div>` : ''}</div></div>`;
+    if ((s.preview || shown.length) && !s.noPreview) {
+      const doc = (s.preview || shown.join('\n')).replace('src="logo.png"', `src="${s.logo}"`);
       const f = document.getElementById('pv');
       f.srcdoc = `<style>body{font-family:Times New Roman,serif;font-size:23px;margin:22px}/* tree (explorateur de fichiers) */
 .tr{display:grid;grid-template-columns:1.05fr .95fr;grid-template-rows:52px minmax(0,1fr);gap:24px 30px;height:100%}
@@ -134,6 +150,15 @@ window.render = (s) => {
 .pth b{display:block;font:700 18px var(--body);color:var(--gold2);margin-bottom:10px;letter-spacing:.04em}
 .pth code{font:600 25px/1.45 var(--mono);word-break:break-all}
 .nt{background:#fff;border:2px solid var(--gold);border-radius:16px;padding:24px 28px;font:600 28px/1.45 var(--body)}
+/* console (outils de développement F12) */
+.dev{flex:none;height:46%;border-top:2px solid #C9D2E0;display:flex;flex-direction:column;background:#fff}
+.dtabs{height:38px;background:#F1F3F6;display:flex;align-items:flex-end;gap:4px;padding-left:10px;font:600 15px var(--body);color:#5F6B7D}
+.dtabs b{padding:8px 14px}.dtabs b.on{background:#fff;color:var(--navy);border-top:2px solid #1A73E8}
+.crow{font:500 17px/1.4 var(--mono);padding:6px 14px;border-bottom:1px solid #EEF0F3;white-space:pre-wrap;color:#202124}
+.crow.err{background:#FCEBEB;color:#B3261E;border-color:#F6CACA}
+.crow.warn{background:#FEF7E0;color:#7A5A00}
+.crow.in{color:#1A73E8}
+.crow.hl{outline:3px solid var(--gold);outline-offset:-3px}
 </style>` + doc;
       return new Promise((r) => { f.onload = () => r(); });
     }
