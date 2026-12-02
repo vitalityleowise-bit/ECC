@@ -230,3 +230,27 @@ O. DÉCONNEXION EN QUITTANT L'APPLICATION (29/11/2026) — EN ATTENTE, à faire 
    - Bouton « Oublier ce mot de passe » ; oubli automatique si le trésorier change le mot de passe
      (la fenêtre « Mot de passe » le remplace par le nouveau).
    - Prévenir : sur un téléphone partagé, ne pas cocher la case.
+
+P. PLUSIEURS MUSO, MISES À JOUR SANS RÉINSTALLER, MESSAGES INSTANTANÉS (02/12/2026) — À DÉCIDER
+   Demande du trésorier : vendre le système à d'autres mutuelles (VITALITY SERVICE MUSO) sans
+   devoir réinstaller l'APK sur chaque téléphone à chaque mise à jour, et avec des messages
+   qui arrivent à temps.
+   Proposition :
+   1. UNE seule application « coquille » (Android + Windows) installée une fois.
+      - Le code de l'application (HTML/JS) est servi par Firebase Hosting (gratuit sur Spark)
+        avec cache hors ligne : à l'ouverture, le téléphone prend la nouvelle version tout seul.
+      - Réinstallation seulement si la coquille change (rare). Plus tard : Google Play
+        (25 USD une fois) pour les mises à jour automatiques de la coquille.
+   2. UN projet Firebase par mutuelle (données séparées, quota gratuit par projet).
+      - Premier lancement : la personne entre le CODE de sa MUSO → l'application charge la
+        configuration Firebase de cette MUSO (registre public, sans secret).
+      - Règles, caisses, amendes, prêts : paramètres par MUSO (statuts + règlement intérieur).
+   3. Messages instantanés, même application fermée : Firebase Cloud Messaging (FCM) +
+      une Cloud Function qui envoie la notification à la création d'un message / annonce.
+      - Cloud Functions demande le plan Blaze (carte Visa/Mastercard non prépayée) ;
+        coût attendu ~0 à 1 USD / mois / MUSO ; alerte budget obligatoire.
+      - Différent du service 3.7.0 refusé : pas de service qui tourne en permanence,
+        c'est Android (Google Play Services) qui réveille l'application.
+   4. Plan Blaze : n'accélère pas la synchronisation elle-même (même Firestore) ; il sert
+      pour les Cloud Functions (notifications), les sauvegardes automatiques et plus de projets.
+   Ordre conseillé : 1 (mises à jour sans réinstaller) → 2 (multi-MUSO) → 3 (notifications).
