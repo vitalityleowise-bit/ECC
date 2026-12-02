@@ -253,3 +253,8 @@ P. UNE APPLICATION PAR MUSO, MISES À JOUR SANS RÉINSTALLER, NOTIFICATIONS (02/
       alerte (ex. 5 USD) + fonction qui coupe la facturation si le budget est dépassé.
    4. Autres possibilités du plan Blaze : sauvegarde automatique quotidienne de Firestore.
    Ordre : 1 → 2 → 3/4. Le trésorier installe la nouvelle coquille UNE dernière fois.
+   5. Grandes MUSO (plus de 60 membres, plusieurs années) : aujourd'hui, à chaque changement,
+      TOUS les morceaux d'une table (ex. cotisations) sont réécrits et retéléchargés par chaque
+      appareil connecté. Optimiser : ne réécrire que les morceaux qui ont changé, et découper
+      les grosses tables par exercice (année) pour que l'historique ne voyage plus.
+      Estimation 100 membres : ~10 000-15 000 lectures/jour (gratuit jusqu'à 50 000/jour).
