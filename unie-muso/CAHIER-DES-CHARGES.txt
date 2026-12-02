@@ -258,3 +258,20 @@ P. UNE APPLICATION PAR MUSO, MISES À JOUR SANS RÉINSTALLER, NOTIFICATIONS (02/
       appareil connecté. Optimiser : ne réécrire que les morceaux qui ont changé, et découper
       les grosses tables par exercice (année) pour que l'historique ne voyage plus.
       Estimation 100 membres : ~10 000-15 000 lectures/jour (gratuit jusqu'à 50 000/jour).
+
+Q. IMPRESSION AUTOMATIQUE DES LIVRETS (IMPRIMANTE À LIVRETS, COMME À LA BANQUE) (02/12/2026) — IDÉE
+   Demande : on insère le livret du membre dans une imprimante à livrets ; l'application
+   imprime toutes les opérations qui ne sont pas encore dans le livret, avec le solde.
+   - Version PC Windows seulement (Electron), imprimante USB.
+   - Imprimantes visées : Epson PLQ-35 (≈ 270-400 € / £ neuf en Europe), Olivetti PR2 Plus
+     (≈ 385 USD neuf en gros, 135-450 USD d'occasion), Epson PLQ-50 (≈ 1 650 USD, plus rapide).
+     Émulation Olivetti / IBM sur la gamme Epson PLQ ; alignement automatique de la page.
+   - Pour chaque membre, garder la position imprimée : page, ligne, dernière opération
+     imprimée (partagé et synchronisé comme les autres tables).
+   - Bouton « Mettre à jour le livret » : n'imprime que les lignes en attente ; quand la page
+     est pleine, demande de tourner la page ; option « réimprimer une page » (livret perdu / abîmé).
+   - Identifier le livret : code-barres collé sur le livret + lecteur USB (~20-40 USD), pour
+     éviter d'imprimer dans le livret d'un autre membre.
+   - Livrets : modèle à faire fabriquer en imprimerie (marges et lignes fixes), dessiné selon
+     les caisses de la MUSO (Caisse Verte, Caisse Rouge, prêts…).
+   - Prévoir un réglage (calibrage) avec une vraie imprimante avant de vendre l'option.
