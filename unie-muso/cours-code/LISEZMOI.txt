@@ -1,0 +1,9 @@
+COURS DE PROGRAMMATION (formation du trésorier, 100 leçons) — sources des vidéos
+- programme.py : programme des 100 leçons → programme.html (PDF) + CARNET-DE-PROGRESSION.xlsx
+- lecon1.js : script de la leçon 1 (scènes, code, narration). Une leçon = un fichier leconN.js.
+- stage.html : mise en page des images (éditeur de code + aperçu navigateur + sous-titres).
+- make.js : node make.js leconN.js steps → steps.json ; node make.js leconN.js frames → images.
+- tts.py : voix française Piper (pip install piper-tts ; voix fr_FR-siwis-medium téléchargée depuis
+  github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-fr_FR-siwis-medium.tar.bz2).
+Étapes : steps → tts.py → frames → ffmpeg (concat images + audio). Chemins à adapter (scratchpad).
+Progression : leçon 1 (HTML, 10 min) livrée le 02/12/2026 ; couvre les leçons 05-06 du programme.
