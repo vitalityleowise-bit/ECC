@@ -24,4 +24,9 @@ Progression :
   lecon-01.js Fichiers et dossiers · lecon-02.js VS Code · lecon-03.js Navigateur et F12 ·
   lecon-04.js Lire une erreur, chercher, demander · lecons/quiz-m0.html (quiz /20, hors ligne).
 - Type de scène code : champs facultatifs console, chl, preview, page, noPreview, empty.
+- Compléments vocabulaire livrés le 03/12/2026 (demande de l'élève : expliquer chaque mot) :
+  lecon-web.js (Complément A · Comment fonctionne le web, 11 min, à voir avant la leçon 03) ·
+  lecon-html-mots.js (Complément B · Les mots du HTML, 10 min, avec la vidéo 05-06) ·
+  lecons/lexique.html (82 mots, définition + image du quotidien + explication en créole, hors ligne).
+  Nouveaux types de scène : flow (étapes fléchées), url (segments colorés) ; champ note sur slide.
 - À faire : module M1 (HTML) — leçons 05-06 déjà couvertes par lecon1.js.

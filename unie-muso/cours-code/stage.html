@@ -76,6 +76,24 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--pale);font
 .crow.warn{background:#FEF7E0;color:#7A5A00}
 .crow.in{color:#1A73E8}
 .crow.hl{outline:3px solid var(--gold);outline-offset:-3px}
+/* flow (schéma en étapes) */
+.fl{display:flex;align-items:stretch;gap:0;margin-top:10px}
+.fb{flex:1;background:#fff;border:2px solid var(--pale2);border-radius:18px;padding:26px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fb .n{width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;font:800 26px var(--disp);display:grid;place-items:center}
+.fb .t{font:800 28px/1.2 var(--disp)}
+.fb .d{font:600 22px/1.35 var(--body);color:var(--sub)}
+.fb.off{opacity:.15}.fb.cur{border-color:var(--gold);box-shadow:0 10px 30px rgba(184,134,42,.22)}.fb.cur .n{background:var(--gold);color:var(--navy)}
+.ar{width:46px;flex:none;display:grid;place-items:center;font:800 36px var(--body);color:var(--sub)}
+.fnote{margin-top:30px;background:var(--goldbg,#FBF3DF);border-left:8px solid var(--gold);border-radius:14px;padding:22px 28px;font:600 28px/1.4 var(--body)}
+/* url / anatomie (segments colorés) */
+.ur{display:flex;justify-content:center;margin:20px 0 34px;flex-wrap:nowrap}
+.sg{padding:20px 18px;font:700 var(--ufs,40px) var(--mono);color:#fff;white-space:pre}
+.sg.off{opacity:.18}.sg.cur{outline:6px solid var(--gold);outline-offset:-6px}
+.ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:16px}
+.ui{background:#fff;border:2px solid var(--pale2);border-radius:16px;padding:16px 22px;display:flex;gap:16px;align-items:flex-start}
+.ui i{width:22px;height:22px;border-radius:6px;flex:none;margin-top:6px}
+.ui b{display:block;font:800 26px var(--disp)}.ui span{font:600 22px/1.35 var(--body);color:var(--sub)}
+.ui.off{opacity:.15}.ui.cur{border-color:var(--gold)}
 </style></head><body>
 <div class="top"><img src="assets/logo-cours.svg" alt=""><div><div class="t1" id="t1"></div><div class="t2">Cours de programmation · de zéro au niveau avancé</div></div><div class="chap" id="chap"></div></div>
 <div class="prog" id="prog"></div>
@@ -99,7 +117,7 @@ function hlHtml(line) {
   });
 }
 window.render = (s) => {
-  document.getElementById('t1').textContent = `Leçon ${s.num} · ${s.lesson}`;
+  document.getElementById('t1').textContent = `${/^\d/.test(String(s.num)) ? "Leçon" : "Complément"} ${s.num} · ${s.lesson}`;
   document.getElementById('chap').textContent = s.chap;
   document.getElementById('prog').style.width = (s.progress * 100).toFixed(2) + '%';
   const sb = document.getElementById('sub'); sb.textContent = s.say; sb.style.fontSize = s.say.length > 190 ? '25px' : '';
@@ -107,7 +125,14 @@ window.render = (s) => {
   if (s.kind === 'title') {
     m.innerHTML = `<div class="ttl"><img src="assets/logo-cours.svg" alt=""><h1>${esc(s.title)}</h1><p>${esc(s.sub)}</p></div>`;
   } else if (s.kind === 'slide') {
-    m.innerHTML = `<div class="sl"><h2>${esc(s.title)}</h2><div class="bl">${s.bullets.map((b, i) => `<div class="bi ${i >= s.b ? 'off' : ''} ${i === s.b - 1 ? 'cur' : ''}"><div class="k">${esc(b[0])}</div><div class="v">${esc(b[1])}</div></div>`).join('')}</div></div>`;
+    m.innerHTML = `<div class="sl"><h2>${esc(s.title)}</h2><div class="bl">${s.bullets.map((b, i) => `<div class="bi ${i >= s.b ? 'off' : ''} ${i === s.b - 1 ? 'cur' : ''}"><div class="k">${esc(b[0])}</div><div class="v">${esc(b[1])}</div></div>`).join('')}</div>${s.note ? `<div class="fnote">${esc(s.note)}</div>` : ''}</div>`;
+  } else if (s.kind === 'flow') {
+    const boxes = s.boxes.map((x, i) => `${i ? '<div class="ar">→</div>' : ''}<div class="fb ${i >= s.b ? 'off' : ''} ${i === s.b - 1 ? 'cur' : ''}"><div class="n">${esc(x[0])}</div><div class="t">${esc(x[1])}</div><div class="d">${esc(x[2] || '')}</div></div>`).join('');
+    m.innerHTML = `<div class="sl"><h2>${esc(s.title)}</h2><div class="fl">${boxes}</div>${s.note ? `<div class="fnote">${esc(s.note)}</div>` : ''}</div>`;
+  } else if (s.kind === 'url') {
+    const segs = s.parts.map((x, i) => `<span class="sg ${s.b && i !== s.b - 1 ? 'off' : ''} ${i === s.b - 1 ? 'cur' : ''}" style="background:${x[1]}">${esc(x[0])}</span>`).join('');
+    const items = s.parts.map((x, i) => `<div class="ui ${s.b && i !== s.b - 1 ? 'off' : ''} ${i === s.b - 1 ? 'cur' : ''}"><i style="background:${x[1]}"></i><div><b>${esc(x[2])}</b><span>${esc(x[3])}</span></div></div>`).join('');
+    m.innerHTML = `<div class="sl"><h2>${esc(s.title)}</h2><div class="ur" style="--ufs:${s.ufs || 40}px">${segs}</div><div class="ul">${items}</div>${s.note ? `<div class="fnote">${esc(s.note)}</div>` : ''}</div>`;
   } else if (s.kind === 'tree') {
     const items = s.items.slice(0, s.n);
     const hl = s.hl || [];
@@ -159,6 +184,24 @@ window.render = (s) => {
 .crow.warn{background:#FEF7E0;color:#7A5A00}
 .crow.in{color:#1A73E8}
 .crow.hl{outline:3px solid var(--gold);outline-offset:-3px}
+/* flow (schéma en étapes) */
+.fl{display:flex;align-items:stretch;gap:0;margin-top:10px}
+.fb{flex:1;background:#fff;border:2px solid var(--pale2);border-radius:18px;padding:26px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fb .n{width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;font:800 26px var(--disp);display:grid;place-items:center}
+.fb .t{font:800 28px/1.2 var(--disp)}
+.fb .d{font:600 22px/1.35 var(--body);color:var(--sub)}
+.fb.off{opacity:.15}.fb.cur{border-color:var(--gold);box-shadow:0 10px 30px rgba(184,134,42,.22)}.fb.cur .n{background:var(--gold);color:var(--navy)}
+.ar{width:46px;flex:none;display:grid;place-items:center;font:800 36px var(--body);color:var(--sub)}
+.fnote{margin-top:30px;background:var(--goldbg,#FBF3DF);border-left:8px solid var(--gold);border-radius:14px;padding:22px 28px;font:600 28px/1.4 var(--body)}
+/* url / anatomie (segments colorés) */
+.ur{display:flex;justify-content:center;margin:20px 0 34px;flex-wrap:nowrap}
+.sg{padding:20px 18px;font:700 var(--ufs,40px) var(--mono);color:#fff;white-space:pre}
+.sg.off{opacity:.18}.sg.cur{outline:6px solid var(--gold);outline-offset:-6px}
+.ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:16px}
+.ui{background:#fff;border:2px solid var(--pale2);border-radius:16px;padding:16px 22px;display:flex;gap:16px;align-items:flex-start}
+.ui i{width:22px;height:22px;border-radius:6px;flex:none;margin-top:6px}
+.ui b{display:block;font:800 26px var(--disp)}.ui span{font:600 22px/1.35 var(--body);color:var(--sub)}
+.ui.off{opacity:.15}.ui.cur{border-color:var(--gold)}
 </style>` + doc;
       return new Promise((r) => { f.onload = () => r(); });
     }
