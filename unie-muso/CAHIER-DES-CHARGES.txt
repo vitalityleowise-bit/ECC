@@ -1,0 +1,277 @@
+UNIE-MUSO — Demandes à réaliser (notées le 26/11/2026)
+====================================================
+
+Statut : EN ATTENTE. Le trésorier relit l'application et enverra d'autres corrections
+avant le début de ces travaux. Ne contient aucune donnée personnelle de membre.
+
+A. VERSION EN LIGNE AVEC SYNCHRONISATION AUTOMATIQUE (choisie)
+   - Données sur un serveur sécurisé (Firebase ou Supabase, formule gratuite).
+   - L'application continue de fonctionner hors ligne ; dès qu'Internet revient,
+     tout se synchronise automatiquement (téléphone Android, PC, iPhone).
+   - Vrais comptes sécurisés (admin, caissier, membres, comité) et règles d'accès
+     côté serveur (un membre ne voit que ses données + le rapport mensuel).
+   - Le trésorier crée lui-même le compte du service, avec un guide pas à pas.
+
+B. MESSAGERIE INTERNE + NOTIFICATIONS
+   1. Remercier un membre pour sa cotisation (après l'enregistrement).
+   2. Indiquer à un membre le montant à verser à la prochaine réunion
+      (cotisation du mois, retard, amendes, mensualité de prêt).
+   3. Rappeler l'heure et la date de la réunion.
+   4. Rappeler à un membre qu'il n'a pas payé ses dernières cotisations.
+   5. Après une demande de prêt : message automatique « votre demande est reçue,
+      le comité va l'étudier ».
+   6. Souhaiter l'anniversaire d'un membre avec un beau message (date de naissance
+      de la fiche membre).
+   7. Messages envoyés à un membre, à plusieurs membres ou à tous.
+
+C. RÉUNIONS PROGRAMMÉES
+   1. Pouvoir programmer une réunion à une autre date que le dernier jeudi du mois
+      (date, heure, lieu, ordre du jour).
+   2. Réunions du comité : c'est la PRÉSIDENTE qui les programme depuis son compte
+      (date, heure, lieu, objet).
+   3. Chaque personne convoquée reçoit une notification et CONFIRME sa participation
+      (présent / absent / excusé).
+   4. Relances automatiques, plusieurs fois, tant que la personne n'a pas répondu.
+   5. La présidente voit qui a confirmé, qui a refusé, qui n'a pas répondu.
+
+D. iPHONE
+   - Pas d'APK possible sur iPhone. Solution : la version en ligne (A), ouverte dans
+     Safari puis « Ajouter à l'écran d'accueil » (icône comme une application).
+   - Notifications sur iPhone : iOS 16.4 ou plus récent, application ajoutée à
+     l'écran d'accueil.
+
+E. À NOTER
+   - Les messages entre téléphones et les relances automatiques ont besoin du
+     serveur de la version en ligne (A) : ils seront faits ensemble.
+   - En complément possible : bouton « Envoyer par WhatsApp » qui prépare le message
+     (remerciement, rappel, montant dû) pour le membre concerné.
+
+F. RETOURS APRÈS INSTALLATION (26/11/2026)
+   1. Windows affiche « éditeur inconnu » au lancement (l'application fonctionne).
+      Cause : UNIE-MUSO.exe n'est pas signé numériquement. Reconstruire le fichier
+      ne change rien ; il faut une signature de code :
+        - certificat de signature de code (payant, environ 100 à 400 USD/an), ou
+        - publication sur le Microsoft Store (le Store signe l'application).
+      En attendant : « Informations complémentaires » > « Exécuter quand même ».
+   2. Android : un fichier de sauvegarde .unimiso s'ouvre directement dans
+      l'application seulement quand on le touche depuis WhatsApp.
+      À corriger : l'ouverture doit aussi marcher depuis l'application Fichiers,
+      Gmail, Bluetooth, Google Drive, etc. (filtre d'ouverture Android plus large
+      + vérification du contenu avant import).
+
+G. DÉCISIONS VALIDÉES
+   1. Tous les membres de la mutuelle voient le résumé du rapport mensuel
+      (pas seulement le comité). FAIT en version 3.2 : affiché dans « Mon compte »,
+      avec choix du mois, plein écran et lien vers le rapport complet.
+      À garder dans la version en ligne (A).
+   2. Tout l'argent de la mutuelle est à la Banque CAP-AIDER (mode par défaut).
+   3. Un membre du comité ne note ni ne décide sa propre demande de crédit.
+   4. Le résumé du rapport est un texte rédigé (actif, passif, capitaux, produits,
+      charges, crédit, points d'attention), modifiable par le trésorier.
+
+H. FICHE DE DÉPÔT ENVOYÉE PAR LE MEMBRE (validation MANUELLE par le trésorier)
+   Règlement chap. II art. 4 : le membre garde sa fiche de dépôt et la remet au trésorier.
+   1. Dans « Mon compte », le membre touche « Envoyer une fiche de dépôt » : il prend la
+      PHOTO de sa fiche CAP-AIDER (ou la choisit dans la galerie), avec une note libre
+      facultative (ex. « cotisation + mensualité de prêt »). Un seul montant peut couvrir
+      plusieurs choses : AUCUNE répartition automatique.
+   2. Le trésorier reçoit une notification et voit la photo.
+   3. C'est le TRÉSORIER qui enregistre lui-même la cotisation / le remboursement / l'amende
+      dans les listes habituelles, puis marque la fiche comme « traitée » (ou « refusée »
+      avec un motif). La photo peut être jointe comme pièce justificative.
+   4. Le membre voit l'état de ses fiches : envoyée, traitée, refusée.
+   Dépend de la version en ligne (A) pour que la fiche arrive chez le trésorier.
+
+I. DEMANDES DU 27/11/2026
+   FAIT (version 3.3) :
+   - Amende de cotisation ajoutée pour chaque mois non payé à temps (détail des mois affiché).
+   - Exercice de la mutuelle : 1er avril → 31 mars.
+   - Onglet « Réunions et quorum » : quorum = 50 % + 1 des membres actifs (18 → 10),
+     lien vers la liste de présence, décision manuelle possible, réunions programmées.
+   - Sans quorum (ou sans réunion) : la réunion ne compte pas (ni retard, ni absence)
+     et les opérations passent au rapport du mois suivant (ex. juillet → août).
+   - Un membre peut cotiser sans être présent : la feuille de présence fait foi.
+   - Nouvelle police (Plus Jakarta Sans), embarquée hors ligne.
+   - Caisse Bleue (dons, subventions).
+   - Suppression d'une demande de prêt.
+   - Note de 0 à 50 : aucun montant maximum.
+   - Dépenses : bénéficiaire choisi dans la liste des membres, filtre et saisie par mois ;
+     Statistiques : dépenses par mois.
+   - Caisse à zéro (tout l'argent à la banque).
+   - Deux personnes seulement modifient : le trésorier (admin) et un membre du comité
+     choisi dans Paramètres (Présidente par défaut). Compte « caissier » supprimé.
+   - Un membre qui a un prêt en cours ne peut pas faire de nouvelle demande.
+   - Les membres hors comité voient seulement le résumé du rapport (Mon compte).
+   - Messagerie membres ↔ comité (qui a envoyé, qui a répondu) et boîte à suggestions.
+   - Écran de bienvenue avec le logo après la connexion.
+   EN ATTENTE DU FICHIER EXCEL DU TRÉSORIER :
+   - Plan comptable de la mutuelle (les comptes de produits ne doivent pas être en capital),
+     ordre des comptes dans tous les états financiers, compte de la Caisse Bleue.
+
+J. DEMANDES DU 27/11/2026 (2e partie) — FAIT en version 3.4 (HTML à tester)
+   - Données reprises de la dernière sauvegarde du trésorier (fichier privé, hors Git).
+   - Réunion programmée : fichier d'ordre du jour (photo ou PDF), visible des membres
+     dans « Mon compte » (réunions du comité visibles seulement du comité).
+   - Dépense : l'argent sort de la caisse après un retrait à CAP-AIDER (écriture de retrait
+     automatique le même jour, la caisse reste à zéro) ; option « payé directement par la banque ».
+   - Langue FR / KR propre à chaque personne (bouton en haut de l'écran et à la connexion).
+   - Écran de bienvenue : reste affiché jusqu'au bouton « Entrer ».
+   - Menu : « Comptabilité » se déroule (Plan comptable, Journal, Balance, Bilan, État résultats).
+   - Plan comptable complet (classes 1 à 5) ; produits et charges jamais en capital ;
+     balance et bilan classés par classe avec sous-totaux.
+   - Caisse Bleue retirée : « Dons et subventions », reçus (4060) ou accordés (5050).
+   NOTE : traduction KR limitée aux menus et éléments principaux ; le reste reste en français.
+
+K. CLASSEUR EXCEL DU TRÉSORIER (UNIE_MUSO_SEPTEMBRE.xlsx) — FAIT
+   - Plan comptable du trésorier repris tel quel : 1 Trésorerie, 2 Créances, 3 Passif
+     (3010 Caisse Verte), 4 Liaison, 5 Capitaux propres (5020 Caisse Rouge, 5040 Surplus),
+     7 Produits, 6 Charges (+ 6050 Réunion du comité ; ajout 6060 Dons accordés).
+   - Balance, Bilan et État des résultats au format des feuilles du classeur.
+   - Données manquantes ajoutées (fichier privé) : frais d'inscription, dépenses
+     d'avril, mai, septembre et octobre, capital social CAP-AIDER, vente de livret.
+   - Contrôle au 29/10/2026 : chaque compte identique à la feuille BALANCE_VERIFICATION
+     (totaux 265 450 / 265 450) ; bilan 241 900 ; état des résultats d'octobre identique
+     (2 831 − 3 500 = −669).
+   - À faire par le trésorier : préciser le motif des anciennes amendes (cotisation ou
+     retard/absence) et le détail des dépenses reprises du classeur.
+
+L. NOTIFICATIONS (27/11/2026) — FAIT en version 3.6.3
+   - Notification sur le téléphone et le PC dès qu'arrive : une annonce (tous les membres),
+     un message / une suggestion / une demande de prêt (comité), une réponse du comité ou
+     la décision sur une demande de prêt (le membre concerné).
+   - Fonctionne quand l'application est ouverte ou en arrière-plan. Sur PC, UNIE-MUSO reste
+     actif près de l'horloge. Application complètement fermée sur le téléphone : pas de
+     notification (demanderait Firebase Cloud Messaging + Cloud Functions, formule Blaze).
+
+N. SÉCURITÉ — BRIEF DU TRÉSORIER (29/11/2026) — points 1a, 1b, 1c FAITS en 3.8.3 ; 1d/1e à faire par le trésorier ; 2 et 3 non appliqués
+   Brief reçu (« Brief de sécurité UNIE-MUSO »). Principe retenu : la sécurité ne repose jamais
+   sur le secret du code ; même en lisant tout le code, on ne doit pas pouvoir entrer.
+   Analyse point par point, adaptée à l'application telle qu'elle est (à relire avant de coder) :
+
+   1. À FAIRE EN PRIORITÉ (vraies protections)
+      a) Mots de passe des membres lisibles par les autres membres : portal_password est dans la
+         liste « members » synchronisée, que tout membre connecté peut lire (db/members__*).
+         C'est la faille la plus importante. Piste : ne plus synchroniser portal_password (la
+         connexion locale d'un membre se fait alors par Firebase), ou ne garder qu'une empreinte.
+      b) Build distribué SANS données : l'APK et le .exe contiennent encore les données réelles
+         (PRIVATE_SEED : noms, cotisations, prêts ; les mots de passe en sont déjà retirés depuis
+         3.8.1). Viser un build vide pour les membres, les données venant de Firestore.
+         Attention : un appareil neuf sans Internet ne verrait alors rien avant sa 1re connexion.
+      c) Règles Firestore du brief : bonnes idées à reprendre —
+         - limite de taille des textes (texte, sujet, motif < 2000 caractères) ;
+         - suggestions : forcer from_code == myCode() à la création (comme messages).
+         À CONSERVER en plus : le bloc « notifs » n'est plus utile (peut être retiré).
+      d) Compte Google propriétaire du projet Firebase : validation en 2 étapes + 2e propriétaire.
+      e) Mot de passe admin long et unique (il protège isAdmin()).
+
+   2. À NE PAS APPLIQUER TEL QUEL (casserait l'application)
+      a) « isAdmin exige email_verified == true » : admin@uniemuso.app n'est pas une vraie boîte
+         mail, l'e-mail ne peut jamais être vérifié → le trésorier serait BLOQUÉ partout.
+         Alternative : reconnaître l'admin par son UID (fixé dans les règles) ou par un document
+         roles/{uid} avec role 'admin', écrit une seule fois depuis la console.
+      b) App Check : reCAPTCHA v3 exige un vrai domaine web ; l'app tourne sur app://unie-muso
+         (Windows) et https://appassets.androidplatform.net (WebView Android). Play Integrity
+         concerne le SDK Firebase Android natif, pas le SDK JavaScript dans une WebView.
+         Activer l'« enforcement » maintenant BLOQUERAIT toute la synchro. À étudier seulement
+         avec une version hébergée (Firebase Hosting) ou un pont natif Android dédié.
+      c) « 2FA sur admin@uniemuso.app » : l'authentification multifacteur de Firebase Auth demande
+         Identity Platform (formule Blaze) et un numéro de téléphone. La 2FA réaliste est celle du
+         compte Google propriétaire (point 1d).
+
+   3. DISSUASION SEULEMENT (ralentit la lecture, ne protège pas) — en dernier
+      a) Obfuscation du JS dans build.js (javascript-obfuscator) : garder une version lisible pour
+         la maintenance ; éviter selfDefending / disableConsoleOutput au début (risque de pannes).
+      b) APK : minifyEnabled / R8 possible, MAIS ajouter des règles « keep » pour NativeBridge et
+         toutes les méthodes @JavascriptInterface, sinon le pont natif ne marche plus.
+      c) Electron : asar est déjà utilisé ; bytenode optionnel.
+      d) Anti-falsification (Play Integrity, checksum) : optionnel, effet limité.
+
+   Ordre conseillé le jour venu : 1a → 1c (+ test émulateur) → 1d/1e → 1b → 3.
+   Chaque changement de règles : tester d'abord avec l'émulateur Firebase, puis publier.
+
+   FAIT en 3.8.3 (29/11/2026) :
+   - 1a : la liste « members » partagée ne contient plus aucun mot de passe ; chaque membre garde
+     seulement le sien sur son téléphone ; les mots de passe passent entre les appareils du trésorier
+     par secrets/pwds (lisible uniquement par le trésorier), fusion à la 1re réception, jamais de
+     liste vide envoyée.
+   - 1b : fichiers distribués (HTML, APK, .exe) sans aucune donnée de membre ; les données arrivent
+     du serveur après connexion. Copie privée avec données : UNIE_WITH_DATA=1 node build.js.
+   - 1c : règles : texteOk (< 2000 caractères) sur messages, suggestions, demandes ; suggestion
+     seulement en son propre nom ; collection secrets réservée au trésorier.
+   Testé à l'émulateur : un membre ne voit aucun autre mot de passe, ne lit pas secrets, ne peut pas
+   écrire au nom d'un autre ni envoyer un texte de 3000 caractères.
+
+O. DÉCONNEXION EN QUITTANT L'APPLICATION (29/11/2026) — EN ATTENTE, à faire à la prochaine version
+   Demande du trésorier : quand on quitte l'application, la personne doit être déconnectée.
+   Aujourd'hui la session reste ouverte (uniemuso-session-v1 dans localStorage) : en rouvrant,
+   on entre directement sans mot de passe.
+   À faire :
+   - Ne plus garder la session après fermeture : la garder seulement pour la durée de
+     l'ouverture (sessionStorage / mémoire) → à chaque ouverture, écran de connexion.
+   - Téléphone : déconnecter aussi quand l'application reste en arrière-plan plus de quelques
+     minutes (durée à choisir avec le trésorier, ex. 5 min), et quand on la retire des
+     applications récentes.
+   - PC (Windows) : fermer la fenêtre = déconnexion, même si UNIE-MUSO reste près de l'horloge
+     pour les rappels de réunion.
+   - Garder : les données sur l'appareil, les rappels de réunion, la synchronisation au
+     prochain login. Fermer aussi la session en ligne (Firebase) à la déconnexion.
+   - Vérifier que la connexion hors ligne reste possible pour un membre qui s'est déjà
+     connecté une fois sur ce téléphone (son mot de passe est gardé localement).
+   Complément (29/11/2026) : MÉMORISER LE MOT DE PASSE pour aider à le remettre
+   - Case « Se souvenir de mon mot de passe » sur l'écran de connexion (décochée par défaut) :
+     si cochée, l'identifiant et le mot de passe sont pré-remplis à la prochaine ouverture ;
+     la personne n'a qu'à toucher « Entrer ».
+   - Android : garder ces informations dans le stockage protégé du téléphone
+     (EncryptedSharedPreferences / Keystore), pas en clair ; option « déverrouiller avec
+     l'empreinte digitale » (BiometricPrompt) si le téléphone en a une.
+   - Windows : stockage protégé du système (safeStorage d'Electron).
+   - Permettre aussi l'enregistrement par Google (gestionnaire de mots de passe) : champs avec
+     autocomplete="username" et "current-password".
+   - Bouton « Oublier ce mot de passe » ; oubli automatique si le trésorier change le mot de passe
+     (la fenêtre « Mot de passe » le remplace par le nouveau).
+   - Prévenir : sur un téléphone partagé, ne pas cocher la case.
+
+P. UNE APPLICATION PAR MUSO, MISES À JOUR SANS RÉINSTALLER, NOTIFICATIONS (02/12/2026)
+   Décision du trésorier :
+   - CHAQUE MUSO A SA PROPRE APPLICATION (pas d'application unique multi-MUSO) :
+     son nom, son logo, son APK / exe, son projet Firebase, ses règles (statuts + règlement).
+   - Plan Blaze avec la carte du trésorier, avec une limite de dépense.
+   1. Mises à jour sans réinstaller (pour chaque MUSO) :
+      - L'APK / exe devient une « coquille » installée une seule fois.
+      - Le code (UNIE-MUSO.html) est publié dans le projet Firebase de la MUSO
+        (Cloud Storage, envoi par glisser-déposer dans la console, ou Hosting) avec un
+        fichier version (numéro + empreinte sha256).
+      - À l'ouverture, l'application compare la version, télécharge la nouvelle, vérifie
+        l'empreinte, et la sert sur la MÊME origine (appassets.androidplatform.net /
+        app://unie-muso) pour NE PAS perdre les données locales (localStorage).
+      - Sans internet ou si le téléchargement échoue : dernière version valide, sinon la
+        version incluse dans l'APK.
+      - Réinstaller seulement si la coquille elle-même change (rare).
+   2. Notifications à temps, même application fermée : FCM + Cloud Function déclenchée à la
+      création d'un message / annonce / demande. Pas de service permanent (≠ 3.7.0 refusé).
+   3. Limite de dépense : une alerte budget Google NE BLOQUE PAS la dépense ; prévoir
+      alerte (ex. 5 USD) + fonction qui coupe la facturation si le budget est dépassé.
+   4. Autres possibilités du plan Blaze : sauvegarde automatique quotidienne de Firestore.
+   Ordre : 1 → 2 → 3/4. Le trésorier installe la nouvelle coquille UNE dernière fois.
+   5. Grandes MUSO (plus de 60 membres, plusieurs années) : aujourd'hui, à chaque changement,
+      TOUS les morceaux d'une table (ex. cotisations) sont réécrits et retéléchargés par chaque
+      appareil connecté. Optimiser : ne réécrire que les morceaux qui ont changé, et découper
+      les grosses tables par exercice (année) pour que l'historique ne voyage plus.
+      Estimation 100 membres : ~10 000-15 000 lectures/jour (gratuit jusqu'à 50 000/jour).
+
+Q. IMPRESSION AUTOMATIQUE DES LIVRETS (IMPRIMANTE À LIVRETS, COMME À LA BANQUE) (02/12/2026) — IDÉE
+   Demande : on insère le livret du membre dans une imprimante à livrets ; l'application
+   imprime toutes les opérations qui ne sont pas encore dans le livret, avec le solde.
+   - Version PC Windows seulement (Electron), imprimante USB.
+   - Imprimantes visées : Epson PLQ-35 (≈ 270-400 € / £ neuf en Europe), Olivetti PR2 Plus
+     (≈ 385 USD neuf en gros, 135-450 USD d'occasion), Epson PLQ-50 (≈ 1 650 USD, plus rapide).
+     Émulation Olivetti / IBM sur la gamme Epson PLQ ; alignement automatique de la page.
+   - Pour chaque membre, garder la position imprimée : page, ligne, dernière opération
+     imprimée (partagé et synchronisé comme les autres tables).
+   - Bouton « Mettre à jour le livret » : n'imprime que les lignes en attente ; quand la page
+     est pleine, demande de tourner la page ; option « réimprimer une page » (livret perdu / abîmé).
+   - Identifier le livret : code-barres collé sur le livret + lecteur USB (~20-40 USD), pour
+     éviter d'imprimer dans le livret d'un autre membre.
+   - Livrets : modèle à faire fabriquer en imprimerie (marges et lignes fixes), dessiné selon
+     les caisses de la MUSO (Caisse Verte, Caisse Rouge, prêts…).
+   - Prévoir un réglage (calibrage) avec une vraie imprimante avant de vendre l'option.
