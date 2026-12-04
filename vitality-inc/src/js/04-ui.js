@@ -163,7 +163,7 @@ function docHead(title, sub, opts) {
   const logo = bc === 'VSM' && typeof EMBEDDED_LOGO !== 'undefined' && EMBEDDED_LOGO;
   const name = sv ? sv.name : s.company;
   return '<div class="doc-h"><div class="co">' + (logo ? '<img src="' + EMBEDDED_LOGO + '">' : '<div class="brand-mark" style="width:56px;height:56px;font-size:24px">V</div>') +
-    '<div><b>' + esc(name) + '</b><small>' + (sv ? 'Yon sèvis ' + esc(s.company) + '<br>' : '') + [s.address, s.phone && 'Tel / WhatsApp: ' + s.phone, s.email, s.nif && 'NIF: ' + s.nif].filter(Boolean).map(esc).join('<br>') + '</small></div></div>' +
+    '<div><b>' + esc(name) + '</b><small>' + [s.address, s.phone && 'Tel / WhatsApp: ' + s.phone, s.email, !sv && s.nif && 'NIF: ' + s.nif].filter(Boolean).map(esc).join('<br>') + '</small></div></div>' +
     '<div class="ttl"><h1>' + esc(title) + '</h1><div>' + (sub || '') + '</div></div></div>';
 }
 

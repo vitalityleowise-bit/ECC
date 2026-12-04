@@ -165,7 +165,7 @@ function printInvoice(inv) {
     '<table class="tot"><tr><td>Pri nòmal</td><td class="r">' + money(inv.gross) + '</td></tr>' + (inv.discount ? '<tr><td>' + esc(inv.discLabel) + '</td><td class="r">−' + money(inv.discount) + '</td></tr>' : '') + (inv.tca ? '<tr><td>TCA ' + DB.settings.tca.rate + ' %</td><td class="r">' + money(inv.tca) + '</td></tr>' : '') +
     '<tr class="g"><td>TOTAL</td><td class="r">' + money(inv.net) + '</td></tr>' + (paid ? '<tr><td>Deja peye</td><td class="r">' + money(paid) + '</td></tr><tr><td><b>Rete pou peye</b></td><td class="r"><b>' + money(dueOn(DB, inv)) + '</b></td></tr>' : '') + '</table>' +
     (inv.status === 'peye' ? '<p style="text-align:right;margin-top:16px"><span class="stamp">PEYE</span></p>' : inv.status === 'anile' ? '<p style="text-align:right;margin-top:16px"><span class="stamp" style="border-color:#B3261E;color:#B3261E">ANILE</span></p>' : '<p style="margin-top:18px"><b>Kijan pou peye:</b> MonCash, NatCash, kach oswa vireman bank. Mete nimewo fakti a (' + esc(inv.no) + ') kòm referans.</p>') +
-    '<div class="foot">Mèsi paske nou fè ' + esc(DB.settings.company) + ' konfyans.' + (DB.settings.phone ? ' · WhatsApp: ' + esc(DB.settings.phone) : '') + '</div></div>');
+    '<div class="foot">Mèsi paske nou fè VITALITY SERVICE MUSO konfyans.' + (DB.settings.phone ? ' · WhatsApp: ' + esc(DB.settings.phone) : '') + '</div></div>');
 }
 PAGES.invoices = {
   title: () => 'Fakti', crumb: () => 'VITALITY SERVICE MUSO',
@@ -211,7 +211,7 @@ function printReceipt(p) {
   printDoc('<div class="doc">' + docHead('RESI', '<b>' + esc(p.no) + '</b><br>Dat: ' + dfmt(p.date), { vsm: 1 }) +
     '<div class="to"><div><b>Resevwa nan men</b>' + esc(c.name) + '<br>' + esc([c.contact, c.commune].filter(Boolean).join(' · ')) + '</div><div><b>Pou fakti</b>' + esc(inv.no) + ' · ' + esc(KIND_LABEL[inv.kind]) + (inv.period ? ' · ' + monthLabel(inv.period) : '') + '</div></div>' +
     '<table class="tot" style="width:100%"><tr class="g"><td>Montan resevwa</td><td class="r">' + money(p.amount) + '</td></tr><tr><td>Mwayen peman</td><td class="r">' + METHODS[p.method] + (p.ref ? ' · ' + esc(p.ref) : '') + '</td></tr><tr><td>Total fakti a</td><td class="r">' + money(inv.net) + '</td></tr><tr><td>Rete pou peye</td><td class="r">' + money(dueOn(DB, inv)) + '</td></tr></table>' +
-    '<div class="sig"><div>Pou ' + esc(DB.settings.company) + '</div><div>Pou MUSO a</div></div><div class="foot">Mèsi!' + (DB.settings.phone ? ' · WhatsApp: ' + esc(DB.settings.phone) : '') + '</div></div>');
+    '<div class="sig"><div>Pou VITALITY SERVICE MUSO</div><div>Pou MUSO a</div></div><div class="foot">Mèsi!' + (DB.settings.phone ? ' · WhatsApp: ' + esc(DB.settings.phone) : '') + '</div></div>');
 }
 PAGES.payments = {
   title: () => 'Peman resevwa', crumb: () => 'VITALITY SERVICE MUSO',
