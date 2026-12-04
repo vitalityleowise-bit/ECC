@@ -8,7 +8,8 @@ import wave
 
 from piper import PiperVoice, SynthesisConfig
 
-BASE = '/tmp/claude-0/-home-user-ECC/daaf5114-861e-5dc0-a908-077d0ea8387c/scratchpad/tts'
+# Dossier des voix : variable TTS_DIR (par défaut ./tts à côté de ce script).
+BASE = os.environ.get('TTS_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tts')
 voice_name, steps_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
 d = os.path.join(BASE, voice_name, f'vits-piper-fr_FR-{voice_name}-medium')
 voice = PiperVoice.load(os.path.join(d, f'fr_FR-{voice_name}-medium.onnx'), os.path.join(d, f'fr_FR-{voice_name}-medium.onnx.json'))

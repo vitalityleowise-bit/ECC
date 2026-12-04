@@ -1,9 +1,32 @@
-COURS DE PROGRAMMATION (formation du trésorier, 100 leçons) — sources des vidéos
+COURS DE PROGRAMMATION (formation, 100 leçons) — sources des vidéos et des fiches
 - programme.py : programme des 100 leçons → programme.html (PDF) + CARNET-DE-PROGRESSION.xlsx
-- lecon1.js : script de la leçon 1 (scènes, code, narration). Une leçon = un fichier leconN.js.
-- stage.html : mise en page des images (éditeur de code + aperçu navigateur + sous-titres).
-- make.js : node make.js leconN.js steps → steps.json ; node make.js leconN.js frames → images.
-- tts.py : voix française Piper (pip install piper-tts ; voix fr_FR-siwis-medium téléchargée depuis
-  github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-fr_FR-siwis-medium.tar.bz2).
-Étapes : steps → tts.py → frames → ffmpeg (concat images + audio). Chemins à adapter (scratchpad).
-Progression : leçon 1 (HTML, 10 min) livrée le 02/12/2026 ; couvre les leçons 05-06 du programme.
+- leconN.js / lecon-NN.js : script d'une vidéo (scènes, code, narration).
+  Types de scènes : title, slide, code (file: nom du fichier affiché), tree (explorateur de fichiers + chemin).
+- stage.html : mise en page des images (éditeur + aperçu navigateur, explorateur, sous-titres).
+- assets/logo-cours.svg : visuel neutre du cours.
+- make.js : node make.js lecon-NN.js steps → steps.json ; node make.js lecon-NN.js frames → images.
+- tts.py : voix française Piper (pip install piper-tts ; voix fr_FR-siwis-medium depuis
+  github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-fr_FR-siwis-medium.tar.bz2,
+  décompressée dans $TTS_DIR/siwis/ — par défaut ./tts/siwis/).
+- lecons/NN-titre/ : fiche-lecon-NN.html (exercices 3 niveaux + corrections + « Ça ne marche pas ? »),
+  exemples/ et exemples-lecon-NN.zip (données fictives). La vidéo .mp4 n'est pas versionnée.
+
+Étapes (BUILD_DIR et TTS_DIR facultatifs, conseillé : le scratchpad) :
+  node make.js lecon-01.js steps
+  python3 -I tts.py siwis $BUILD_DIR/steps.json $BUILD_DIR/audio
+  node make.js lecon-01.js frames
+  cd $BUILD_DIR && ffmpeg -f concat -safe 0 -i frames.txt -f concat -safe 0 -i audio.txt \
+    -vf "fps=25,format=yuv420p" -c:v libx264 -tune stillimage -crf 26 -c:a aac -b:a 96k -shortest out.mp4
+
+Progression :
+- leçon1.js (HTML, 10 min) livrée le 02/12/2026 ; couvre les leçons 05-06 du programme.
+- Module M0 complet livré le 02/12/2026 (vidéos ~10 min chacune) :
+  lecon-01.js Fichiers et dossiers · lecon-02.js VS Code · lecon-03.js Navigateur et F12 ·
+  lecon-04.js Lire une erreur, chercher, demander · lecons/quiz-m0.html (quiz /20, hors ligne).
+- Type de scène code : champs facultatifs console, chl, preview, page, noPreview, empty.
+- Compléments vocabulaire livrés le 03/12/2026 (demande de l'élève : expliquer chaque mot) :
+  lecon-web.js (Complément A · Comment fonctionne le web, 11 min, à voir avant la leçon 03) ·
+  lecon-html-mots.js (Complément B · Les mots du HTML, 10 min, avec la vidéo 05-06) ·
+  lecons/lexique.html (82 mots, définition + image du quotidien + explication en créole, hors ligne).
+  Nouveaux types de scène : flow (étapes fléchées), url (segments colorés) ; champ note sur slide.
+- À faire : module M1 (HTML) — leçons 05-06 déjà couvertes par lecon1.js.

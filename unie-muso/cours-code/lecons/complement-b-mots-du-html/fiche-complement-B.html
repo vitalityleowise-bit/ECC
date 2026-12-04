@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche complément B</title>
+<style>
+:root{--navy:#13294B;--sub:#4A5D80;--pale:#EEF2F8;--line:#DCE6F5;--gold:#D4A73A;--goldd:#8A6418;--goldbg:#FBF3DF;--ok:#1F7A4D;--okbg:#E6F4EC;--bad:#A3322A;--badbg:#FBEAE8;--card:#fff;--code:#F3F5F9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}}
+:root[data-theme="dark"]{--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:22px}
+.kicker{font-weight:700;color:var(--goldd);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:6px 0}
+h2{font-size:23px;margin:34px 0 12px}
+h3{font-size:18px;margin:0 0 6px}
+.meta{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.lvl{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:6px;background:var(--goldbg);color:var(--goldd)}
+code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--ok)}
+.sol{background:var(--okbg);border-radius:8px;padding:10px 14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}
+td:first-child{color:var(--bad);font-weight:600;width:34%}
+.wrap{overflow-x:auto}
+ul.check{list-style:none;padding:0}ul.check li::before{content:"☐ ";color:var(--goldd)}
+.note{font-size:14px;color:var(--sub)}
+@media print{details{display:block}details>*{display:block}summary{display:none}.sol::before{content:"Correction — ";font-weight:700}body{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Module M1 · Complément B · Avec la vidéo des leçons 05-06</div>
+  <h1>Les mots du HTML expliqués</h1>
+  <div class="meta">Vidéo : 10 min · Pratique : 50 min · Fichiers : <code>exemples-complement-B.zip</code> · Toutes les données sont fictives. Gardez <code>lexique.html</code> ouvert à côté.</div>
+</header>
+
+<h2>Objectifs</h2>
+<ul class="check">
+  <li>Expliquer ce que veut dire <b>HTML</b>, et pourquoi ce n’est pas un langage de programmation.</li>
+  <li>Distinguer <b>balise</b>, <b>élément</b> et <b>attribut</b>, et reconnaître un <b>élément vide</b>.</li>
+  <li>Appliquer les 5 règles d’écriture, surtout <b>fermer dans l’ordre inverse</b>.</li>
+  <li>Lire l’<b>arbre HTML</b> : parent, enfant, frères (le DOM).</li>
+  <li>Expliquer le rôle du <code>head</code>, du <code>body</code> et de chaque ligne du <code>head</code>.</li>
+  <li>Utiliser <code>strong</code>, <code>em</code>, <code>br</code>, <code>hr</code>, <code>ul</code>, <code>ol</code>, <code>li</code> et les commentaires.</li>
+</ul>
+
+<h2>Exercices</h2>
+<p class="note">Faites-les dans l’ordre. Essayez seul d’abord, et ouvrez la correction ensuite.</p>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.1 Nommer chaque partie</h3>
+  <p>Dans <code>&lt;a href="contact.html"&gt;Nous contacter&lt;/a&gt;</code>, trouvez : la balise ouvrante, la balise fermante, le contenu, l’attribut, son nom et sa valeur. Le tout s’appelle comment ?</p>
+  <details><summary>Voir la correction</summary><div class="sol">Balise ouvrante : <code>&lt;a href="contact.html"&gt;</code> · balise fermante : <code>&lt;/a&gt;</code> · contenu : <code>Nous contacter</code> · attribut : <code>href="contact.html"</code>, nom <code>href</code>, valeur <code>contact.html</code> · le tout est un <b>élément</b> (ici, un lien).</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.2 Que veulent dire ces lettres ?</h3>
+  <p>Donnez le sens de : HTML · <code>p</code> · <code>br</code> · <code>hr</code> · <code>ul</code> · <code>ol</code> · <code>li</code> · <code>em</code> · <code>alt</code> · <code>src</code> · <code>href</code>.</p>
+  <details><summary>Voir la correction</summary><div class="sol">HTML = HyperText Markup Language (langage de balisage hypertexte) · <code>p</code> = paragraph (paragraphe) · <code>br</code> = break (retour à la ligne) · <code>hr</code> = horizontal rule (ligne de séparation) · <code>ul</code> = unordered list (liste à puces) · <code>ol</code> = ordered list (liste numérotée) · <code>li</code> = list item (élément de liste) · <code>em</code> = emphasis (accent) · <code>alt</code> = alternative (texte de remplacement de l’image) · <code>src</code> = source (fichier) · <code>href</code> = hypertext reference (destination du lien).</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.1 Dessiner l’arbre</h3>
+  <p>Dessinez sur papier l’arbre (parents, enfants, frères) de ce code :<br><code>&lt;body&gt;&lt;h1&gt;…&lt;/h1&gt;&lt;ol&gt;&lt;li&gt;…&lt;/li&gt;&lt;li&gt;…&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;…&lt;strong&gt;…&lt;/strong&gt;&lt;/p&gt;&lt;/body&gt;</code><br>Puis : qui est le parent de <code>strong</code> ? Qui sont les frères de <code>ol</code> ?</p>
+  <details><summary>Voir la correction</summary><div class="sol"><pre>body
+├── h1
+├── ol
+│   ├── li
+│   └── li
+└── p
+    └── strong</pre>Le parent de <code>strong</code> est <code>p</code>. Les frères de <code>ol</code> sont <code>h1</code> et <code>p</code> (même parent : <code>body</code>). Pour vérifier, ouvrez la page avec Live Server, puis <kbd>F12</kbd> → Éléments : vous voyez le même arbre (le DOM).</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.2 Croisé ou bien emboîté ?</h3>
+  <p>Lesquelles de ces lignes sont correctes ? Corrigez les autres.<br>1) <code>&lt;p&gt;Réunion &lt;strong&gt;samedi&lt;/strong&gt;&lt;/p&gt;</code><br>2) <code>&lt;p&gt;Réunion &lt;em&gt;samedi&lt;/p&gt;&lt;/em&gt;</code><br>3) <code>&lt;li&gt;&lt;strong&gt;M001&lt;/li&gt;&lt;/strong&gt;</code><br>4) <code>&lt;p&gt;Ligne 1&lt;br&gt;Ligne 2&lt;/p&gt;</code></p>
+  <details><summary>Voir la correction</summary><div class="sol">1) Correct. 2) Croisé → <code>&lt;p&gt;Réunion &lt;em&gt;samedi&lt;/em&gt;&lt;/p&gt;</code>. 3) Croisé → <code>&lt;li&gt;&lt;strong&gt;M001&lt;/strong&gt;&lt;/li&gt;</code>. 4) Correct : <code>br</code> est un élément vide, sans fermeture. Règle : on ferme la petite boîte avant la grande.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.1 Trouver les 7 erreurs</h3>
+  <p>Ouvrez <code>exemples/a-corriger.html</code> (dans <code>exemples-complement-B.zip</code>). Avec Live Server et <kbd>F12</kbd>, trouvez et corrigez les <b>7 erreurs</b>. Indices : le <code>&lt;head&gt;</code>, l’ordre des titres, une balise croisée, une balise jamais fermée, les guillemets, la toute dernière ligne.</p>
+  <details><summary>Voir la correction</summary><div class="sol">1) Le <code>&lt;head&gt;</code> n’a ni <code>&lt;meta charset="UTF-8"&gt;</code> ni <code>viewport</code> → à ajouter.<br>2) <code>&lt;h3&gt;Nos réunions</code> saute un niveau après <code>h1</code> → <code>&lt;h2&gt;</code>.<br>3) <code>&lt;strong&gt;9 h&lt;/p&gt;&lt;/strong&gt;</code> est croisé → <code>&lt;strong&gt;9 h&lt;/strong&gt;&lt;/p&gt;</code>.<br>4) Le premier <code>&lt;li&gt;</code> n’est pas fermé → ajouter <code>&lt;/li&gt;</code>.<br>5) Deux <code>&lt;h1&gt;</code> → « Contact » devient <code>&lt;h2&gt;</code>.<br>6) <code>class=contact</code> sans guillemets → <code>class="contact"</code>.<br>7) <code>&lt;/html&gt;</code> manque à la fin.<br>Comparez avec <code>a-corriger-CORRECTION.html</code>. Bonus : faites vérifier votre page sur <code>validator.w3.org</code> (avec internet), onglet « Validate by File Upload ».</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.2 Ma page « À propos de moi »</h3>
+  <p>Créez <code>a-propos.html</code> : squelette complet (<code>lang</code>, <code>charset</code>, <code>viewport</code>, <code>title</code>), un seul <code>h1</code>, au moins 2 <code>h2</code>, 3 paragraphes, une liste <code>ul</code>, une liste <code>ol</code>, une liste imbriquée, un <code>strong</code>, un <code>em</code>, un <code>br</code>, un <code>hr</code> et 2 commentaires. Ne mettez <b>pas</b> d’informations privées (pas d’adresse exacte ni de téléphone).</p>
+  <details><summary>Voir la correction</summary><div class="sol">Plusieurs bonnes réponses sont possibles. Vérifiez avec cette liste : ☐ squelette complet · ☐ 1 seul <code>h1</code> · ☐ titres sans saut de niveau · ☐ chaque balise fermée et rien de croisé · ☐ la sous-liste est <b>à l’intérieur</b> du <code>&lt;li&gt;</code> parent, juste avant son <code>&lt;/li&gt;</code> · ☐ code bien indenté (<kbd>Maj</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd>). Envoyez-moi votre fichier : je le corrigerai.</div></details>
+</div>
+
+<h2>Ça ne marche pas ?</h2>
+<p class="note">Les confusions et les erreurs les plus fréquentes, avec leur solution.</p>
+<div class="card wrap">
+<table>
+  <thead><tr><th>Ce que vous voyez ou pensez</th><th>Explication / Solution</th></tr></thead>
+  <tbody>
+    <tr><td>Les accents s’affichent mal (é → Ã©).</td><td>Il manque <code>&lt;meta charset="UTF-8"&gt;</code> dans le <code>&lt;head&gt;</code>.</td></tr>
+    <tr><td>Tout le texte après un mot est en gras, en italique ou devient un grand titre.</td><td>Une balise n’est pas fermée (<code>&lt;/strong&gt;</code>, <code>&lt;/em&gt;</code>, <code>&lt;/h1&gt;</code>…). Faites clic droit → <b>Inspecter</b> pour voir où le navigateur a placé les balises.</td></tr>
+    <tr><td>Une balise apparaît en texte dans la page, par exemple <code>p&gt;Bonjour</code>.</td><td>Il manque un <code>&lt;</code> ou un <code>&gt;</code>. Vérifiez les deux signes autour du nom.</td></tr>
+    <tr><td>L’onglet affiche « a-propos.html » au lieu d’un vrai titre.</td><td>Il manque <code>&lt;title&gt;</code> dans le <code>&lt;head&gt;</code>.</td></tr>
+    <tr><td>La page est minuscule sur le téléphone.</td><td>Il manque <code>&lt;meta name="viewport" …&gt;</code>. Tapez <code>!</code> + <kbd>Tab</kbd> dans un nouveau fichier pour l’obtenir.</td></tr>
+    <tr><td>La sous-liste s’affiche à côté au lieu d’en dessous, avec des puces bizarres.</td><td>La sous-liste <code>&lt;ul&gt;</code> doit être <b>à l’intérieur</b> du <code>&lt;li&gt;</code> parent, avant son <code>&lt;/li&gt;</code>.</td></tr>
+    <tr><td>« Attribut » ou « élément » : je confonds les deux.</td><td>L’élément est l’ensemble (ouvrante + contenu + fermante). L’attribut est seulement l’information <code>nom="valeur"</code> dans la balise ouvrante.</td></tr>
+    <tr><td>Mon commentaire s’affiche dans la page.</td><td>Il est mal écrit. La forme exacte est <code>&lt;!-- texte --&gt;</code> : point d’exclamation et deux tirets au début, deux tirets à la fin. Utilisez <kbd>Ctrl</kbd> + <kbd>/</kbd>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Avant de passer à la suite</h2>
+<ul class="check">
+  <li>Je sais nommer chaque partie d’un élément.</li>
+  <li>J’ai trouvé les 7 erreurs du défi 3.1.</li>
+  <li>J’ai revu la vidéo « HTML : la structure d’une page » et j’ai compris chaque mot.</li>
+  <li>J’ai noté la séance dans <code>CARNET-DE-PROGRESSION.xlsx</code>.</li>
+</ul>
+<p class="note">Ensuite : module M1 · leçons 07 et suivantes.</p>
+</main>
+</body>
+</html>

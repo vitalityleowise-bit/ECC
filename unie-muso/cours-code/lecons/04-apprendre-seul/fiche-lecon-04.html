@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche leçon 04</title>
+<style>
+:root{--navy:#13294B;--sub:#4A5D80;--pale:#EEF2F8;--line:#DCE6F5;--gold:#D4A73A;--goldd:#8A6418;--goldbg:#FBF3DF;--ok:#1F7A4D;--okbg:#E6F4EC;--bad:#A3322A;--badbg:#FBEAE8;--card:#fff;--code:#F3F5F9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}}
+:root[data-theme="dark"]{--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:22px}
+.kicker{font-weight:700;color:var(--goldd);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:6px 0}
+h2{font-size:23px;margin:34px 0 12px}
+h3{font-size:18px;margin:0 0 6px}
+.meta{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.lvl{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:6px;background:var(--goldbg);color:var(--goldd)}
+code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--ok)}
+.sol{background:var(--okbg);border-radius:8px;padding:10px 14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}
+td:first-child{color:var(--bad);font-weight:600;width:34%}
+.wrap{overflow-x:auto}
+ul.check{list-style:none;padding:0}ul.check li::before{content:"☐ ";color:var(--goldd)}
+.note{font-size:14px;color:var(--sub)}
+@media print{details{display:block}details>*{display:block}summary{display:none}.sol::before{content:"Correction — ";font-weight:700}body{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Module M0 · Bien démarrer · Leçon 04</div>
+  <h1>Apprendre seul : lire une erreur, chercher, demander</h1>
+  <div class="meta">Vidéo : 10 min · Pratique : 50 min · Fichiers : <code>exemples-lecon-04.zip</code> · Toutes les données sont fictives.</div>
+</header>
+
+<h2>Objectifs</h2>
+<ul class="check">
+  <li>Voir une erreur comme une information, pas comme un échec.</li>
+  <li>Lire un message : type, message, fichier et ligne.</li>
+  <li>Faire les 5 vérifications rapides avant de chercher.</li>
+  <li>Appliquer la méthode : lire, localiser, isoler, chercher, demander.</li>
+  <li>Chercher efficacement (message exact + langage, MDN) et utiliser une IA comme professeur.</li>
+  <li>Poser une bonne question en 4 parties, et tenir un journal des erreurs.</li>
+</ul>
+
+<h2>Exercices</h2>
+<p class="note">Faites-les dans l’ordre. Essayez seul d’abord, et ouvrez la correction ensuite.</p>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.1 Décortiquer un message</h3>
+  <p>Pour chaque message, donnez le <b>type</b>, le <b>sens en français</b> et l’<b>endroit</b> :<br><code>Uncaught ReferenceError: montant is not defined at app.js:7</code><br><code>Uncaught SyntaxError: missing ) after argument list (at app.js:12)</code><br><code>GET http://127.0.0.1:5500/logo.png 404 (Not Found)</code></p>
+  <details><summary>Voir la correction</summary><div class="sol">1) <b>ReferenceError</b> : « montant n’est pas défini ». Ce nom n’existe pas, ou il est mal écrit. Endroit : <code>app.js</code>, ligne 7.<br>2) <b>SyntaxError</b> : « il manque une parenthèse fermante ». Endroit : <code>app.js</code>, ligne 12, ou parfois juste au-dessus.<br>3) Erreur réseau <b>404</b> : « fichier introuvable ». Le fichier en cause est <code>logo.png</code>, à la racine du site.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.2 Les 5 vérifications rapides</h3>
+  <p>Écrivez de mémoire, dans <code>notes.txt</code>, les 5 vérifications à faire avant de chercher sur internet.</p>
+  <details><summary>Voir la correction</summary><div class="sol">1) Le fichier est-il enregistré ? (point blanc sur l’onglet)<br>2) Est-ce le bon fichier ? (regarder le chemin)<br>3) Les majuscules sont-elles correctes ?<br>4) Chaque <code>( { [ " &lt;</code> est-il bien fermé ?<br>5) Le navigateur affiche-t-il la dernière version ? (<kbd>Ctrl</kbd> + <kbd>F5</kbd>)</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.1 Transformer une mauvaise question</h3>
+  <p>Un élève écrit : <i>« Mon code marche pas aidez-moi svp »</i> et envoie une photo floue de son écran. Réécrivez sa question en 4 parties, à partir de l’exemple 1 de la vidéo (<code>totl is not defined</code>).</p>
+  <details><summary>Voir la correction</summary><div class="sol"><b>Ce que je veux :</b> afficher dans la console le total des cotisations sur 12 mois.<br><b>Mon code :</b> (copié en texte) <code>const cotisation = 500; const total = cotisation * 12; console.log(totl);</code><br><b>Ce qui se passe :</b> <code>Uncaught ReferenceError: totl is not defined at app.js:4</code><br><b>Ce que j’ai essayé :</b> j’ai relu la ligne 4 et cherché « is not defined javascript ». J’ai compris que le nom n’existe pas, mais je ne vois pas pourquoi.<br>Souvent, en écrivant une question aussi claire, on trouve la réponse tout seul.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.2 Chercher comme un pro</h3>
+  <p>Écrivez la recherche internet que vous feriez pour chacun de ces messages : <code>Uncaught TypeError: Cannot set properties of null (setting 'textContent')</code> et <code>Uncaught SyntaxError: Unexpected token '}'</code>. Quelle source choisiriez-vous en priorité ?</p>
+  <details><summary>Voir la correction</summary><div class="sol">Retirez ce qui est propre à votre code et ajoutez le langage :<br><code>Cannot set properties of null textContent javascript</code><br><code>Unexpected token } javascript</code><br>Sources en priorité : <b>MDN</b> (developer.mozilla.org, en français), puis <b>Stack Overflow</b>. Choisissez des réponses récentes. Lisez et comprenez avant de copier.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.1 Le programme plein d’erreurs</h3>
+  <p>Ouvrez le dossier <code>exemples/detective</code> dans VS Code, lancez Live Server et ouvrez la console. Ce programme contient <b>4 erreurs</b> : 3 dans <code>app.js</code> et 1 dans <code>index.html</code>. Corrigez-les <b>une par une</b> : corriger, enregistrer, recharger, relire. Notez chaque erreur dans <code>journal-erreurs.txt</code> (date · message · cause · solution). À la fin, la page doit afficher <i>« Total en caisse : 10075 HTG »</i>, et seul « samedi 5 décembre » doit être en gras.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Les erreurs apparaissent dans cet ordre :<br>1) <code>SyntaxError: missing ) after argument list</code> (ligne 10). Il manque <code>)</code> : <code>console.log("Amendes :", retards * amende);</code>. Une erreur de syntaxe empêche <b>tout</b> le fichier de démarrer : c’est pour ça qu’elle apparaît en premier.<br>2) <code>ReferenceError: totalCotisation is not defined</code> (ligne 6). Il manque le <code>s</code> : <code>totalCotisations</code>.<br>3) <code>TypeError: Cannot set properties of null</code> (ligne 13). La ligne 13 est correcte, la faute est ligne 12 : <code>"Resultat"</code> doit être <code>"resultat"</code>, en minuscule comme dans le HTML.<br>4) Erreur <b>silencieuse</b> dans <code>index.html</code> : <code>&lt;strong&gt;</code> n’est pas fermé, donc tout le texte suivant est en gras. Écrivez <code>&lt;strong&gt;samedi 5 décembre&lt;/strong&gt;&lt;/p&gt;</code>.<br>Résultat : 20 × 500 + 3 × 25 = <b>10075 HTG</b>, et la console affiche « Cotisations : 10000 » et « Amendes : 75 ».</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.2 Utiliser l’IA comme professeur</h3>
+  <p>Rédigez (sans l’envoyer) une demande à un assistant IA à propos de l’erreur n° 3 du défi. Elle doit obtenir une <b>explication et un indice</b>, pas la solution toute faite. Vérifiez qu’elle ne contient aucune donnée réelle.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Exemple : <i>« J’apprends le JavaScript. Ma console affiche <code>Uncaught TypeError: Cannot set properties of null (setting 'textContent')</code> à la ligne 13. Voici mon code (fictif) : […]. Peux-tu m’expliquer ce que veut dire « null » ici, et me donner un indice pour trouver la cause, sans me donner directement la correction ? »</i><br>Elle ne contient ni mot de passe, ni clé, ni vraie donnée de membre.</div></details>
+</div>
+
+<h2>Ça ne marche pas ?</h2>
+<p class="note">Les erreurs les plus fréquentes de cette leçon, avec leur solution.</p>
+<div class="card wrap">
+<table>
+  <thead><tr><th>Ce que vous voyez</th><th>Pourquoi / Comment corriger</th></tr></thead>
+  <tbody>
+    <tr><td>La console est vide, mais la page ne fait rien.</td><td>Rechargez avec les outils ouverts (<kbd>F5</kbd>). Vérifiez aussi que le fichier <code>.js</code> est bien chargé : une erreur 404 dans l’onglet Réseau, ou une mauvaise balise <code>&lt;script src="…"&gt;</code>.</td></tr>
+    <tr><td>J’ai corrigé, mais l’erreur est toujours là.</td><td>Le fichier n’est pas enregistré, ou le navigateur montre l’ancienne version. Faites <kbd>Ctrl</kbd> + <kbd>S</kbd> puis <kbd>Ctrl</kbd> + <kbd>F5</kbd>. Vérifiez aussi que vous modifiez le bon fichier.</td></tr>
+    <tr><td>Une erreur corrigée en fait apparaître une nouvelle.</td><td>C’est bon signe : le programme va plus loin. Le navigateur s’arrête à la première erreur. Continuez une par une.</td></tr>
+    <tr><td>La ligne indiquée semble correcte.</td><td>Regardez la ligne <b>au-dessus</b> (oubli de <code>)</code> ou de <code>}</code>). Remontez aussi le fil : d’où vient la valeur utilisée sur cette ligne ?</td></tr>
+    <tr><td><code>… is not defined</code></td><td>Faute de frappe, majuscule, ou nom utilisé avant d’être créé. Comparez lettre par lettre avec la ligne où le nom est créé (<code>const …</code>).</td></tr>
+    <tr><td><code>Cannot read/set properties of null</code></td><td><code>getElementById</code> n’a rien trouvé. L’id est différent (majuscules), ou le script est exécuté avant que l’élément existe. Mettez le <code>&lt;script&gt;</code> à la fin du <code>&lt;body&gt;</code>.</td></tr>
+    <tr><td><code>Unexpected token</code> / <code>Unexpected end of input</code></td><td>Un symbole en trop ou manquant : parenthèse, accolade, guillemet. Placez le curseur sur une parenthèse : VS Code colore sa partenaire.</td></tr>
+    <tr><td>Le message est en anglais et je ne comprends rien.</td><td>Copiez-le dans un traducteur, ou demandez une explication (voir 3.2). Avec le temps, vous reconnaîtrez les 10 messages les plus courants.</td></tr>
+    <tr><td>Je suis bloqué depuis plus de 20 minutes.</td><td>Faites une pause de 5 minutes, puis posez une question en 4 parties. Copiez le code en texte, et faites une capture précise avec <kbd>Windows</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Avant de passer à la suite</h2>
+<ul class="check">
+  <li>J’ai corrigé les 4 erreurs du défi, une par une.</li>
+  <li>Mon fichier <code>journal-erreurs.txt</code> existe et contient au moins 4 lignes.</li>
+  <li>J’ai noté la séance dans <code>CARNET-DE-PROGRESSION.xlsx</code>.</li>
+  <li>Je suis prêt pour le <b>quiz M0</b> (/20) : <code>quiz-m0.html</code>.</li>
+</ul>
+<p class="note">Fin du module M0. Ensuite : quiz M0, puis module M1 · HTML.</p>
+</main>
+</body>
+</html>
