@@ -21,7 +21,7 @@ function watchConfig(token) {
     { si: { 'pre.code': me || '-' }, ti: L2('Votre demande de prêt est approuvée', 'Demann prè ou a apwouve'), tx: '{pre.m|m}. ' + L2('Parlez au trésorier pour la suite.', 'Pale ak trezorye a pou rès la.') },
     { si: { 'pre.code': '*', 'pre.d': '*' }, ti: L2('Prêt approuvé pour {pre.nom}', 'Prè apwouve pou {pre.nom}'), tx: L2('{pre.m|m} sur {pre.d} mois.', '{pre.m|m} sou {pre.d} mwa.') },
     { si: { 'pre.code': '*' }, ti: L2('Prêt approuvé pour {pre.nom}', 'Prè apwouve pou {pre.nom}'), tx: '{pre.m|m}.' },
-    { si: { 'reu.s': 'anile' }, ti: L2('Réunion annulée', 'Reyinyon anile'), tx: meet }, { si: { 'reu.s': 'chanje' }, ti: L2('Réunion modifiée', 'Reyinyon an chanje'), tx: meet },
+    { si: { 'reu.s': 'odj' }, ti: L2('Ordre du jour de la réunion', 'Lòd di jou reyinyon an'), tx: meet }, { si: { 'reu.s': 'anile' }, ti: L2('Réunion annulée', 'Reyinyon anile'), tx: meet }, { si: { 'reu.s': 'chanje' }, ti: L2('Réunion modifiée', 'Reyinyon an chanje'), tx: meet },
     { si: { 'reu.d': '*' }, ti: L2('Nouvelle réunion', 'Nouvo reyinyon'), tx: meet }, { ti: '{titre}', tx: '{texte}' },
   ]);
   if (role !== 'membre') {

@@ -426,8 +426,8 @@ PAGES.mesannonces = function () {
   const m = myMember(); if (!m) return '';
   const ann = noticesSorted();
   const html = pageHead(t('g_compte'), t('mesannonces'), ann.length + ' annonce(s) du comité', canPostAnnonce() ? '<button class="btn btn-primary" data-act="annNew">Publier une annonce</button>' : '') +
-    reminderPanel() + (ann.length ? ann.map((a) => '<div class="panel" style="border-left:3px solid var(--orange)"><div class="panel-head"><h2>' + (!(a.seen || []).includes(m.code) ? '<span class="badge b-red">Nouveau</span> ' : '') + esc(a.titre) + '</h2>' +
-      '<span class="meta">' + esc(a.by_name) + ' · ' + esc(fmtDT(a.date)) + '</span></div><div class="panel-body" style="white-space:pre-wrap">' + esc(a.texte) + '</div></div>').join('')
+    agendaTile(nextAgenda()) + reminderPanel() + (ann.length ? ann.map((a) => '<div class="panel" style="border-left:3px solid var(--orange)"><div class="panel-head"><h2>' + (!(a.seen || []).includes(m.code) ? '<span class="badge b-red">Nouveau</span> ' : '') + esc(a.titre) + '</h2>' +
+      '<span class="meta">' + esc(a.by_name) + ' · ' + esc(fmtDT(a.date)) + '</span></div><div class="panel-body" style="white-space:pre-wrap">' + esc(a.texte) + noticeAgenda(a) + '</div></div>').join('')
       : '<div class="panel"><div class="empty">Aucune annonce pour le moment.</div></div>');
   markMemberRead(m.code, 'annonces');
   return html;

@@ -935,3 +935,9 @@ body:has(.ask) .msg-fab{display:none}
 .wbtn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.wd{background:#fff;color:#1A202C;border:1px solid var(--line);border-radius:12px;padding:18px 16px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
 .wp{min-height:.7em;margin:0 0 6px}.wt{font-size:22px;font-weight:800;color:var(--navy);line-height:1.25}.wh{font-size:17px;font-weight:700;color:var(--navy);margin-top:12px}.wl{display:flex;gap:8px}.wl>span{flex:none;min-width:18px}.wl>div{min-width:0}
 .wd img{max-width:100%;height:auto}.wtb{overflow-x:auto;margin:8px 0}.wtb table{border-collapse:collapse;width:100%}.wtb td{border:1px solid #CBD5E0;padding:6px 8px;vertical-align:top}.wtb .wp{margin:0}
+.pv-tile.odt{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:560px;width:100%;margin-bottom:12px}.pv-card-wrap .odt{margin-bottom:0}.odt>div{display:grid;gap:2px;min-width:0}.odt .btn{flex:none;min-height:44px;padding:0 16px;border-radius:22px;white-space:nowrap}
+.odb{margin-top:12px;white-space:normal}.odb .btn{min-height:44px;padding:0 18px;border-radius:22px}
+/* Petit téléphone : le choix FR / KR reste entier, c'est le titre qui raccourcit */
+.topbar .lang-switch{flex:none}.topbar .crumb{flex:0 1 auto;min-width:0}
+@media (max-width:480px){.topbar{gap:8px}.topbar .spacer{flex:1 1 0}.net-status{margin-right:0;flex:0 0 auto;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar .lang-switch button{padding:0 11px}}
+.mobile-topbar-btn{flex:none}

@@ -86,7 +86,7 @@ function saveReunion(v, existing) {
   if (!parseD(v.date)) { toast('Date invalide.', 'err'); return false; }
   DB.reunions = DB.reunions || [];
   const cur = existing && DB.reunions.find((r) => r._id === existing._id); if (existing && !cur) { toast('Cette réunion vient d’être supprimée par une autre personne.', 'err'); render(); return true; }
-  const before = cur && { date: cur.date, heure: cur.heure, lieu: cur.lieu, type: cur.type };
+  const before = cur && { date: cur.date, heure: cur.heure, lieu: cur.lieu, type: cur.type, odj: cur.odj };
   const rec = Object.assign(cur || { quorum: 'auto', par: mySelfCode() || SESSION.id }, {
     date: fmtD(v.date), type: v.type, heure: v.heure, lieu: v.lieu.trim(), objet: v.objet.trim(), odj: v.odj ? JSON.parse(v.odj) : null,
   });
@@ -135,7 +135,7 @@ ACTIONS.odjOpen = (i) => {
     downloadData(data, name);
   }).catch((e) => toast(e.message, 'err'));
 };
-function odjButton(r) { const i = (DB.reunions || []).indexOf(r); return r && r.odj && i >= 0 ? '<button class="btn btn-sm btn-accent" data-act="odjOpen" data-id="' + i + '">Ordre du jour</button>' : ''; }
+function odjButton(r) { const i = (DB.reunions || []).indexOf(r); return r && r.odj && i >= 0 ? '<button class="btn btn-sm btn-accent" data-act="odjOpen" data-id="' + i + '">' + L2('Ordre du jour', 'Lòd di jou') + '</button>' : ''; }
 /* « Mon compte » : prochaines réunions (et celles du comité pour ses membres) */
 function memberMeetingsPanel(m) {
   const up = (DB.reunions || []).filter((r) => parseD(r.date) >= today() && (r.type !== 'comite' || m.is_comite)).sort((a, b) => parseD(a.date) - parseD(b.date));
@@ -259,7 +259,7 @@ PAGES.messages = function () {
       '<td>' + (s.reponse ? esc(s.reponse) + '<div class="muted" style="font-size:11px">' + esc(s.reponse_by || '') + '</div>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="act"><button class="btn btn-sm" data-act="suggReply" data-id="' + s.id + '">Répondre</button></td></tr>')) + '</section>';
   }
-  return pageHead('Communication', t('messages'), 'Les membres écrivent depuis « Mon compte » ; le comité répond ici. Chaque message indique qui l’a envoyé et qui a répondu.') +
+  return pageHead('Communication', t('messages'), 'Les membres écrivent depuis « Mon compte » ; le comité répond ici. Chaque message indique qui l’a envoyé et qui a répondu.') + agendaTile(nextAgenda()) +
     '<div class="tabs"><button class="' + (tab === 'messages' ? 'on' : '') + '" data-act="mtab" data-id="messages">Messages' + (waiting ? ' (' + waiting + ' en attente)' : '') + '</button>' +
     '<button class="' + (tab === 'suggestions' ? 'on' : '') + '" data-act="mtab" data-id="suggestions">Suggestions' + (sansSuite ? ' (' + sansSuite + ' sans réponse)' : ' (' + sugg.length + ')') + '</button>' +
     '<button class="' + (tab === 'annonces' ? 'on' : '') + '" data-act="mtab" data-id="annonces">Annonces du comité (' + ann.length + ')</button></div>' + body +
@@ -271,7 +271,7 @@ function annonceCard(a, manage) {
   const lus = (a.seen || []).length; const total = DB.members.filter((m) => m.statut !== 'Inactif').length;
   return '<div class="panel" style="border-left:3px solid var(--orange)"><div class="panel-head"><h2>' + esc(a.titre) + '</h2><span class="meta">par <b>' + esc(a.by_name) + '</b> · ' + esc(fmtDT(a.date)) + '</span>' +
     (manage ? '<div class="right"><span class="muted" style="font-size:11.5px">lue par ' + lus + '/' + total + '</span>' + (canPostAnnonce() ? '<button class="btn btn-sm btn-danger" data-act="annDel" data-id="' + a.id + '">' + t('del') + '</button>' : '') + '</div>' : '') +
-    '</div><div class="panel-body" style="white-space:pre-wrap">' + esc(a.texte) + '</div></div>';
+    '</div><div class="panel-body" style="white-space:pre-wrap">' + esc(a.texte) + noticeAgenda(a) + '</div></div>';
 }
 function canPostAnnonce() { const r = currentRole(); return r === 'admin' || r === 'editeur' || r === 'comite'; }
 ACTIONS.annNew = () => {

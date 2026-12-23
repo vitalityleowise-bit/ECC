@@ -95,6 +95,7 @@ PAGES.moncompte = function () {
   const slips = (DB.fiches || []).filter((x) => x.code === m.code).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const wait = slips.filter((x) => x.st === 'tann'); const sent = wait.flatMap((x) => x.k || []);
   const due = lines.filter((x) => !sent.includes(x[0])); const tot = sum(due, (x) => x[2]); const last = slips[slips.length - 1];
+  const ag = nextAgenda();
   const toGrade = m.is_comite ? DB.demandes_pret.filter((d) => d.statut === 'En attente' && d.code_membre !== m.code) : [];
   const link = (id) => '<button data-go="' + id + '">' + ic(MENU_ICONS[id]) + '<span>' + t(id) + '</span>' + ic('ch') + '</button>';
   return loanBanner(m.code) + '<section class="pv-card-wrap">' + memberCard(m, s) +
@@ -102,7 +103,7 @@ PAGES.moncompte = function () {
     '<div class="pv-tile pay kout"><div class="kt1"><div><span>' + (tot ? L2('À payer avant le ', 'Pou peye anvan ') + dayMonth(nextMeeting()) : wait.length ? L2('Fiche envoyée', 'Fich ou a voye deja') : L2('Rien à payer', 'Ou pa dwe anyen')) + '</span><b>' + money(tot || sum(wait, (x) => x.a)) + '</b></div>' +
       (canSee('voyefich') ? '<button class="btn btn-accent" data-go="voyefich">' + ic('up') + L2('Envoyer ma fiche', 'Voye fich mwen') + '</button>' : '') + '</div>' +
       (lines.length > 1 || sent.length ? '<div class="kt3">' + lines.map((x) => '<span>' + x[1] + ' ' + (sent.includes(x[0]) ? slipBadge('tann') : '<i>' + fmt(x[2]) + '</i>') + '</span>').join('') + '</div>' : '') + '</div>' +
-    '<div class="pv-tile"><span>' + t('next_meeting') + '</span><b>' + esc(longDate(nextMeeting())) + ', ' + meetingTimeText() + '</b></div>' +
+    (ag && fmtD(ag.date) === fmtD(nextMeeting()) && ag.type !== 'comite' ? '' : '<div class="pv-tile"><span>' + t('next_meeting') + '</span><b>' + esc(longDate(nextMeeting())) + ', ' + meetingTimeText() + '</b></div>') + agendaTile(ag) +
     (toGrade.length ? '<section class="panel pad"><h2>' + L2('Demandes de prêt à noter', 'Demann prè pou bay nòt') + '</h2>' + toGrade.map((d) => {
       const n = d.evaluation && d.evaluation.notes_comite ? d.evaluation.notes_comite[m.code] : undefined;
       return '<div class="fr"><div><b>' + esc(firstLast(d.code_membre)) + '</b><small>#' + d.id + ', ' + money(d.montant_demande) + '</small></div><button class="btn btn-sm' + (n === undefined ? ' btn-accent' : '') + '" data-act="demEval" data-id="' + d.id + '">' +

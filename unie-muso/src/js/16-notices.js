@@ -18,7 +18,7 @@ function noticeView(a) {
   if (a.reu) {
     const x = a.reu; const when = upFirst(longDate(parseD(x.d))) + (x.h ? ', ' + clockText(x.h) : '') + (x.l ? ', ' + x.l : '') + '.';
     const old = x.o && x.o !== x.d ? L2(' Avant : ', ' Anvan: ') + longDate(parseD(x.o)) + '.' : '';
-    return Object.assign({}, a, { by_name: team, titre: x.s === 'anile' ? L2('Réunion annulée', 'Reyinyon anile') : x.s === 'chanje' ? L2('Réunion modifiée', 'Reyinyon an chanje') : L2('Nouvelle réunion', 'Nouvo reyinyon'), texte: (x.s === 'anile' ? L2('Elle n’aura pas lieu : ', 'Li p ap fèt ankò: ') : '') + when + old });
+    return Object.assign({}, a, { by_name: team, titre: x.s === 'odj' ? L2('Ordre du jour de la réunion', 'Lòd di jou reyinyon an') : x.s === 'anile' ? L2('Réunion annulée', 'Reyinyon anile') : x.s === 'chanje' ? L2('Réunion modifiée', 'Reyinyon an chanje') : L2('Nouvelle réunion', 'Nouvo reyinyon'), texte: (x.s === 'anile' ? L2('Elle n’aura pas lieu : ', 'Li p ap fèt ankò: ') : '') + when + old + (x.j && x.s !== 'odj' ? L2(' L’ordre du jour est joint.', ' Lòd di jou a ladan l.') : '') });
   }
   return a;
 }
@@ -37,13 +37,26 @@ function noticeLoan(key, x) {
 }
 function noticeDecision(d) { noticeLoan('d-' + recKey('demandes_pret', d), d.statut === 'Approuvée' && num(d.montant_approuve) > 0 ? { code: d.code_membre, m: num(d.montant_approuve), d: num(d.duree_approuvee) } : null); }
 /* Réunion ajoutée, changée ou annulée (les réunions du comité ne regardent que le comité) */
+/* Empreinte du contenu : la même avant et après l'envoi du fichier sur le serveur */
+function agendaKey(o) { const v = String((o && o.data) || ''); return !v ? '' : isFileRef(v) ? v.slice(5).split('#')[0].split('-').pop() : hash2(v); }
 const meetingKey = (r) => (r ? [fmtD(r.date), r.heure || '', r.lieu || ''].join('|') : '');
 function noticeMeeting(before, after) {
-  const r = after || before; if (!r || r.type === 'comite' || meetingKey(before) === meetingKey(after)) return;
-  const d = parseD(r.date); if (!d || d < today()) return; const s = !after ? 'anile' : before ? 'chanje' : 'nouvo'; const iso = toISO(d); const old = before ? toISO(before.date) : '';
+  const r = after || before; if (!r || r.type === 'comite') return;
+  const same = !!before && meetingKey(before) === meetingKey(after); const j = after ? agendaKey(after.odj) : ''; if (same && (!j || j === agendaKey(before.odj))) return;
+  const d = parseD(r.date); if (!d || d < today()) return; const s = !after ? 'anile' : same ? 'odj' : before ? 'chanje' : 'nouvo'; const iso = toISO(d); const old = before ? toISO(before.date) : '';
   DB.annonces = (DB.annonces || []).filter((a) => !(a.reu && a.reu.t === (r.type || 'ordinaire') && (toISO(a.reu.d) === iso || toISO(a.reu.d) === old)));
-  postNotice('reu-' + iso + '-' + (r.type || 'ordinaire') + '-' + s + '-' + hash2(meetingKey(r) + nowISO().slice(0, 13)), { reu: { d: fmtD(r.date), h: r.heure || '', l: r.lieu || '', t: r.type || 'ordinaire', s, o: before && after ? fmtD(before.date) : '' } });
+  postNotice('reu-' + iso + '-' + (r.type || 'ordinaire') + '-' + s + '-' + hash2(meetingKey(r) + (same ? j : '') + nowISO().slice(0, 13)), { reu: { d: fmtD(r.date), h: r.heure || '', l: r.lieu || '', t: r.type || 'ordinaire', s, j: j ? 1 : 0, o: before && after ? fmtD(before.date) : '' } });
 }
+/* L'ordre du jour se trouve là où la personne regarde : annonce, messages, profil, prochaine réunion */
+function noticeAgenda(a) {
+  if (!a.reu || a.reu.s === 'anile') return ''; const r = (DB.reunions || []).find((x) => x.odj && fmtD(x.date) === a.reu.d && (x.type || 'ordinaire') === a.reu.t);
+  return r ? '<div class="odb">' + odjButton(r) + '</div>' : '';
+}
+function nextAgenda() {
+  const m = currentMember(); const team = isAdmin() || !!(m && m.is_comite);
+  return (DB.reunions || []).filter((r) => r.odj && parseD(r.date) >= today() && (r.type !== 'comite' || team)).sort((a, b) => parseD(a.date) - parseD(b.date))[0] || null;
+}
+function agendaTile(r) { return r ? '<div class="pv-tile odt"><div><span>' + (r.type === 'comite' ? L2('Réunion du comité', 'Reyinyon komite a') : r.type === 'extraordinaire' ? L2('Assemblée extraordinaire', 'Asanble estraòdinè') : L2('Prochaine réunion', 'Pwochen reyinyon')) + '</span><b>' + esc(longDate(parseD(r.date))) + (r.heure ? ', ' + clockText(r.heure) : '') + '</b></div>' + odjButton(r) + '</div>' : ''; }
 
 /* ---------- Rappels de réunion ---------- */
 const REMIND_DAYS = [7, 3, 1, 0];
@@ -79,6 +92,8 @@ function pendingNotices() {
     k: d.id + d.st, ti: d.st === 'anile' ? L2('Dépôt annulé', 'Depo anile') : L2('Le trésorier a déposé l’argent', 'Trezorye a depoze kòb la'),
     tx: money(d.a) + ', ' + dayMonth(d.ds) + (d.st === 'anile' ? '.' : d.a < d.du ? L2('. Il manque ', '. Li manke ') + money(d.du - d.a) + '.' : L2('. Touchez pour voir la fiche.', '. Peze pou wè fich la.')), open: () => { go('kach'); ACTIONS.depOpen(d.id); },
   }));
+  // Réunion du comité : pas d'annonce publique, seuls ses membres sont prévenus de l'ordre du jour
+  const mb = currentMember(); if (mb && mb.is_comite) (DB.reunions || []).forEach((r) => { if (r.type === 'comite' && r.odj && r.par !== me && parseD(r.date) >= today()) own('odj' + toISO(r.date) + agendaKey(r.odj), L2('Ordre du jour du comité', 'Lòd di jou komite a'), upFirst(longDate(parseD(r.date))) + '. ' + L2('Touchez pour le lire.', 'Peze pou li l.'), () => ACTIONS.odjOpen(DB.reunions.indexOf(r))); });
   const old = Date.now() - 30 * 864e5;
   (DB.fiches || []).filter((f) => f.code === me && f.st !== 'tann' && Date.parse(f.dat || f.date) > old).reverse().forEach((f) => own(f.id + f.st, f.st === 'ok' ? L2('Votre fiche est acceptée', 'Fich ou a aksepte') : L2('Votre fiche est refusée', 'Fich ou a refize'), money(f.a) + (f.st === 'ok' ? '.' : ' : ' + slipReason(f) + '.'), () => { go('voyefich'); ACTIONS.slipOpen(f.id); }));
   if (page !== 'mesannonces') (DB.annonces || []).filter((a) => !(a.seen || []).includes(me)).sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(noticeView).forEach((a) => { const tx = String(a.texte || ''); out.push({ k: a.id, ti: a.titre, tx: tx.length > 110 ? tx.slice(0, 107).replace(/\s\S*$/, '') + '…' : tx, open: () => go('mesannonces') }); });
