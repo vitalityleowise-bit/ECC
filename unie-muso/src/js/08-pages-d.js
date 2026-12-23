@@ -70,14 +70,14 @@ ACTIONS.quorumSet = (iso, el) => {
   if (!r) { r = { date: d, type: 'ordinaire' }; DB.reunions.push(r); }
   r.quorum = el.value; saveDB(); toast('Décision sur le quorum enregistrée.', 'ok'); render();
 };
-/* Formulaire de réunion avec fichier d'ordre du jour (photo ou PDF) */
+/* Formulaire de réunion avec fichier d'ordre du jour (Word, PDF ou photo) */
 function reunionForm(r) {
   r = r || { type: 'extraordinaire', date: fmtD(today()), heure: SETTINGS.meeting_hour, lieu: '', objet: '' };
   return '<div class="form-grid">' + field('Type', select('type', REUNION_TYPES, r.type || 'ordinaire')) + field(t('date'), input('date', toISO(r.date), 'type="date" required')) +
     field('Heure', input('heure', r.heure || SETTINGS.meeting_hour, 'type="time"')) + field('Lieu', input('lieu', r.lieu || '')) +
     field('Objet / ordre du jour (texte)', '<textarea name="objet">' + esc(r.objet || '') + '</textarea>', 'full') +
     '<div class="full" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm" data-act="odjPick">Joindre le fichier de l’ordre du jour</button>' +
-      '<span id="odj-state" class="muted">' + (r.odj ? esc(r.odj.name) + ' (' + fileSizeKo(r.odj.data) + ' Ko)' : 'Aucun fichier — photo ou PDF') + '</span>' +
+      '<span id="odj-state" class="muted">' + (r.odj ? esc(r.odj.name) + ' (' + fileSizeKo(r.odj.data) + ' Ko)' : L2('Aucun fichier : Word, PDF ou photo', 'Pa gen fichye: Word, PDF oswa foto')) + '</span>' +
       '<input type="hidden" name="odj" value="' + esc(r.odj ? JSON.stringify(r.odj) : '') + '"></div></div>' +
     '<div class="muted" style="margin-top:8px">Les réunions sont planifiées par la présidente et le secrétaire. Tous les membres recevront une annonce.</div>';
 }
@@ -103,30 +103,36 @@ ACTIONS.reunionEdit = (key) => {
   const ex = (DB.reunions || []).find((r) => fmtD(r.date) === k && (r.type || 'ordinaire') === (type || 'ordinaire'));
   openModal({ title: 'Réunion du ' + k, submit: t('save'), body: reunionForm(ex || { type: type || 'ordinaire', date: k, heure: SETTINGS.meeting_hour }), onSubmit: (v) => saveReunion(v, ex) });
 };
-ACTIONS.odjPick = () => pickFile('image/*,application/pdf', (f) => {
+ACTIONS.odjPick = () => pickFile('.docx,.pdf,' + WORD_TYPE + ',application/pdf,image/*', async (f) => {
+  let type = f.type || 'application/octet-stream';
   const done = (data) => {
     const form = document.querySelector('#modal form'); if (!form) return;
-    form.odj.value = JSON.stringify({ name: f.name, type: f.type || 'application/octet-stream', data });
+    form.odj.value = JSON.stringify({ name: f.name, type, data });
     document.getElementById('odj-state').textContent = f.name + ' (' + Math.round(data.length * 0.75 / 1024) + ' Ko)';
   };
   if (/^image\//.test(f.type)) { readImage(f, 1800, 0.8).then(done).catch((e) => toast(e.message, 'err')); return; }
-  if (f.size > 1.5 * 1024 * 1024) { toast('PDF trop lourd (1,5 Mo maximum). Prenez plutôt une photo de l’ordre du jour.', 'err'); return; }
-  const r = new FileReader(); r.onload = () => done(r.result); r.onerror = () => toast('Lecture impossible.', 'err'); r.readAsDataURL(f);
+  if (f.size > 1.5 * 1024 * 1024) { toast(L2('Fichier trop lourd (1,5 Mo maximum). Réduisez les images, ou prenez une photo de l’ordre du jour.', 'Fichye a twò lou (1,5 Mo maksimòm). Diminye imaj yo, oswa pran yon foto lòd di jou a.'), 'err'); return; }
+  try { type = await agendaKind(f); } catch (_e) { type = ''; }
+  if (type === 'doc') { toast(L2('Ancien format Word (.doc). Dans Word : Fichier, Enregistrer sous, « Document Word (.docx) ».', 'Se yon ansyen fòma Word (.doc). Nan Word: Fichier, Enregistrer sous, « Document Word (.docx) ».'), 'err'); return; }
+  if (!type) { toast(L2('Choisissez un fichier Word (.docx), un PDF ou une photo.', 'Chwazi yon fichye Word (.docx), yon PDF oswa yon foto.'), 'err'); return; }
+  const r = new FileReader(); r.onload = () => done('data:' + type + ';base64,' + String(r.result).split(',')[1]); r.onerror = () => toast('Lecture impossible.', 'err'); r.readAsDataURL(f);
 });
 function dataUrlToBlob(u) {
   const [h, b64] = String(u).split(','); const mime = (h.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
   const bin = atob(b64); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return new Blob([arr], { type: mime });
 }
-/* Ouvrir l'ordre du jour : image affichée ; PDF ouvert ou téléchargé */
+/* Ouvrir l'ordre du jour : image et Word affichés ; PDF ouvert ou téléchargé */
 ACTIONS.odjOpen = (i) => {
   const r = DB.reunions[+i]; if (!r || !r.odj) return;
   if (/^image\//.test(r.odj.type)) { openImage('Ordre du jour — ' + r.date, 'Ordre du jour', r.odj.data); return; }
+  if (r.odj.type === WORD_TYPE) { openWord(L2('Ordre du jour', 'Lòd di jou') + ' — ' + fmtD(r.date), r.odj.name, r.odj.data); return; }
   if (isFileRef(r.odj.data)) toast('Téléchargement de l’ordre du jour…', 'ok');
   fileData(r.odj.data).then((data) => {
-  const url = URL.createObjectURL(dataUrlToBlob(data));
-  const a = document.createElement('a'); a.href = url; a.download = r.odj.name || 'ordre-du-jour.pdf'; a.target = '_blank';
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    const name = r.odj.name || 'ordre-du-jour.pdf';
+    // Android : la page ne peut pas télécharger elle-même, le téléphone enregistre et ouvre le PDF
+    if (window.UnieNative && UnieNative.savePdf) { const p = UnieNative.savePdf(name, data.split(',')[1]); if (!p || /^ERR/.test(p)) toast(L2('Enregistrement impossible.', 'Sove a pa mache.'), 'err'); return; }
+    downloadData(data, name);
   }).catch((e) => toast(e.message, 'err'));
 };
 function odjButton(r) { const i = (DB.reunions || []).indexOf(r); return r && r.odj && i >= 0 ? '<button class="btn btn-sm btn-accent" data-act="odjOpen" data-id="' + i + '">Ordre du jour</button>' : ''; }
@@ -242,7 +248,8 @@ PAGES.messages = function () {
   const ann = noticesSorted();
   let body;
   if (tab === 'messages') {
-    body = msgs.length ? msgs.map((m) => messageThread(m, true)).join('') : '<div class="panel"><div class="empty">Aucun message pour le moment.</div></div>';
+    // Un membre du comité écrit aussi : son bouton « Messages » ouvre cette page, pas son profil
+    body = (SESSION.type === 'member' ? '<div style="margin-bottom:10px"><button class="btn btn-primary" data-act="msgNew">Écrire au comité</button></div>' : '') + (msgs.length ? msgs.map((m) => messageThread(m, true)).join('') : '<div class="panel"><div class="empty">Aucun message pour le moment.</div></div>');
   } else if (tab === 'annonces') {
     body = '<div style="margin-bottom:10px"><button class="btn btn-primary" data-act="annNew">Publier une annonce</button></div>' +
       (ann.length ? ann.map((a) => annonceCard(a, true)).join('') : '<div class="panel"><div class="empty">Aucune annonce. Une annonce publiée ici est visible par tous les membres dans « Mon compte ».</div></div>');

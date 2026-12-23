@@ -927,3 +927,11 @@ body:has(.ask) .msg-fab{display:none}
 @media print{.rows-more{display:none}}
 /* Texte agrandi dans les réglages du téléphone : un bouton long passe à la ligne au lieu de sortir de l'écran */
 @media (max-width:600px){.actions .btn,.rows-more .btn{max-width:100%;white-space:normal;height:auto}}
+/* Profil : à payer, en version courte */
+.pv-tile.kout{padding:12px 14px;gap:8px}.kt1{display:flex;align-items:center;justify-content:space-between;gap:10px}.kt1>div{min-width:0;display:grid;gap:1px}
+.pv-tile.kout .kt1 span{font-size:13px;line-height:1.3}.pv-tile.kout .kt1 b{font-size:21px;line-height:1.2;white-space:nowrap}.kt1 .btn{flex:none;min-height:44px;padding:0 14px;font-size:14px;white-space:nowrap;border-radius:22px}.kt1 .btn svg{width:18px;height:18px}
+.kt3{display:flex;flex-wrap:wrap;gap:4px 14px}.pv-tile.kout .kt3 span{font-size:13px;color:#4A5568}.kt3 i{font-style:normal;font-weight:700;color:var(--ink)}
+/* Ordre du jour Word affiché dans l'application */
+.wbtn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.wd{background:#fff;color:#1A202C;border:1px solid var(--line);border-radius:12px;padding:18px 16px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.wp{min-height:.7em;margin:0 0 6px}.wt{font-size:22px;font-weight:800;color:var(--navy);line-height:1.25}.wh{font-size:17px;font-weight:700;color:var(--navy);margin-top:12px}.wl{display:flex;gap:8px}.wl>span{flex:none;min-width:18px}.wl>div{min-width:0}
+.wd img{max-width:100%;height:auto}.wtb{overflow-x:auto;margin:8px 0}.wtb table{border-collapse:collapse;width:100%}.wtb td{border:1px solid #CBD5E0;padding:6px 8px;vertical-align:top}.wtb .wp{margin:0}

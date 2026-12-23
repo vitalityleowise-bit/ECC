@@ -716,7 +716,8 @@ function notifyRemoteChanges(arr, before, after) {
     // Le membre dont le prêt est approuvé reçoit déjà la décision sur sa demande
     if (arr === 'annonces' && !prev && it.by_code !== me && !(it.pre && it.pre.code === me)) { const v = noticeView(it); list.push([MU + ' — ' + L2('Annonce du comité', 'Anons komite a'), (v.titre ? v.titre + ' : ' : '') + shortTxt(v.texte)]); }
     if (arr === 'messages') {
-      if (!prev && comite && it.from_code !== me) list.push([MU + ' — Message de ' + (it.from_name || it.from_code), (it.sujet ? it.sujet + ' : ' : '') + shortTxt(it.texte)]);
+      // Compte de gestion : le message écrit depuis le compte personnel de la même personne s'annonce aussi
+      if (!prev && comite && (it.from_code !== me || SESSION.type === 'user')) list.push([MU + ' — Message de ' + (it.from_name || it.from_code), (it.sujet ? it.sujet + ' : ' : '') + shortTxt(it.texte)]);
       const r0 = prev ? (prev.replies || []).length : 0; const r = it.replies || [];
       if (prev && r.length > r0) {
         const last = r[r.length - 1];

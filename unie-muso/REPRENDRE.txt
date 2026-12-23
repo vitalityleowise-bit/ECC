@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.3.1 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.3.2 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -101,6 +101,10 @@ MISE À JOUR SANS RÉINSTALLER (depuis la 4.2.0)
     un nouvel APK avec une nouvelle clé). Clé publique : écrite dans Updater.java
     et electron/updater.js. Si la page a besoin d'une nouvelle fonction native : augmenter SHELL dans ces
     deux fichiers et COQUE dans make-update.js, et distribuer un nouvel APK / Windows.
+
+ORDRE DU JOUR EN WORD (.docx)
+    src/js/08c-word.js lit le fichier dans la page (zip + XML, texte échappé) : titres, listes, tableaux,
+    images, en-tête. L'ancien .doc est refusé avec l'explication. Seuls présidente et secrétaire l'ajoutent.
 
 LIEN INTERNET (iPhone)
     node build.js --web   -> release/web (index.html sans aucun réglage de la mutuelle, sw.js, manifest,
