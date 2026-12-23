@@ -11,11 +11,14 @@ const { pathToFileURL } = require('url');
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ]);
+const updater = require('./updater');
 function registerAppProtocol() {
   const root = path.join(__dirname, 'app');
   protocol.handle('app', (req) => {
     const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '') || 'UNIE-MUSO.html';
     const file = path.normalize(path.join(root, rel));
+    const page = rel === 'UNIE-MUSO.html' && updater.page();
+    if (page) return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } });
     if (!file.startsWith(root + path.sep)) return new Response('Interdit', { status: 403 });
     return net.fetch(pathToFileURL(file).toString());
   });
@@ -61,7 +64,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });
   win.setMenuBarVisibility(false);
-  win.loadURL('app://unie-muso/UNIE-MUSO.html');
+  loadPage();
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) { shell.openExternal(url); return { action: 'deny' }; }
     return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, icon: path.join(__dirname, 'icon.ico') } };
@@ -75,6 +78,8 @@ function createWindow() {
     }
   });
 }
+/* Ouvre la dernière page vérifiée (mise à jour, sinon celle du programme) */
+function loadPage() { updater.pick(); win.loadURL('app://unie-muso/UNIE-MUSO.html'); }
 function createTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, 'icon.ico'));
   tray = new Tray(img.isEmpty() ? nativeImage.createEmpty() : img);
@@ -127,6 +132,14 @@ ipcMain.on('unie:alarms', (e, json) => {
   } catch (_err) { /* */ }
   e.returnValue = alarmTimers.length;
 });
+
+/* Mises à jour signées de la page */
+ipcMain.on('unie:majState', (e) => { e.returnValue = updater.state(); });
+ipcMain.on('unie:majCheck', (e, ...a) => { e.returnValue = updater.check(...a); });
+ipcMain.on('unie:majInstall', (e, ...a) => { e.returnValue = updater.install(...a); });
+ipcMain.on('unie:majCurrent', (e) => { e.returnValue = updater.current(); });
+ipcMain.on('unie:majOk', (e) => { updater.ok(); e.returnValue = true; });
+ipcMain.on('unie:majRestart', (e) => { e.returnValue = true; setTimeout(() => { if (win) loadPage(); }, 50); });
 
 /* ---------- Cycle de vie ---------- */
 if (!app.requestSingleInstanceLock()) {

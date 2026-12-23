@@ -1,5 +1,5 @@
 rules_version = '2';
-// Règles de sécurité (version 4.1) — à coller dans Firebase : Firestore Database > Règles > Publier.
+// Règles de sécurité (version 4.2) — à coller dans Firebase : Firestore Database > Règles > Publier.
 // Le serveur vérifie lui-même qui peut lire et écrire chaque fiche, même si quelqu'un modifie l'application.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -136,6 +136,11 @@ service cloud.firestore {
         && (votes(request.resource.data) == votes(resource.data)
           || (!isAdmin() && resource.data.by != myCode() && votes(request.resource.data).diff(votes(resource.data)).affectedKeys().hasOnly([myCode()])));
       allow delete: if isAdmin();
+    }
+    // Mises à jour de l'application : envoyées par le trésorier ; chaque appareil vérifie lui-même la signature
+    match /maj/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
     }
     // Mots de passe des membres (pour les appareils du trésorier) : trésorier UNIQUEMENT
     match /secrets/{doc} {

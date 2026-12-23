@@ -6,9 +6,10 @@ android {
         applicationId 'ht.uniemuso.app'
         minSdk 24
         targetSdk 34
-        versionCode 24
-        versionName '4.1.0'
+        versionCode 25
+        versionName '4.2.0'
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         release {
             storeFile file(System.getenv('UNIE_KEYSTORE') ?: 'uniemuso.keystore')

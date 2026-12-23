@@ -1,7 +1,7 @@
 {
   "name": "unie-muso",
   "productName": "UNIE-MUSO",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Gestion de la mutuelle de solidarité UNIE-MUSO (Petit-Goâve)",
   "author": "UNIE-MUSO",
   "main": "main.js",
@@ -25,6 +25,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
       "icon.ico",
       "app/**"
     ],

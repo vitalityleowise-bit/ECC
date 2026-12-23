@@ -86,7 +86,7 @@ function pendingNotices() {
 }
 function showNotice() {
   const o = document.getElementById('pnt'); if (o) o.remove(); let list = []; try { list = pendingNotices(); } catch (e) { console.error('[UNIE-MUSO] notification', e); }
-  const a = list[0]; if (!a) return; const more = list.length - 1;
+  list = updateNotice().concat(list); const a = list[0]; if (!a) return; const more = list.length - 1;
   const d = document.createElement('div'); d.id = 'pnt'; d.setAttribute('role', 'status');
   d.innerHTML = logoImg('') + '<button type="button" class="pnb"><small>' + esc(musoName()) + (more ? ' · ' + L2('encore ' + more, 'gen ' + more + ' lòt') : '') + '</small><b data-raw>' + esc(a.ti) + '</b><span data-raw>' + esc(a.tx) + '</span></button><button type="button" class="pnx" aria-label="' + L2('Fermer', 'Fèmen') + '">×</button>';
   document.body.append(d);

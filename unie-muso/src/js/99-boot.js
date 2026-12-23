@@ -16,6 +16,7 @@ function boot() {
   if (SESSION) STATE.page = currentRole() === 'membre' || currentRole() === 'comite' ? 'moncompte' : 'dashboard';
   render();
   if (SESSION && typeof goOnline === 'function') goOnline();
+  updateStarted();
   checkPendingImports();
   setInterval(checkAlarms, 30000); checkAlarms();
   // Une autre fenêtre ou l'application native a modifié les données

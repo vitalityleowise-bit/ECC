@@ -771,6 +771,7 @@ function startListeners() {
       receive(() => (ONLINE.me === me ? onRemoteCollab(arr, docs) : false));
     }, fail));
   });
+  watchUpdates();
   const code = mySelfCode();
   if (code) ONLINE.unsub.push(fs.collection('prefs').doc(code).onSnapshot((d) => {
     const p = d.exists ? d.data() : null; const m = getMember(code);
@@ -810,7 +811,7 @@ function touchSeen(force) {
   if (!force && ONLINE.seenAt && Date.now() - ONLINE.seenAt < 600000) return;
   ONLINE.seenAt = Date.now();
   const plat = (typeof nativePlatform === 'function' && nativePlatform()) || (/iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : 'navigateur');
-  ONLINE.fs.collection('prefs').doc(me).set({ last_seen: Date.now(), app: plat }, { merge: true }).catch(() => {});
+  ONLINE.fs.collection('prefs').doc(me).set({ last_seen: Date.now(), app: plat, ver: APP_VERSION }, { merge: true }).catch(() => {});
 }
 function pushPref(lang) {
   const me = mySelfCode(); if (!ONLINE.who || !me) return;
@@ -971,7 +972,7 @@ ACTIONS.onlineSeen = () => {
     openModal({ title: 'Dernière connexion des membres', wide: true, submit: null,
       body: '<div class="muted" style="margin-bottom:10px">' + n24 + ' membre(s) connecté(s) ces dernières 24 h · ' + never + ' jamais connecté(s) en ligne. Mis à jour à chaque ouverture de l’application avec Internet.</div>' +
         table(['Code', 'Membre', 'Dernière connexion', 'Appareil'], list.map((x) => '<tr><td class="code">' + x.m.code + '</td><td>' + esc(memberName(x.m)) + '</td><td>' +
-          (x.s ? esc(fmtDT(new Date(x.s.last_seen).toISOString())) + ' <span class="muted">(' + ago(x.s.last_seen) + ')</span>' : '<span class="badge b-grey">jamais</span>') + '</td><td>' + (x.s ? esc(app[x.s.app] || x.s.app || '') : '') + '</td></tr>')) });
+          (x.s ? esc(fmtDT(new Date(x.s.last_seen).toISOString())) + ' <span class="muted">(' + ago(x.s.last_seen) + ')</span>' : '<span class="badge b-grey">jamais</span>') + '</td><td>' + (x.s ? esc(app[x.s.app] || x.s.app || '') + (x.s.ver ? ' <span class="num muted">' + esc(x.s.ver) + '</span>' : '') : '') + '</td></tr>')) });
   }).catch((e) => toast(errText(e), 'err'));
 };
 ACTIONS.onlineNow = () => { ONLINE.badPwd = false; goOnline(true).then(() => render()); };

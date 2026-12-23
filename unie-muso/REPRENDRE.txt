@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.1.0 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.2.0 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -56,7 +56,7 @@ src/js/99-boot.js       démarrage
 src/private/            PRIVÉ, ignoré par Git : seed.json (données du trésorier),
                         rules.json, settings.json, users.json (nom et code du
                         trésorier), firebase.json, keystore-pass.txt
-firebase/firestore.rules  règles de sécurité (version 4.1 : À PUBLIER avant d'installer la 4.1.0)
+firebase/firestore.rules  règles de sécurité (version 4.2 : À PUBLIER avant d'installer la 4.2.0)
 vendor/jspdf/           jsPDF 2.5.2 + AutoTable 3.8.4 (MIT), toujours embarqués
 vendor/firebase/        SDK Firebase compat 10.14.1 embarqué (hors ligne)
 assets/                 logo, icônes, police Plus Jakarta Sans
@@ -93,6 +93,14 @@ Windows :
     à côté : INSTALLER.bat + LISEZ-MOI.txt, le tout zippé en UNIE-MUSO-Windows.zip.
     Version à changer dans : electron/package.json, electron/set-icon.js, windows/INSTALLER.bat.
     (L'installateur NSIS ne se construit pas ici : Wine plante. D'où INSTALLER.bat.)
+
+MISE À JOUR SANS RÉINSTALLER (depuis la 4.2.0)
+    Changer APP_VERSION (src/js/01-core.js), node build.js, puis :
+    node make-update.js "texte français" "tèks kreyòl"   -> release/MIZAJOU-UNIE-MUSO-x.x.x.unimiso
+    Clé privée : src/private/maj-prive.pem (hors de Git, à garder avec la clé de l'APK ; perdue = il faut
+    un nouvel APK avec une nouvelle clé). Clé publique : écrite dans Updater.java
+    et electron/updater.js. Si la page a besoin d'une nouvelle fonction native : augmenter SHELL dans ces
+    deux fichiers et COQUE dans make-update.js, et distribuer un nouvel APK / Windows.
 
 TESTS
 -----

@@ -551,7 +551,7 @@ PAGES.parametres = function () {
       table(['Code', 'Membre', 'Mot de passe', ['Docs', 'c'], ['Comité', 'c'], 'Poste', ['Demandes', 'c'], ['Compta.', 'c'], ['Rapport', 'c']], rows) +
       '<div class="section-note">Tous les membres du comité peuvent noter les demandes de prêt depuis « Mon compte ». Les cases Demandes / Compta. / Rapport ouvrent les pages correspondantes.</div></section>';
   } else if (tab === 'enligne') {
-    body = onlineSettingsHTML();
+    body = updatePanel() + onlineSettingsHTML();
   } else if (tab === 'comptes') {
     body = '<section class="panel"><div class="toolbar"><button class="btn btn-sm btn-primary" data-act="userEdit">Ajouter un compte</button></div>' +
       table(['Identifiant', 'Nom complet', 'Fonction', 'Rôle', ''], Object.keys(USERS).map((k) => '<tr><td class="code">' + esc(k) + '</td><td>' + esc(USERS[k].fullname) + '</td><td>' + esc(USERS[k].position || '') + '</td><td>' + esc(USERS[k].role) + '</td>' +

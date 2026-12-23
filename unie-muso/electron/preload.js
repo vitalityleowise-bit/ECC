@@ -17,5 +17,11 @@ contextBridge.exposeInMainWorld('UnieNative', {
   openFolder: () => call('unie:openFolder'),
   getPendingImport: () => call('unie:pending'),
   notify: (title, body) => call('unie:notify', title, body),
+  updateState: () => ipcRenderer.sendSync('unie:majState'),
+  updateCheck: (v, coque, sig, gz) => ipcRenderer.sendSync('unie:majCheck', v, coque, sig, gz),
+  updateInstall: (v, coque, sig, gz) => ipcRenderer.sendSync('unie:majInstall', v, coque, sig, gz),
+  updateCurrent: () => ipcRenderer.sendSync('unie:majCurrent'),
+  updateOk: () => ipcRenderer.sendSync('unie:majOk'),
+  updateRestart: () => ipcRenderer.sendSync('unie:majRestart'),
   scheduleAlarms: (json) => call('unie:alarms', json),
 });

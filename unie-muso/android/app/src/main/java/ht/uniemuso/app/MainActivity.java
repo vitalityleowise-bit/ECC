@@ -26,6 +26,7 @@ import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
@@ -35,11 +36,13 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends FragmentActivity {
     static final String CHANNEL = "uniemuso-rappels";
     private static final int REQ_FILE = 41;
+    private static final String PAGE = "https://" + WebViewAssetLoader.DEFAULT_DOMAIN + "/assets/UNIE-MUSO.html";
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private File cameraShot;
     private boolean pageReady = false;
     String pendingImport = "";
+    Updater updater;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,6 +56,7 @@ public class MainActivity extends FragmentActivity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
+        updater = new Updater(this);
         web.addJavascriptInterface(new NativeBridge(this, web), "UnieNative");
         // L'application est servie sur une adresse https locale (appassets) : la version en ligne
         // (Firebase) exige une vraie origine https, ce que file:// ne fournit pas.
@@ -61,6 +65,9 @@ public class MainActivity extends FragmentActivity {
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) { pageReady = true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                // Mise à jour vérifiée : même adresse que la page de l'APK, donc mêmes données locales
+                byte[] page = updater.page();
+                if (page != null && PAGE.equals(req.getUrl().toString())) return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(page));
                 return assets.shouldInterceptRequest(req.getUrl());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
@@ -101,7 +108,7 @@ public class MainActivity extends FragmentActivity {
             }
         });
         handleIntent(getIntent());
-        web.loadUrl("https://" + WebViewAssetLoader.DEFAULT_DOMAIN + "/assets/UNIE-MUSO.html");
+        loadPage();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
@@ -109,6 +116,9 @@ public class MainActivity extends FragmentActivity {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 8);
         }
     }
+
+    /** Ouvre la dernière page vérifiée (mise à jour, sinon celle de l'APK). */
+    void loadPage() { pageReady = false; updater.pick(); web.loadUrl(PAGE); }
 
     @Override
     protected void onNewIntent(Intent intent) {

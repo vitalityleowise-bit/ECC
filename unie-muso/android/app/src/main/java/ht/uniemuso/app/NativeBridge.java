@@ -52,6 +52,14 @@ public class NativeBridge {
     @JavascriptInterface public void fingerUnlock(String title, String text, String cancel) { finger.unlock(title, text, cancel); }
     @JavascriptInterface public void fingerClear() { finger.clear(); }
 
+    /** Mises à jour signées de la page (voir Updater). */
+    @JavascriptInterface public String updateState() { return act.updater.state(); }
+    @JavascriptInterface public String updateCheck(String v, int coque, String sig, String gz) { return act.updater.check(v, coque, sig, gz); }
+    @JavascriptInterface public String updateInstall(String v, int coque, String sig, String gz) { return act.updater.install(v, coque, sig, gz); }
+    @JavascriptInterface public String updateCurrent() { return act.updater.current(); }
+    @JavascriptInterface public void updateOk() { act.updater.ok(); }
+    @JavascriptInterface public void updateRestart() { act.runOnUiThread(act::loadPage); }
+
     @JavascriptInterface public String getPlatform() { return "android"; }
 
     /** Le fichier interne (privé) et la copie de Documents (sans mot de passe) sont séparés. */

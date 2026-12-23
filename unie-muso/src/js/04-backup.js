@@ -127,6 +127,7 @@ function describeBackup(p) {
 }
 /* Point d'entrée commun : fichier choisi, fichier ouvert depuis WhatsApp, lien ?import= */
 function importBackupText(text, source) {
+  if (updateFile(text)) return true; // fichier de mise à jour de l'application
   let p;
   try { p = parseBackupText(text); } catch (e) { toast(e.message, 'err'); return false; }
   if (p.kind !== 'membres' && SESSION && !canEdit()) { toast('Une sauvegarde complète ne peut être importée que par le trésorier ou une personne autorisée.', 'err'); return false; }

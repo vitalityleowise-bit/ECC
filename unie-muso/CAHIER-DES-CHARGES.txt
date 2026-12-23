@@ -313,5 +313,10 @@ S. NOUVEAU DESIGN, FICHES, ESPÈCES, EMPREINTE — FAIT en 4.1.0 (23/12/2026)
    6. PDF : résumé, résultats, bilan, balance, fiche d'un membre ou de tous.
    7. Empreinte digitale sur Android (clé dans Android Keystore), activée ou non dans Paramètres.
    PAS FAIT : lecture automatique du montant sur la photo et assistant (service d'IA à choisir) ;
-   notifications application fermée autres que les rappels de réunion (formule Blaze) ; mise à jour
-   automatique (section P) ; version iPhone.
+   notifications application fermée autres que les rappels de réunion (formule Blaze) ; version iPhone.
+
+T. MISES À JOUR AUTOMATIQUES — FAIT en 4.2.0 (23/12/2026)
+   Fichier signé envoyé une fois par le trésorier ; chaque téléphone et PC le reçoit seul (Firestore,
+   gratuit). Signature vérifiée à l'arrivée et à chaque démarrage ; retour à la version de l'APK après
+   trois démarrages ratés. Jamais pendant une saisie. La version de chacun se voit dans « Dernière
+   connexion des membres ». Voir GUIDE-EN-LIGNE.txt et REPRENDRE.txt.

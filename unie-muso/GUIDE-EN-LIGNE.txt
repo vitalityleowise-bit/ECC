@@ -52,12 +52,12 @@ VOYANT EN HAUT DE L'ÉCRAN
   « N à envoyer » : N changements sont sur cet appareil et PAS encore sur le serveur.
   L'application n'écrit « En ligne » que lorsque le serveur a tout reçu.
 
-PASSER DE LA VERSION 3.x À LA VERSION 4.1.0 (une seule fois, dans cet ordre)
+PASSER DE LA VERSION 3.x À LA VERSION 4.2.0 (une seule fois, dans cet ordre)
   1. Trésorier ET personne autorisée : ouvrir l'ancienne version avec Internet, comparer
      les cotisations du mois avec le carnet, puis Sauvegarde > export COMPLET.
   2. Firebase > Firestore > Règles : remplacer par le nouveau « firestore.rules » > Publier.
      Dès ce moment les anciennes versions ne synchronisent plus (normal).
-  3. Trésorier : installer la 4.1.0 PAR-DESSUS l'ancienne (ne pas désinstaller), se
+  3. Trésorier : installer la 4.2.0 PAR-DESSUS l'ancienne (ne pas désinstaller), se
      connecter en « admin » avec Internet, attendre « En ligne ».
   4. La personne autorisée, puis le comité, puis les membres : même chose.
      Si une fenêtre « Lignes à vérifier » s'ouvre, comparer avec le carnet avant de
@@ -65,6 +65,16 @@ PASSER DE LA VERSION 3.x À LA VERSION 4.1.0 (une seule fois, dans cet ordre)
   5. Supprimer dans les groupes WhatsApp les anciens fichiers .unimiso « membres » : ils
      contenaient les données et les mots de passe de tous. Puis changer les mots de passe.
   L'ancienne copie des données reste sur le serveur, visible par le trésorier seulement.
+
+MISES À JOUR SUIVANTES (à partir de la 4.2.0) : plus rien à réinstaller
+  1. Le trésorier ouvre le fichier MIZAJOU-UNIE-MUSO-x.x.x.unimiso avec l'application
+     (ou Paramètres > En ligne > « Ouvrir un fichier de mise à jour »).
+  2. La nouvelle version s'ouvre d'abord sur SON appareil : il la vérifie.
+  3. Paramètres > En ligne > « Envoyer la version … à tout le monde ».
+  Chaque téléphone et PC la reçoit seul avec Internet. L'application refuse tout fichier
+  sans la signature de l'éditeur, et revient à l'ancienne version si la nouvelle ne démarre pas.
+  Exception : un changement de la partie Android/Windows elle-même (nouvelle permission,
+  capteur) demande encore une installation.
 
 À SAVOIR
   - Plusieurs personnes peuvent saisir en même temps : chaque cotisation, prêt et
