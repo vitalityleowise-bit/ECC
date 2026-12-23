@@ -9,7 +9,21 @@ function isBank(mode) { return mode !== CASH; }
 /* Dates de réunion « réelles » : jours où au moins une cotisation ou une absence a été saisie */
 /* Cache des calculs de réunions (vidé à chaque enregistrement et à chaque affichage) */
 let CALC = {};
-function resetCalc() { CALC = {}; }
+function resetCalc() { CALC = {}; DATES.clear(); }
+/* Pendant un affichage, les données ne changent pas : le journal, les présences et les cotisations par membre
+   ne sont calculés qu'une fois (CALC_ON). En dehors, tout est relu dans DB, donc jamais de résultat périmé. */
+let CALC_ON = 0;
+function fastCalc(fn) { if (!CALC_ON) resetCalc(); CALC_ON++; try { return fn(); } finally { CALC_ON--; } }
+function attIndex() {
+  if (CALC.att) return CALC.att; const rec = new Map(); const sheet = new Set();
+  DB.absences.forEach((a) => { const k = fmtD(a.date); if (a.type) sheet.add(k); if (!rec.has(a.code + '|' + k)) rec.set(a.code + '|' + k, a); });
+  CALC.att = { rec, sheet }; return CALC.att;
+}
+function cotsOf(code) {
+  if (!CALC_ON) return DB.cotisations.filter((c) => c.code === code);
+  if (!CALC.cots) { CALC.cots = new Map(); DB.cotisations.forEach((c) => { const l = CALC.cots.get(c.code); if (l) l.push(c); else CALC.cots.set(c.code, [c]); }); }
+  return CALC.cots.get(code) || [];
+}
 /* Réunions tenues : cotisations le dernier jeudi, feuille de présence saisie, ou réunion programmée passée avec feuille */
 function heldMeetingDates() {
   if (CALC.held) return CALC.held;
@@ -33,7 +47,7 @@ function membersActiveAt(date) {
   return DB.members.filter((m) => m.statut !== 'Inactif' && (!parseD(m.date_adhesion) || parseD(m.date_adhesion) <= date));
 }
 function reunionInfo(date) { const k = fmtD(date); return (DB.reunions || []).find((r) => fmtD(r.date) === k && r.type !== 'comite') || null; }
-function sheetExists(date) { const inf = pubInfos(); if (inf) return (inf.sheet || []).includes(toISO(date)); const k = fmtD(date); return DB.absences.some((a) => fmtD(a.date) === k && a.type); }
+function sheetExists(date) { const inf = pubInfos(); if (inf) return (inf.sheet || []).includes(toISO(date)); const k = fmtD(date); if (CALC_ON) return attIndex().sheet.has(k); return DB.absences.some((a) => fmtD(a.date) === k && a.type); }
 function quorumInfo(date) {
   const k = 'q' + fmtD(date); if (CALC[k]) return CALC[k];
   const mem = membersActiveAt(date); const N = mem.length; const req = Math.floor(N / 2) + 1;
@@ -43,14 +57,15 @@ function quorumInfo(date) {
   return CALC[k];
 }
 /* Le mois a-t-il eu une réunion valide ? */
-function validMeetingMonth(key) { return meetingDates().some((d) => monthKey(d) === key); }
+function validMonths() { const l = meetingDates(); if (CALC.months) return CALC.months; CALC.months = new Set(l.map((d) => monthKey(d))); return CALC.months; }
+function validMeetingMonth(key) { return validMonths().has(key); }
 /* Pointage d'une réunion : présent | retard | represente | absence.
    Saisie manuelle (feuille de présence) prioritaire ; sinon présent si une cotisation est enregistrée ce jour-là. */
 const ATT_TYPES = [
   { v: 'present', l: 'Présent' }, { v: 'retard', l: 'Retard' }, { v: 'represente', l: 'Représenté (ayant droit)' }, { v: 'absence', l: 'Absent' },
 ];
 function attendanceRecord(code, date) {
-  const k = fmtD(date);
+  const k = fmtD(date); if (CALC_ON) return attIndex().rec.get(code + '|' + k) || null;
   return DB.absences.find((a) => a.code === code && fmtD(a.date) === k) || null;
 }
 function attendanceType(code, date, cots) {
@@ -60,7 +75,7 @@ function attendanceType(code, date, cots) {
   if (sheetExists(date)) return 'absence';
   // Sans feuille (anciennes réunions) : présence estimée d'après la cotisation du jour
   const k = fmtD(date);
-  return (cots || DB.cotisations).some((c) => c.code === code && fmtD(c.date) === k) ? 'present' : 'absence';
+  return (cots || cotsOf(code)).some((c) => c.code === code && fmtD(c.date) === k) ? 'present' : 'absence';
 }
 function memberStart(m) {
   const d = parseD(m.date_adhesion);
@@ -72,7 +87,7 @@ function memberStats(code, asOf) {
   const m = getMember(code) || { code };
   const limit = asOf ? parseD(asOf) : null;
   const inRange = (x) => !limit || parseD(x.date) <= limit;
-  const cots = DB.cotisations.filter((c) => c.code === code && inRange(c));
+  const cots = cotsOf(code).filter(inRange);
   const verte = sum(cots, (c) => c.verte);
   const rouge = sum(cots, (c) => c.rouge);
   const total = verte + rouge;
@@ -183,9 +198,9 @@ function cotMonthsStatus(code, asOf) {
   const m = getMember(code) || {}; const t0 = asOf ? parseD(asOf) : today();
   const start = parseD(RULES.mutuelle_start); const adh = parseD(m.date_adhesion);
   const adhMonth = adh ? new Date(adh.getFullYear(), adh.getMonth(), 1) : null;
-  const cots = DB.cotisations.filter((c) => c.code === code);
+  const cots = cotsOf(code).map((c) => ({ t: +parseD(c.date), v: num(c.verte) + num(c.rouge) }));
   // Seuls les mois où une réunion s'est réellement tenue comptent (ex. : pas de réunion en juillet 2026)
-  const held = new Set(meetingDates().map((d) => monthKey(d)));
+  const held = validMonths();
   const out = []; let idx = 0;
   for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= t0; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     const meet = lastThursday(d.getFullYear(), d.getMonth());
@@ -194,7 +209,7 @@ function cotMonthsStatus(code, asOf) {
     if (meet >= t0) break;
     if (adhMonth && meet < adhMonth) continue;
     if (!held.has(monthKey(meet))) continue;
-    const paid = sum(cots.filter((c) => parseD(c.date) <= meet), (c) => num(c.verte) + num(c.rouge));
+    const paid = cots.reduce((s, c) => (c.t <= +meet ? s + c.v : s), 0);
     out.push({ key: monthKey(d), meet, idx, paid, late: paid + 0.01 < idx * COT() });
   }
   return out;
@@ -306,7 +321,8 @@ function cashAcc(mode) { return isBank(mode) ? 1020 : 1010; }
 function accClass(acc) { return +String(acc)[0]; }
 function isActifClass(c) { return c === 1 || c === 2; }
 
-function buildJournal() {
+function buildJournal() { if (!CALC_ON) return makeJournal(); if (!CALC.journal) CALC.journal = makeJournal(); return CALC.journal; }
+function makeJournal() {
   const E = [];
   const add = (date, piece, lib, lines, src) => E.push({ seq: E.length, date: parseD(date), piece, lib, lines: lines.filter((l) => num(l.d) || num(l.c)), src });
   DB.cotisations.forEach((c, i) => {
@@ -396,6 +412,8 @@ function financials(from, to) {
 }
 
 /* ---------- Trésorerie et fonds ---------- */
+/* Actif total à une date, sans le détail des fonds (courbe du tableau de bord) */
+function actifAt(asOf) { const B = balances(buildJournal(), null, asOf); return solde(B, 1010) + solde(B, 1020) + solde(B, 1030) + solde(B, 2010); }
 function treasury(asOf) {
   const B = balances(buildJournal(), null, asOf);
   const t = asOf ? parseD(asOf) : null; const ok = (x) => !t || parseD(x.date) <= t;

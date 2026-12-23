@@ -2,7 +2,7 @@
 /* =========================================================================
    UNIE-MUSO — noyau : stockage, données de départ, utilitaires
    ========================================================================= */
-const APP_VERSION = '4.3.0';
+const APP_VERSION = '4.3.1';
 const KEYS = {
   db: 'uniemuso-data-v2',
   users: 'uniemuso-users-v1',
@@ -159,7 +159,7 @@ function esc(s) {
   return String(s === null || s === undefined ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-function num(v) { const n = parseFloat(String(v === undefined || v === null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
+function num(v) { if (typeof v === 'number') return isFinite(v) ? v : 0; const n = parseFloat(String(v === undefined || v === null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
 function round2(n) { return Math.round(n * 100) / 100; }
 function fmt(n) {
   n = round2(num(n));
@@ -172,9 +172,15 @@ function fmt(n) {
 function money(n) { return fmt(n) + ' HTG'; }
 function pad(n) { return String(n).padStart(2, '0'); }
 /* Dates : stockées « JJ/MM/AAAA » */
+/* Les mêmes dates reviennent des milliers de fois : chaque texte n'est lu qu'une fois par affichage (vidé par resetCalc) */
+const DATES = new Map();
 function parseD(s) {
   if (!s) return null;
   if (s instanceof Date) return new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  const known = DATES.get(s); if (known !== undefined) return new Date(known);
+  const d = readD(s); if (d && typeof s === 'string') { if (DATES.size > 4000) DATES.clear(); DATES.set(s, d.getTime()); } return d;
+}
+function readD(s) {
   let m = String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
   m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);

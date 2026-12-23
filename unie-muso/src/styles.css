@@ -922,3 +922,8 @@ body:has(#modal) #pnt,body:has(.welcome) #pnt,body:has(.app.menu-open) #pnt{disp
 .akx{margin:8px 0 0;font-weight:700;font-size:16px;color:#1A3A6B}
 .akf{display:flex;gap:8px;position:sticky;bottom:12px;background:#fff;border-radius:26px;padding:4px;box-shadow:0 2px 14px rgba(26,58,107,.18)}.akf input{flex:1;min-width:0;border:0;background:none;font-size:16px;padding:0 14px;min-height:48px;outline:0}.akf:focus-within{outline:2px solid #1A3A6B}.akf .btn{width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
 body:has(.ask) .msg-fab{display:none}
+/* Longs tableaux */
+.rows-more{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:14px}.rows-more .btn{min-height:44px}
+@media print{.rows-more{display:none}}
+/* Texte agrandi dans les réglages du téléphone : un bouton long passe à la ligne au lieu de sortir de l'écran */
+@media (max-width:600px){.actions .btn,.rows-more .btn{max-width:100%;white-space:normal;height:auto}}

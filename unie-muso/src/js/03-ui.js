@@ -230,7 +230,7 @@ function go(page, param) {
   if (!canSee(page)) { toast('Accès non autorisé.', 'err'); return; }
   STATE.page = page; STATE.param = param === undefined ? null : param;
   const def = PAGE_DEFS.find((p) => p.id === page); if (def) setGroupOpen(def.g, true);
-  STATE.menuOpen = false;
+  STATE.menuOpen = false; STATE.rowMax = ROWS_FIRST;
   document.querySelector('.app') && document.querySelector('.app').classList.remove('menu-open');
   render(); window.scrollTo(0, 0);
 }
@@ -315,12 +315,12 @@ function sidebarHTML() {
 let CHARTS_AFTER = [];
 function render() {
   document.title = musoName();
-  resetCalc();
+  resetCalc(); CUT_ROWS = false;
   if (!SESSION) { renderLogin(); return; }
   if (!canSee(STATE.page)) STATE.page = PAGE_DEFS.find((p) => canSee(p.id)).id;
   const page = PAGES[STATE.page];
   let html;
-  try { html = page(); } catch (err) {
+  try { html = fastCalc(page); } catch (err) {
     console.error(err);
     html = '<div class="panel"><div class="panel-body">Erreur d’affichage : ' + esc(err.message) + '</div></div>';
   }
@@ -404,11 +404,19 @@ function panel(title, body, opts) {
     (opts.meta ? '<span class="meta">' + opts.meta + '</span>' : '') + (opts.right ? '<div class="right">' + opts.right + '</div>' : '') +
     '</div><div class="panel-body' + (opts.flush ? ' flush' : '') + '">' + body + '</div>' + (opts.note ? '<div class="section-note">' + opts.note + '</div>' : '') + '</section>';
 }
+/* Longs tableaux : les premières lignes seulement, le reste à la demande (toujours complet à l'impression) */
+const ROWS_FIRST = 100; let CUT_ROWS = false;
+ACTIONS.moreRows = () => { STATE.rowMax = (STATE.rowMax || ROWS_FIRST) + 200; render(); };
+ACTIONS.allRows = () => { STATE.rowMax = Infinity; render(); };
+function fullTables() { if (CUT_ROWS && SESSION) ACTIONS.allRows(); }
+window.addEventListener('beforeprint', fullTables);
 function table(headers, rows, foot) {
+  const max = STATE.rowMax || ROWS_FIRST; const left = rows.length > max + 20 ? rows.length - max : 0; if (left) CUT_ROWS = true;
   if (!rows.length) return '<div class="empty">Aucune donnée pour le moment.</div>';
   return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + headers.map((h) => {
     const [l, c] = Array.isArray(h) ? h : [h, '']; return '<th class="' + c + '">' + esc(l) + '</th>';
-  }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>' + (foot ? '<tfoot>' + foot + '</tfoot>' : '') + '</table></div>';
+  }).join('') + '</tr></thead><tbody>' + (left ? rows.slice(0, max) : rows).join('') + '</tbody>' + (foot ? '<tfoot>' + foot + '</tfoot>' : '') + '</table></div>' +
+    (left ? '<div class="rows-more"><button class="btn" data-act="moreRows">' + L2('Lignes suivantes', 'Lòt liy yo') + '</button><button class="btn" data-act="allRows">' + L2('Tout afficher (', 'Montre tout (') + rows.length + ')</button></div>' : '');
 }
 function statusBadge(s) {
   if (s === 'À jour' || s === 'Remboursé' || s === 'Approuvée' || s === 'Actif') return '<span class="badge b-green">' + esc(s) + '</span>';
@@ -502,4 +510,4 @@ function printHTML(title, html) {
   w.document.write(doc); w.document.close(); setTimeout(() => w.print(), 350);
 }
 /* Sur Android, window.print() n'existe pas dans la WebView : on passe par le service d'impression du téléphone */
-if (window.UnieNative && UnieNative.print) { window.print = function () { UnieNative.print(); }; }
+if (window.UnieNative && UnieNative.print) { window.print = function () { fullTables(); UnieNative.print(); }; }

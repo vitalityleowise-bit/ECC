@@ -44,7 +44,7 @@ function docPages(ids) {
 const pdfText = (s) => String(s).replace(/[\u202f\u00a0\u2009]/g, ' ').replace(/[✅❌⚠️]/gu, '').replace(/−/g, '-').replace(/→/g, '-').replace(/\s+/g, ' ').trim();
 function makePDF(ids) {
   const D = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true }); const W = 210; const M = 15; const NAVY = [26, 58, 107]; const heads = []; let first = true;
-  docPages(ids).forEach((s) => {
+  fastCalc(() => docPages(ids)).forEach((s) => {
     if (!first) D.addPage(); first = false; const p0 = D.getNumberOfPages(); let y = 34; const fit = (h) => { if (y + h > 280) { D.addPage(); y = 34; } };
     const pic = s.querySelector('img.fot'); if (pic) try { D.addImage(pic.src, /^data:image\/png/.test(pic.src) ? 'PNG' : 'JPEG', W - M - 32, y, 32, 32, undefined, 'FAST'); } catch (_e) { /* photo illisible */ }
     s.querySelectorAll('h2,h3,h4,p,table,.banner,.empty').forEach((n) => {

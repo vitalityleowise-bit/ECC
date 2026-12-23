@@ -70,7 +70,7 @@ PAGES.dashboard = function () {
   const resteP = sum(enCours, (p) => loanTotals(p).reste);
   const dep = sum(DB.depenses, (d) => d.montant);
   const months = activityMonths();
-  const evo = months.map((k) => treasury(endOfMonth(k)).actif);
+  const evo = months.map((k) => actifAt(endOfMonth(k)));
   const recent = buildJournal().slice(-10).reverse();
   const late = DB.members.filter((m) => m.statut !== 'Inactif').map((m) => memberStats(m.code)).filter((s) => s.reste > 0);
   const pending = DB.demandes_pret.filter((d) => d.statut === 'En attente');

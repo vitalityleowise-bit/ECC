@@ -141,7 +141,7 @@ PAGES.asistan = function () {
     '<form class="akf" id="ask-f"><input id="ask-i" autocomplete="off" maxlength="200" value="' + esc(STATE.ask.d || '') + '" enterkeyhint="send" aria-label="' + L2('Votre question', 'Kesyon ou') + '" placeholder="' + L2('Écrivez votre question', 'Ekri kesyon ou') + '"><button class="btn btn-accent" aria-label="' + L2('Demander', 'Mande') + '">' + ic('ch') + '</button></form></section>';
 };
 function askSay(q) {
-  q = String(q || '').trim(); if (!q || !STATE.ask) return; let a; try { a = askAnswer(q); } catch (e) { console.error('[UNIE-MUSO] assistant', e); a = askP('Je ne peux pas répondre à cette question maintenant.', 'Mwen pa ka reponn kesyon sa a kounye a.'); }
+  q = String(q || '').trim(); if (!q || !STATE.ask) return; let a; try { a = fastCalc(() => askAnswer(q)); } catch (e) { console.error('[UNIE-MUSO] assistant', e); a = askP('Je ne peux pas répondre à cette question maintenant.', 'Mwen pa ka reponn kesyon sa a kounye a.'); }
   STATE.ask.l = STATE.ask.l.concat({ q, a }).slice(-20); STATE.ask.d = ''; render(); const e = document.querySelectorAll('.akq'); if (e.length) e[e.length - 1].scrollIntoView({ block: 'start' });
 }
 document.addEventListener('submit', (e) => { if (e.target.id === 'ask-f') { e.preventDefault(); askSay(document.getElementById('ask-i').value); } });

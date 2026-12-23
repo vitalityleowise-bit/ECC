@@ -329,3 +329,10 @@ U. NOTIFICATIONS, ASSISTANT, IPHONE — FAIT en 4.3.0 (23/12/2026)
    3. Lien Internet pour iPhone (Firebase Hosting gratuit), ouvert sans Internet, mis à jour seul.
    RESTE : lecture automatique du montant sur la photo (service d'IA à choisir) ; essai sur de vrais
    téléphones, iPhone et Windows.
+
+V. VITESSE — FAIT en 4.3.1 (23/12/2026)
+   Demande : « m vle li rapid anpil e fleksib ». Mesuré avec 50 membres et 3 ans de données, processeur
+   ralenti 6 fois. Dates, présences, cotisations et journal calculés une seule fois par affichage
+   (fastCalc) ; longs tableaux : 100 lignes puis « Lignes suivantes » ou « Tout afficher », complets à
+   l'impression. Résultats comparés à la version précédente : identiques. Texte agrandi à 130 % : rien
+   ne sort de l'écran.

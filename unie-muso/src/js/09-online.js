@@ -787,12 +787,12 @@ function computeResumes() {
   const rows = pub().rows; let ch = false;
   const put = (id, d) => { d = plain(d); if (!rows[id] || rowHash('resume', rows[id]) !== rowHash('resume', d)) { rows[id] = d; ch = true; } };
   FORCE_LANG = 'fr'; // même texte quel que soit l'appareil qui le calcule
-  try {
+  try { fastCalc(() => {
     const months = activityMonths().filter((k) => k <= monthKey(today()));
     months.slice(-18).forEach((k) => { try { put(k, resumeRow(k)); } catch (e) { console.error('[UNIE-MUSO] résumé ' + k, e); } });
     const iso = (l) => l.map(toISO); const held = heldMeetingDates();
     put('_infos', { held: iso(held), valid: iso(meetingDates()), sheet: iso(held.filter(sheetExists)), months: months.slice(-18), last: lastReportMonth() });
-  } finally { FORCE_LANG = ''; resetCalc(); }
+  }); } finally { FORCE_LANG = ''; resetCalc(); }
   if (ch) savePub(); return ch;
 }
 function schedulePublish() { if (!isFull()) return; clearTimeout(ONLINE.pubTimer); ONLINE.pubTimer = setTimeout(publishResumes, 3000); }
