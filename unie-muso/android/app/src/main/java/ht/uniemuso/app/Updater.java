@@ -29,7 +29,7 @@ import java.util.zip.GZIPOutputStream;
  */
 final class Updater {
     /** Numéro de la coquille native : une page qui demande une coquille plus récente est refusée. */
-    static final int SHELL = 1;
+    static final int SHELL = 2;
     private static final int MAX = 30 * 1024 * 1024;
     private static final String PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExVTHvHHnJo6kS+KAoBcBDAHR8KS3r//gXhT3r1gST6d8ZCc275b/tb+Jvlc6W37F7TFGw/0Mc8qTvlYkTHDxQA==";
 

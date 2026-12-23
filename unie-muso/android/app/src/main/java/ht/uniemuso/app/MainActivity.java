@@ -41,6 +41,8 @@ public class MainActivity extends FragmentActivity {
     private ValueCallback<Uri[]> fileCallback;
     private File cameraShot;
     private boolean pageReady = false;
+    /** Application à l'écran : pas de notification en double. */
+    static volatile boolean visible = false;
     String pendingImport = "";
     Updater updater;
 
@@ -117,6 +119,9 @@ public class MainActivity extends FragmentActivity {
         }
     }
 
+    @Override protected void onResume() { super.onResume(); visible = true; WatchJob.hide(this); }
+    @Override protected void onPause() { visible = false; super.onPause(); }
+
     /** Ouvre la dernière page vérifiée (mise à jour, sinon celle de l'APK). */
     void loadPage() { pageReady = false; updater.pick(); web.loadUrl(PAGE); }
 
@@ -178,8 +183,8 @@ public class MainActivity extends FragmentActivity {
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Rappels UNIE-MUSO", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Réunions et échéances de prêt");
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "UNIE-MUSO", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Anons, reyinyon, prè ak fich / Annonces, réunions, prêts et fiches");
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
     }

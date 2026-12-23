@@ -914,3 +914,11 @@ body:has(#modal) #pnt,body:has(.welcome) #pnt,body:has(.app.menu-open) #pnt{disp
 .ldg{min-height:120px;display:grid;place-items:center;padding:16px}
 .anw .login-form .gwo{margin-top:12px}
 @media print{#pnt,.toasts,.msg-fab,.pdfb{display:none!important}}
+
+/* Assistant */
+.akc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.akc .btn{min-height:44px;font-size:15px;border-radius:22px;padding:0 16px;white-space:normal;text-align:left}
+.akl{display:grid;gap:10px;margin:12px 0 16px}.akq{justify-self:end;max-width:85%;background:#1A3A6B;color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:16px;overflow-wrap:anywhere;scroll-margin-top:76px}
+.aka{justify-self:start;max-width:94%;min-width:min(260px,94%);background:#EDF3FC;border-radius:18px 18px 18px 4px;padding:12px 14px;font-size:16px;line-height:1.5}.aka p{margin:0 0 8px}.aka p:last-child{margin:0}.aka>.btn{margin:8px 8px 0 0;min-height:44px;font-size:15px}.aka .akc .btn{background:#fff}
+.akx{margin:8px 0 0;font-weight:700;font-size:16px;color:#1A3A6B}
+.akf{display:flex;gap:8px;position:sticky;bottom:12px;background:#fff;border-radius:26px;padding:4px;box-shadow:0 2px 14px rgba(26,58,107,.18)}.akf input{flex:1;min-width:0;border:0;background:none;font-size:16px;padding:0 14px;min-height:48px;outline:0}.akf:focus-within{outline:2px solid #1A3A6B}.akf .btn{width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
+body:has(.ask) .msg-fab{display:none}

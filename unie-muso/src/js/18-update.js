@@ -24,14 +24,14 @@ function watchUpdates() {
   ONLINE.unsub.push(() => { if (UPDATE.unsub) { UPDATE.unsub(); UPDATE.unsub = null; } });
 }
 async function fetchUpdate() {
-  const f = UPDATE.info; if (!f || UPDATE.busy || !canUpdate() || !newerVersion(f.v, APP_VERSION)) return;
-  const s = updateState(); if (s.refus === f.v) return;
+  const f = UPDATE.info; if (!f || UPDATE.busy || !(canUpdate() || webUpdates()) || !newerVersion(f.v, APP_VERSION)) return;
+  const s = canUpdate() ? updateState() : await webState(); if (s.refus === f.v) return;
   if (s.prete && !newerVersion(f.v, s.prete)) { updateReady(s.prete); return; }
   if (f.coque > s.coque) { UPDATE.shell = true; return; }
   UPDATE.busy = true;
   try {
     let gz = ''; for (let i = 0; i < f.n; i++) { const d = await ONLINE.fs.collection('maj').doc(f.v + '_' + i).get({ source: 'server' }); if (!d.exists) throw new Error('morceau'); gz += d.data().data; }
-    const r = UnieNative.updateInstall(f.v, f.coque, f.sig, gz);
+    const r = canUpdate() ? UnieNative.updateInstall(f.v, f.coque, f.sig, gz) : await webInstall(f, gz);
     if (r === 'ok') updateReady(f.v); else console.warn('[UNIE-MUSO] mise à jour refusée', r);
   } catch (e) { console.warn('[UNIE-MUSO] mise à jour reportée', e && e.message); setTimeout(() => { if (ONLINE.who) fetchUpdate(); }, 120000); } finally { UPDATE.busy = false; }
 }
@@ -42,7 +42,7 @@ function updateQuiet() {
   if ([...document.querySelectorAll('#content input[type=text],#content input:not([type]),#content textarea')].some((e) => e.value !== e.defaultValue)) return false;
   return !ONLINE.pushing && !(SESSION && ONLINE.who && pendingCount(true));
 }
-function applyUpdate() { if (!UPDATE.ready) return; persistNative(); UnieNative.updateRestart(); }
+function applyUpdate() { if (!UPDATE.ready) return; if (!canUpdate()) { window.location.reload(); return; } persistNative(); UnieNative.updateRestart(); }
 /* Retour dans l'application après cinq minutes : la version prête s'ouvre toute seule */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { UPDATE.hidden = Date.now(); return; }
@@ -54,6 +54,7 @@ function updateNotice() {
 /* Après l'ouverture d'une nouvelle version */
 function updateStarted() {
   if (canUpdate()) try { UnieNative.updateOk(); } catch (_e) { /* */ }
+  webStart();
   const k = 'uniemuso-version'; const old = store.raw(k); if (old === APP_VERSION) return; store.rawSet(k, APP_VERSION);
   if (old && newerVersion(APP_VERSION, old)) setTimeout(() => toast(L2('Application mise à jour : version ', 'Aplikasyon an mizajou: vèsyon ') + APP_VERSION, 'ok'), 1200);
 }

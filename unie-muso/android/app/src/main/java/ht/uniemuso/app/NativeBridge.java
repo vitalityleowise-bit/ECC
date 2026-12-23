@@ -60,6 +60,19 @@ public class NativeBridge {
     @JavascriptInterface public void updateOk() { act.updater.ok(); }
     @JavascriptInterface public void updateRestart() { act.runOnUiThread(act::loadPage); }
 
+    /** Nouvelles du serveur, application fermée (voir WatchJob). */
+    @JavascriptInterface public boolean watchSet(String json) { return WatchJob.set(act, json); }
+    @JavascriptInterface public void watchClear() { WatchJob.clear(act); }
+    @JavascriptInterface public String watchState() { return WatchJob.state(act); }
+    @JavascriptInterface public int watchNow() { return WatchJob.check(act.getApplicationContext(), false); }
+    /** Ouvre les réglages du téléphone : « notif » (autoriser) ou « batri » (ne pas endormir l'application). */
+    @JavascriptInterface public boolean openSettings(String what) {
+        Intent i = "batri".equals(what) ? new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                : Build.VERSION.SDK_INT >= 26 ? new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, act.getPackageName())
+                : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + act.getPackageName()));
+        try { act.startActivity(i); return true; } catch (Exception e) { return false; }
+    }
+
     @JavascriptInterface public String getPlatform() { return "android"; }
 
     /** Le fichier interne (privé) et la copie de Documents (sans mot de passe) sont séparés. */

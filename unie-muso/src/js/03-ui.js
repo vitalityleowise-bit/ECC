@@ -5,7 +5,7 @@ const I18N = {
   fr: {
     g_gestion: 'Gestion', g_compte: 'Mon compte', g_comm: 'Communication', mesannonces: 'Annonces du comité', monresume: 'Résumé du rapport mensuel', meligibilite: 'Éligibilité au prêt', monpret: 'Prêt en cours', mesdemandes: 'Mes demandes de prêt', mescotisations: 'Historique des cotisations', reunions: 'Réunions et quorum', messages: 'Messages et suggestions', dons: 'Dons et subventions', plancomptable: 'Plan comptable', g_treso: 'Trésorerie', g_compta: 'Comptabilité', g_rapports: 'Rapports', g_docs: 'Documents', g_outils: 'Outils',
     dashboard: 'Tableau de bord', membres: 'Membres', cotisations: 'Cotisations', previsions: 'Prévisions', prets: 'Prêts & remboursements',
-    demandes: 'Demandes de prêt', grille: 'Grille de crédit', depenses: 'Dépenses', stats: 'Statistiques', moncompte: 'Mon profil', voyefich: 'Envoyer ma fiche', fiches: 'Fiches à vérifier', kach: 'Espèces et dépôts', rapobilan: 'Rapports et bilan', modepaye: 'Moyens de paiement',
+    demandes: 'Demandes de prêt', grille: 'Grille de crédit', depenses: 'Dépenses', stats: 'Statistiques', moncompte: 'Mon profil', asistan: 'Assistant', voyefich: 'Envoyer ma fiche', fiches: 'Fiches à vérifier', kach: 'Espèces et dépôts', rapobilan: 'Rapports et bilan', modepaye: 'Moyens de paiement',
     caisse: 'Caisse', banque: 'Banque', journal: 'Journal', balance: 'Balance', bilan: 'Bilan', resultats: 'État résultats',
     rapport: 'Rapport mensuel', statuts: 'Statuts', reglement: 'Règlement interne', sauvegarde: 'Sauvegarde', parametres: 'Paramètres',
     login_title: 'Connexion', login_id: 'Identifiant', login_pwd: 'Mot de passe', login_btn: 'Se connecter', show: 'Voir', hide: 'Masquer',
@@ -18,7 +18,7 @@ const I18N = {
   kr: {
     g_gestion: 'Jesyon', g_compte: 'Kont mwen', g_comm: 'Kominikasyon', mesannonces: 'Anons komite a', monresume: 'Rezime rapò mansyèl la', meligibilite: 'Kalifikasyon pou prè', monpret: 'Prè an kou', mesdemandes: 'Demann prè mwen yo', mescotisations: 'Istorik kotizasyon', reunions: 'Reyinyon ak kowòm', messages: 'Mesaj ak sijesyon', dons: 'Don ak sibvansyon', plancomptable: 'Plan kontab', g_treso: 'Trezori', g_compta: 'Kontablite', g_rapports: 'Rapò', g_docs: 'Dokiman', g_outils: 'Zouti',
     dashboard: 'Tablo jeneral', membres: 'Manm yo', cotisations: 'Kotizasyon', previsions: 'Previzyon', prets: 'Prè ak ranbousman',
-    demandes: 'Demann prè', grille: 'Grid kredi', depenses: 'Depans', stats: 'Estatistik', moncompte: 'Pwofil mwen', voyefich: 'Voye fich mwen', fiches: 'Fich pou verifye', kach: 'Kach ak depo', rapobilan: 'Rapò ak bilan', modepaye: 'Fason pou peye',
+    demandes: 'Demann prè', grille: 'Grid kredi', depenses: 'Depans', stats: 'Estatistik', moncompte: 'Pwofil mwen', asistan: 'Asistan', voyefich: 'Voye fich mwen', fiches: 'Fich pou verifye', kach: 'Kach ak depo', rapobilan: 'Rapò ak bilan', modepaye: 'Fason pou peye',
     caisse: 'Kès', banque: 'Bank', journal: 'Jounal', balance: 'Balans', bilan: 'Bilan', resultats: 'Rezilta',
     rapport: 'Rapò chak mwa', statuts: 'Estati', reglement: 'Règleman entèn', sauvegarde: 'Sovgad', parametres: 'Paramèt',
     login_title: 'Konekte', login_id: 'Idantifyan', login_pwd: 'Modpas', login_btn: 'Antre', show: 'Wè', hide: 'Kache',
@@ -170,7 +170,7 @@ function afterLogin() {
   render();
   tryShowNotifications(true); fingerAfterLogin();
 }
-function logout() { if (typeof goOffline === 'function') { goOffline(); ONLINE.badPwd = false; } SESSION = null; STATE = { page: 'dashboard', param: null }; try { localStorage.removeItem(KEYS.session); } catch (_e) { /* */ } const n = document.getElementById('pnt'); if (n) n.remove(); FINGER.auto = false; FINGER.pwd = FINGER.other = false; FINGER.msg = ''; renderLogin(); }
+function logout() { watchStop(); if (typeof goOffline === 'function') { goOffline(); ONLINE.badPwd = false; } SESSION = null; STATE = { page: 'dashboard', param: null }; try { localStorage.removeItem(KEYS.session); } catch (_e) { /* */ } const n = document.getElementById('pnt'); if (n) n.remove(); FINGER.auto = false; FINGER.pwd = FINGER.other = false; FINGER.msg = ''; renderLogin(); }
 
 /* Pages : groupe, droits d'accès */
 const PAGE_DEFS = [
@@ -188,6 +188,7 @@ const PAGE_DEFS = [
   { id: 'dons', g: 'g_gestion', roles: ['admin', 'editeur'] },
   { id: 'stats', g: 'g_gestion', roles: ['admin', 'editeur'] },
   { id: 'moncompte', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
+  { id: 'asistan', g: 'g_compte', roles: ['membre', 'comite', 'editeur', 'admin'] },
   { id: 'voyefich', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
   { id: 'mesannonces', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
   { id: 'monresume', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
@@ -269,7 +270,7 @@ function renderLogin() {
     p.type = p.type === 'password' ? 'text' : 'password';
     e.target.textContent = p.type === 'password' ? t('show') : t('hide');
   });
-  fingerLogin();
+  fingerLogin(); webInstallHint();
 }
 /* Bouton flottant « Mesaj » (bas à droite) : messages du comité, ou mes messages au comité */
 function msgFabHTML() {
@@ -334,7 +335,7 @@ function render() {
         '<div class="today">' + esc(longDate(today())) + '</div></header>' +
         '<main class="content" id="content">' + html + '</main></div>' + msgFabHTML() + '</div>';
   bindGlobal(); loadImages(document.getElementById('content'));
-  tryShowNotifications(false); fingerWatch(); showNotice();
+  tryShowNotifications(false); fingerWatch(); showNotice(); watchSoon();
 }
 function bindGlobal() {
   const root = document.getElementById('root');
@@ -452,7 +453,7 @@ function tryShowNotifications(atLogin) {
   }
   const d = nextMeeting(); const n = daysBetween(today(), d);
   const kM = 'notif-meeting-' + fmtD(d);
-  if (n === 1 && !(window.UnieNative && UnieNative.scheduleAlarms) && !store.raw(kM)) { store.rawSet(kM, '1'); notify(musoName() + ' — réunion demain', longDate(d) + ' à ' + SETTINGS.meeting_hour); }
+  if (n === 1 && !(window.UnieNative && UnieNative.scheduleAlarms) && !store.raw(kM)) { store.rawSet(kM, '1'); notify(musoName() + L2(' : réunion demain', ': reyinyon demen'), longDate(d) + ', ' + clockText(SETTINGS.meeting_hour)); }
   const m = currentMember();
   const dow = today().getDay();
   if (m && activeLoan(m.code) && [1, 3, 5].includes(dow)) {
@@ -460,7 +461,7 @@ function tryShowNotifications(atLogin) {
     if (!store.raw(kL)) {
       store.rawSet(kL, '1');
       const r = nextInstallment(activeLoan(m.code));
-      if (r) notify(musoName() + ' — remboursement de prêt', 'Mensualité n° ' + r.n + ' : ' + money(r.du) + ' pour le ' + fmtD(r.due));
+      if (r) notify(musoName() + L2(' : remboursement de prêt', ': ranbousman prè'), L2('Versement ', 'Vèsman ') + r.n + L2(' : ', ': ') + money(r.du) + L2(', avant le ', ', anvan ') + dayMonth(r.due));
     }
   }
   scheduleNativeAlarms();

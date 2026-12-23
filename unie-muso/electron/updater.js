@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const SHELL = 1;
+const SHELL = 2;
 const MAX = 30 * 1024 * 1024;
 const PUBLIC_KEY = crypto.createPublicKey({ key: Buffer.from('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExVTHvHHnJo6kS+KAoBcBDAHR8KS3r//gXhT3r1gST6d8ZCc275b/tb+Jvlc6W37F7TFGw/0Mc8qTvlYkTHDxQA==', 'base64'), format: 'der', type: 'spki' });
 const file = () => path.join(app.getPath('userData'), 'maj-page.bin');

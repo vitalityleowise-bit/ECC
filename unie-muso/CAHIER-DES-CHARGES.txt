@@ -320,3 +320,12 @@ T. MISES À JOUR AUTOMATIQUES — FAIT en 4.2.0 (23/12/2026)
    gratuit). Signature vérifiée à l'arrivée et à chaque démarrage ; retour à la version de l'APK après
    trois démarrages ratés. Jamais pendant une saisie. La version de chacun se voit dans « Dernière
    connexion des membres ». Voir GUIDE-EN-LIGNE.txt et REPRENDRE.txt.
+
+U. NOTIFICATIONS, ASSISTANT, IPHONE — FAIT en 4.3.0 (23/12/2026)
+   1. Android : nouvelles affichées application fermée (annonces, réunions, prêts, fiches, réponses),
+      toutes les 15 minutes environ, gratuit. Pas immédiat : l'immédiat demande la formule Blaze.
+   2. Assistant en créole et en français, sur l'appareil, sans Internet. Question non comprise : bouton
+      pour l'envoyer au comité.
+   3. Lien Internet pour iPhone (Firebase Hosting gratuit), ouvert sans Internet, mis à jour seul.
+   RESTE : lecture automatique du montant sur la photo (service d'IA à choisir) ; essai sur de vrais
+   téléphones, iPhone et Windows.

@@ -570,7 +570,7 @@ PAGES.parametres = function () {
       '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveAlarmes">' + t('save') + '</button></div></form>';
   }
   return pageHead('Outils', t('parametres'), 'Version ' + APP_VERSION) +
-    fingerprintRow() + '<div class="tabs no-print">' + tabs.map((x) => '<button class="' + (x[0] === tab ? 'on' : '') + '" data-act="ptab" data-id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + body;
+    fingerprintRow() + watchRow() + '<div class="tabs no-print">' + tabs.map((x) => '<button class="' + (x[0] === tab ? 'on' : '') + '" data-act="ptab" data-id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + body;
 };
 function formOf(el) { return formData(el.closest('form')); }
 ACTIONS.ptab = (id) => { STATE.ptab = id; render(); };

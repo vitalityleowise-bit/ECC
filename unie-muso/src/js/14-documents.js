@@ -87,6 +87,8 @@ function savePDF(ids, name) {
   if (window.UnieNative && UnieNative.savePdf) {
     try { const r = UnieNative.savePdf(file, D.output('datauristring').split(',')[1]); toast(r ? L2('PDF enregistré.', 'PDF la sove.') : L2('Enregistrement impossible.', 'Sove a pa mache.'), r ? 'ok' : 'err'); return; } catch (_e) { /* repli */ }
   }
+  // iPhone : la feuille de partage permet d'enregistrer, d'imprimer ou d'envoyer le PDF
+  if (isApple() && navigator.canShare) { const f = new File([D.output('blob')], file, { type: 'application/pdf' }); if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch((e) => { if (e.name !== 'AbortError') toast(L2('Touchez encore une fois pour ouvrir le PDF.', 'Peze yon lòt fwa pou louvri PDF la.'), 'warn'); }); return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(D.output('blob')); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(L2('PDF enregistré.', 'PDF la sove.'), 'ok');
 }
 let DOC_OPEN = null;

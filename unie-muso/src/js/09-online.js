@@ -67,7 +67,7 @@ function settleStatus() {
   const x = refusedCount();
   if (x) { setOnlineStatus('err', x + ' changement(s) fait(s) sur cet appareil ne sont pas autorisés pour votre compte : ils n’ont PAS été envoyés. Demandez au trésorier de les saisir.'); return; }
   if (n) { setOnlineStatus('sync', n + ' changement(s) pas encore reçu(s) par le serveur. Gardez l’application ouverte.'); return; }
-  setOnlineStatus('ok', 'En ligne : tout est enregistré sur le serveur.');
+  setOnlineStatus('ok', 'En ligne : tout est enregistré sur le serveur.'); watchSoon();
 }
 function offText() {
   const n = ONLINE.pend = asMe(() => pendingCount(true), 0);
@@ -159,7 +159,7 @@ function errText(e) {
 function accessRemoved() {
   stopListeners(); ONLINE.who = ''; ONLINE.me = null;
   if (ONLINE.auth) ONLINE.auth.signOut().catch(() => {});
-  ONLINE.badPwd = true;
+  ONLINE.badPwd = true; watchStop();
   setOnlineStatus('err', 'Votre mot de passe a été changé par le trésorier : touchez « ! Problème en ligne » et entrez le nouveau.');
   maybeAskPwd();
 }
@@ -647,9 +647,9 @@ async function pushCollab() {
 /* ---------- Réception (serveur → cet appareil) ---------- */
 function stopListeners() { ONLINE.unsub.forEach((u) => { try { u(); } catch (_e) { /* */ } }); ONLINE.unsub = []; ONLINE.ready = {}; INBOX.length = 0; }
 function afterRemoteChange() {
-  resetCalc(); if (!SESSION) return;
+  resetCalc(); if (!SESSION) return; watchSoon();
   if (document.getElementById('modal') || document.querySelector('.welcome')) { ONLINE.pendingRender = true; return; }
-  render();
+  const typing = document.activeElement && document.activeElement.id === 'ask-i'; render(); if (typing) { const i = document.getElementById('ask-i'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 }
 /* Ce qui arrive est appliqué par paquets, et jamais pendant qu'une fenêtre de saisie est ouverte */
 const INBOX = [];

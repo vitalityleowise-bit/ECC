@@ -4,7 +4,7 @@
 /* Texte court dans les deux langues */
 const L2 = (fr, kr) => (currentLang() === 'kr' ? kr : fr);
 const ic = (n) => '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
-const MENU_ICONS = { dashboard: 'home', membres: 'users', cotisations: 'book', fiches: 'up', kach: 'safe', previsions: 'trend', reunions: 'cal', prets: 'loan', demandes: 'hist', grille: 'gauge', depenses: 'out', dons: 'gift', stats: 'chart', moncompte: 'home', voyefich: 'up', mesannonces: 'mega', monresume: 'chart', rapobilan: 'doc', meligibilite: 'gauge', monpret: 'loan', mesdemandes: 'hist', mescotisations: 'book', messages: 'msg', caisse: 'safe', banque: 'bank', plancomptable: 'book', journal: 'doc', balance: 'doc', bilan: 'doc', resultats: 'trend', rapport: 'chart', statuts: 'doc', reglement: 'doc', sauvegarde: 'cloud', modepaye: 'bank', parametres: 'gear' };
+const MENU_ICONS = { dashboard: 'home', membres: 'users', cotisations: 'book', fiches: 'up', kach: 'safe', previsions: 'trend', reunions: 'cal', prets: 'loan', demandes: 'hist', grille: 'gauge', depenses: 'out', dons: 'gift', stats: 'chart', moncompte: 'home', asistan: 'msg', voyefich: 'up', mesannonces: 'mega', monresume: 'chart', rapobilan: 'doc', meligibilite: 'gauge', monpret: 'loan', mesdemandes: 'hist', mescotisations: 'book', messages: 'msg', caisse: 'safe', banque: 'bank', plancomptable: 'book', journal: 'doc', balance: 'doc', bilan: 'doc', resultats: 'trend', rapport: 'chart', statuts: 'doc', reglement: 'doc', sauvegarde: 'cloud', modepaye: 'bank', parametres: 'gear' };
 const POSTE_KR = { 'Secrétaire': 'Sekretè', 'Président': 'Prezidan', 'Présidente': 'Prezidan', 'Vice-présidente': 'Vis-prezidan', 'Vice-président': 'Vis-prezidan', 'Trésorier': 'Trezorye', 'Trésorière': 'Trezorye', 'Conseillère': 'Konseye', 'Conseiller': 'Konseye', 'Responsable cotisation': 'Responsab kotizasyon' };
 function posteName(p) { return L2(p || 'Comité', POSTE_KR[p] || p || 'Komite'); }
 /* « Prénom Nom » écrit normalement (les noms sont gardés en capitales dans la fiche) */
@@ -109,8 +109,8 @@ PAGES.moncompte = function () {
         (n === undefined ? L2('Donner ma note', 'Bay nòt mwen') : fmt(n) + '/' + GRILLE.pts_comite) + '</button></div>';
     }).join('') + '</section>' : '') +
     '<div class="kpis k2">' + kpi(L2('Caisse Verte', 'Kès Vèt'), fmt(s.verte) + ' <small>HTG</small>', L2('mon épargne', 'epay mwen'), 'navy') + kpi(L2('Caisse Rouge', 'Kès Wouj'), fmt(s.rouge) + ' <small>HTG</small>', L2('solidarité', 'solidarite'), 'red') + '</div>' +
-    '<div class="lis">' + ['mescotisations', 'monpret', 'meligibilite', 'mesannonces', 'monresume'].map(link).join('') +
-      '<button data-act="docOpen" data-id="mwen">' + ic('doc') + '<span>' + L2('Ma fiche de membre (PDF)', 'Fich manm mwen (PDF)') + '</span>' + ic('ch') + '</button></div>' + fingerprintRow() + '</section>' +
+    '<div class="lis">' + ['asistan', 'mescotisations', 'monpret', 'meligibilite', 'mesannonces', 'monresume'].map(link).join('') +
+      '<button data-act="docOpen" data-id="mwen">' + ic('doc') + '<span>' + L2('Ma fiche de membre (PDF)', 'Fich manm mwen (PDF)') + '</span>' + ic('ch') + '</button></div>' + fingerprintRow() + watchRow() + '</section>' +
     '<div class="pv-card-wrap">' + memberMeetingsPanel(m) + panel('Présences aux réunions', attendanceSummary(s)) + memberCommPanel(m) + '</div>';
 };
 /* « 17 h » / « 5è » */

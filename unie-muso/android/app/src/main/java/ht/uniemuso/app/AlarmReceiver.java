@@ -42,14 +42,17 @@ public class AlarmReceiver extends BroadcastReceiver {
         return n;
     }
 
-    static void show(Context ctx, int id, String title, String body) {
+    static void show(Context ctx, int id, String title, String body) { show(ctx, null, id, title, body, null); }
+    /** « tag » : les nouvelles du serveur ; leur texte est caché sur l'écran verrouillé si le téléphone est réglé ainsi. */
+    static void show(Context ctx, String tag, int id, String title, String body, String who) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         Intent open = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, MainActivity.CHANNEL) : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title == null ? "UNIE-MUSO" : title).setContentText(body == null ? "" : body)
                 .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
-                .setColor(0xFF1A3A6B).setAutoCancel(true).setContentIntent(pi);
-        try { nm.notify(id, b.build()); } catch (SecurityException ignored) { /* notifications refusées */ }
+                .setColor(0xFF1A3A6B).setAutoCancel(true).setContentIntent(pi).setVisibility(Notification.VISIBILITY_PRIVATE);
+        if (who != null) b.setSubText(who);
+        try { nm.notify(tag, id, b.build()); } catch (SecurityException ignored) { /* notifications refusées */ }
     }
 }

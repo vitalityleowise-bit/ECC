@@ -2,4 +2,5 @@
 <!-- Android 11 et moins : l'empreinte chiffrée ne quitte jamais le téléphone (sa clé non plus) -->
 <full-backup-content>
     <exclude domain="sharedpref" path="anprent.xml" />
+    <exclude domain="sharedpref" path="nouvel.xml" />
 </full-backup-content>

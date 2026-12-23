@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.2.0 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.3.0 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -101,6 +101,19 @@ MISE À JOUR SANS RÉINSTALLER (depuis la 4.2.0)
     un nouvel APK avec une nouvelle clé). Clé publique : écrite dans Updater.java
     et electron/updater.js. Si la page a besoin d'une nouvelle fonction native : augmenter SHELL dans ces
     deux fichiers et COQUE dans make-update.js, et distribuer un nouvel APK / Windows.
+
+LIEN INTERNET (iPhone)
+    node build.js --web   -> release/web (index.html sans aucun réglage de la mutuelle, sw.js, manifest,
+    firebase.json, METE-LYEN-AN.bat). Zippé en UNIE-MUSO-iPhone.zip ; le trésorier lance le .bat.
+    src/js/21-web.js : signature vérifiée par WebCrypto, page gardée dans Cache Storage, servie par sw.js.
+    JAMAIS mettre dist/UNIE-MUSO.html sur Internet : il contient le numéro de compte et des noms.
+
+NOUVELLES, APPLICATION FERMÉE (Android)
+    19-watch.js écrit quoi lire et les textes ; Watch.java lit (REST Firestore) ; WatchJob.java programme
+    (JobScheduler, 15 min) et garde le jeton chiffré (Android Keystore). Coquille native : SHELL = 2.
+
+ASSISTANT
+    20-assistant.js : mots (ASK_WORDS) et réponses (ASK). Pas d'IA, aucun service extérieur.
 
 TESTS
 -----

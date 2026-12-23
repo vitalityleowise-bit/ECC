@@ -63,6 +63,8 @@
             </intent-filter>
         </receiver>
 
+        <service android:name=".WatchJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="ht.uniemuso.app.files"
