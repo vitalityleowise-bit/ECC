@@ -37,10 +37,10 @@ PAGES.demandes = function () {
       (d.pret_id && canSee('prets') ? '<button class="btn btn-sm" data-act="openLoan" data-id="' + d.pret_id + '">Prêt #' + d.pret_id + '</button>' : '') +
       (canEdit() && !d.pret_id ? '<button class="btn btn-sm btn-danger" data-act="demDel" data-id="' + d.id + '">' + t('del') + '</button>' : '') + '</td></tr>';
   });
-  return pageHead('Gestion', t('demandes'), 'Grille officielle : rubriques 1 à 3 calculées automatiquement (80 pts), rubrique 4 = moyenne des notes des membres du comité (20 pts). La décision finale revient au comité.',
+  return '<div class="dmr">' + pageHead('Gestion', t('demandes'), 'Grille officielle : rubriques 1 à 3 calculées automatiquement (80 pts), rubrique 4 = moyenne des notes des membres du comité (20 pts). La décision finale revient au comité.',
     '<button class="btn" data-act="grillePrint">Grille vierge</button><button class="btn btn-primary" data-act="demNew">Nouvelle demande</button>') +
     '<section class="panel"><div class="toolbar"><select data-change="demFilter">' + ['', 'En attente', 'Approuvée', 'Rejetée'].map((s) => '<option value="' + s + '"' + (s === f ? ' selected' : '') + '>' + (s || 'Tous les statuts') + '</option>').join('') + '</select></div>' +
-    table(['N°', 'Date', 'Membre', ['Demandé', 'n'], 'Motif', ['Auto', 'n'], 'Note finale', ['Somme grille', 'n'], 'Statut', ''], rows) + '</section>';
+    table(['N°', 'Date', 'Membre', ['Demandé', 'n'], 'Motif', ['Auto', 'n'], 'Note finale', ['Somme grille', 'n'], 'Statut', ''], rows) + '</section>' + '</div>';
 };
 ACTIONS.demDel = (id) => {
   const d = DB.demandes_pret.find((x) => +x.id === +id);
@@ -202,7 +202,7 @@ ACTIONS.demDecide = (id) => {
       if (num(v.duree) > 24) { toast('Durée maximale : 24 mois.', 'err'); return false; }
       if (v.statut === 'Approuvée' && !ev.complete && !confirm('Toutes les notes du comité ne sont pas saisies. Approuver quand même ?')) return false;
       Object.assign(d, { statut: v.statut, date_decision: fmtD(v.date), montant_approuve: v.statut === 'Approuvée' ? num(v.montant) : 0, duree_approuvee: num(v.duree), grace_approuve: v.grace, membres_comite: v.membres, commentaire_comite: v.commentaire.trim() });
-      saveDB(); toast('Décision enregistrée.', 'ok'); render();
+      noticeDecision(d); saveDB(); toast('Décision enregistrée.', 'ok'); render();
     },
   });
 };

@@ -41,12 +41,15 @@ const fonts = [400, 600, 700, 800].map((w) => {
   const f = path.join(fontDir, 'plus-jakarta-sans-latin-' + w + '-normal.woff2');
   return fs.existsSync(f) ? "@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:" + w + ";font-display:swap;src:url(data:font/woff2;base64," + fs.readFileSync(f).toString('base64') + ") format('woff2');}" : '';
 }).join('\n');
+// jsPDF (MIT) : les PDF se font sur l'appareil, avec ou sans version en ligne
+const script = (f) => '<script>' + fs.readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/gm, '') + '</script>';
+const pdf = ['jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js'].map((f) => script(path.join(root, 'vendor', 'jspdf', f))).join('\n');
 // Kit Firebase (Apache-2.0) embarqué : l'application démarre même sans Internet
 const vendorDir = path.join(root, 'vendor', 'firebase');
 const vendor = readPrivate('firebase.json') ? ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']
-  .map((f) => '<script>' + fs.readFileSync(path.join(vendorDir, f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/gm, '') + '</script>').join('\n') : '';
+  .map((f) => script(path.join(vendorDir, f))).join('\n') : '';
 const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8')
-  .split('__VENDOR__').join(vendor)
+  .split('__VENDOR__').join(vendor + '\n' + pdf)
   .split('__FONTS__').join(fonts)
   .split('__CSS__').join(css)
   .split('__LOGO__').join(logo)

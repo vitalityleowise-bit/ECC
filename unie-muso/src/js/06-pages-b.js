@@ -112,7 +112,7 @@ ACTIONS.loanNew = () => openModal({
     if (num(d.capital) <= 0) { toast('Capital invalide.', 'err'); return false; }
     if (num(d.duree) > 24) { toast('Durée maximale : 24 mois (règlement interne).', 'err'); return false; }
     const p = { id: nextLoanId(), code_membre: d.code, nom_membre: nameOf(d.code), date: fmtD(d.date), capital: num(d.capital), duree: num(d.duree), taux: num(d.taux), grace: d.grace, mode: d.mode, total_interets: 0, status: 'en cours', payments: [] };
-    refreshLoanStatus(p); DB.prets.push(p); saveDB(); toast('Prêt #' + p.id + ' créé.', 'ok'); go('prets', p.id);
+    refreshLoanStatus(p); DB.prets.push(p); if (daysBetween(parseD(p.date), today()) < 32) noticeLoan('p-' + p.id + '-' + p.code_membre, { code: p.code_membre, m: p.capital, d: p.duree }); saveDB(); toast('Prêt #' + p.id + ' créé.', 'ok'); go('prets', p.id);
   },
 });
 
@@ -284,19 +284,19 @@ ACTIONS.capNew = (sens) => openModal({
     field('Référence', input('ref', ''), 'full') + '</div>',
   onSubmit: (d) => { if (num(d.montant) <= 0) { toast('Montant invalide.', 'err'); return false; } DB.transferts.push({ date: fmtD(d.date), montant: num(d.montant), sens, ref: d.ref }); saveDB(); toast('Opération enregistrée.', 'ok'); render(); },
 });
-ACTIONS.trfNew = (sens) => openModal({
-  title: sens === 'retrait' ? 'Retrait de la banque vers la caisse' : 'Dépôt de la caisse à la banque', submit: t('save'),
-  body: '<div class="form-grid">' + field(t('date'), input('date', toISO(today()), 'type="date"')) + field(t('amount') + ' (HTG)', input('montant', sens === 'retrait' ? '' : Math.max(0, treasury().caisse), 'type="number" min="0" step="any"')) +
-    field('Référence (fiche de dépôt)', input('ref', ''), 'full') + '</div>',
-  onSubmit: (d) => { if (num(d.montant) <= 0) { toast('Montant invalide.', 'err'); return false; } DB.transferts.push({ date: fmtD(d.date), montant: num(d.montant), sens: sens === 'retrait' ? 'retrait' : 'depot', ref: d.ref }); saveDB(); toast('Mouvement enregistré.', 'ok'); render(); },
-});
+ACTIONS.trfNew = (sens) => (sens === 'depot' ? go('kach', treasury().caisse > 0 ? 'depo' : undefined) : openModal({
+  title: 'Retrait de la banque vers la caisse', submit: t('save'),
+  body: '<div class="form-grid">' + field(t('date'), input('date', toISO(today()), 'type="date"')) + field(t('amount') + ' (HTG)', input('montant', '', 'type="number" min="0" step="any"')) +
+    field('Référence', input('ref', ''), 'full') + '</div>',
+  onSubmit: (d) => { if (num(d.montant) <= 0) { toast('Montant invalide.', 'err'); return false; } DB.transferts.push({ date: fmtD(d.date), montant: num(d.montant), sens: 'retrait', ref: d.ref }); saveDB(); toast('Mouvement enregistré.', 'ok'); render(); },
+}));
 
 /* Passe toutes les opérations en « Banque CAP-AIDER » (tout l'argent de la mutuelle est à la banque) */
 ACTIONS.allToBank = () => {
   const groups = [
     ['cotisation(s)', DB.cotisations], ['amende(s)', DB.amendes_paid], ['dépense(s)', DB.depenses], ['prêt(s) remis', DB.prets],
     ['remboursement(s)', [].concat(...DB.prets.map((p) => p.payments || []))],
-  ].map(([l, arr]) => [l, arr.filter((x) => x.mode === CASH)]);
+  ].map(([l, arr]) => [l, arr.filter((x) => x.mode === CASH && !x.dep)]);
   const n = sum(groups, (g) => g[1].length);
   if (!n) { toast('Toutes les opérations sont déjà en Banque CAP-AIDER.', 'ok'); return; }
   confirmBox('Tout passer en banque', 'Les opérations suivantes passeront de « Liquidité » à « Banque CAP-AIDER » :<ul>' + groups.filter((g) => g[1].length).map((g) => '<li>' + g[1].length + ' ' + g[0] + '</li>').join('') + '</ul>' +

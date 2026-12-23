@@ -17,7 +17,15 @@ const COLLAB = {
   suggestions: { col: 'suggestions', own: 'from_code' },
   annonces: { col: 'annonces', own: null },
   demandes_pret: { col: 'demandes', own: 'code_membre' },
+  // Fiches de dépôt : chacun voit les siennes, les personnes autorisées voient tout. Dépôts : comité seulement.
+  fiches: { col: 'fiches', own: 'code', all: 'editeur', img: true },
+  depots: { col: 'depots', own: null, all: 'comite', img: true },
 };
+/* Lecture d'une collection : 'all', 'mine' ou '' (rien) */
+function collabRead(arr, me) {
+  const c = COLLAB[arr]; const r = me.role; if (!c.all) return r === 'membre' && c.own ? 'mine' : 'all';
+  const ok = c.all === 'editeur' ? r === 'admin' || r === 'editeur' : r !== 'membre'; return ok ? 'all' : c.own ? 'mine' : '';
+}
 
 /* ---------- Utilitaires ---------- */
 function fbEmail(id) { return String(id).toLowerCase().replace(/[^a-z0-9]/g, '') + '@uniemuso.app'; }
@@ -321,7 +329,7 @@ function asMe(fn, none) {
 /* Lignes trouvées seulement sur cet appareil : les envoyer, ou non. Fenêtre fermée sans choisir = on les garde. */
 const TABLE_LABELS = { members: 'Membre', cotisations: 'Cotisation', amendes_paid: 'Amende', inscriptions: 'Frais d’inscription', prets: 'Prêt', paiements: 'Remboursement', absences: 'Présence', reunions: 'Réunion', depenses: 'Dépense', transferts: 'Transfert', dons: 'Don' };
 function askAlone(list) {
-  if (hasNative()) try { UnieNative.saveFile('sauvegardes/avant-version-4.unimiso', JSON.stringify(buildBackup('complet'))); } catch (_e) { /* */ }
+  if (hasNative()) try { UnieNative.saveFile('sauvegardes/avant-version-4.unimiso', JSON.stringify(UnieNative.splitCopy ? withoutPasswords(buildBackup('complet')) : buildBackup('complet'))); } catch (_e) { /* */ }
   const line = ({ t2, d }) => { const p = t2 === 'paiements' && DB.prets.find((x) => x._id === d.pret); const code = d.code || d.code_membre || (p && p.code_membre) || '';
     const v = num(d.montant) || num(d.capital) || num(d.verte) + num(d.rouge);
     return '<li>' + esc([TABLE_LABELS[t2] || t2, d.date, code && nameOf(code), d.desc || d.description || ''].filter(Boolean).join(' · ')) + (v ? ' · <b class="num">' + money(v) + '</b>' : '') + '</li>'; };
@@ -345,7 +353,7 @@ function rowQuery(t2, since) {
 }
 function collabQuery(arr) {
   const conf = COLLAB[arr]; const q = ONLINE.fs.collection(conf.col);
-  return ONLINE.me.role === 'membre' && conf.own ? q.where(conf.own, '==', ONLINE.me.code) : q;
+  return collabRead(arr, ONLINE.me) === 'mine' ? q.where(conf.own, '==', ONLINE.me.code) : q;
 }
 function rowDoc(d) { const v = d.data(); return { id: d.id, d: v.d || {}, del: !!v.del, at: v.at && v.at.toMillis ? v.at.toMillis() : 0 }; }
 function legacyValue(name) {
@@ -375,7 +383,7 @@ async function openScope() {
 }
 async function firstSync(key) {
   setOnlineStatus('sync', 'Réception des données…');
-  const me = ONLINE.me; const tabs = ROW_NAMES.filter((t2) => readMode(t2)); const arrs = Object.keys(COLLAB); const src = { source: 'server' };
+  const me = ONLINE.me; const tabs = ROW_NAMES.filter((t2) => readMode(t2)); const arrs = Object.keys(COLLAB).filter((a) => collabRead(a, ONLINE.me)); const src = { source: 'server' };
   const rows = await withTimeout(Promise.all(tabs.map((t2) => rowQuery(t2, 0).get(src))), 90000);
   const cols = await withTimeout(Promise.all(arrs.map((a) => collabQuery(a).get(src))), 60000);
   await noModal(); if (ONLINE.me !== me) throw stop4('Connexion interrompue.');
@@ -403,7 +411,7 @@ async function firstSync(key) {
   const keepCol = {};
   arrs.forEach((a) => {
     const known = old.scope ? old.col[COLLAB[a].col] || {} : ((lg && lg.recs) || {})[COLLAB[a].col] || {}; const own = COLLAB[a].own;
-    keepCol[a] = old.force === 'replace' || !mineNow ? [] : (DB[a] || []).filter((it) => known[recKey(a, it)] === undefined && (me.role !== 'membre' ? full || a === 'annonces' || it[own] === me.code : own && it[own] === me.code));
+    keepCol[a] = old.force === 'replace' || !mineNow ? [] : (DB[a] || []).filter((it) => known[recKey(a, it)] === undefined && (me.role !== 'membre' ? full || a === 'annonces' || (own && it[own] === me.code) : own && it[own] === me.code));
   });
   const st = freshState(old.scope ? old : lg || old); if (me.role !== 'admin') { st.pendingPwd = {}; delete st.pwds; }
   st.scope = key; st.me = me; st.fullAt = Date.now(); ONLINE.state = st;
@@ -423,6 +431,7 @@ async function firstSync(key) {
     keepCol[a].forEach((it) => { if (!b[recKey(a, it)]) out.push(it); });
     if (a === 'demandes_pret') fixDemandeIds(out); st.got[conf.col] = true; DB[a] = out;
   });
+  Object.keys(COLLAB).filter((a) => !arrs.includes(a)).forEach((a) => { DB[a] = []; });
   linkLoans(); resetCalc();
   if (!store.set(KEYS.db, DB)) throw stop4('Mémoire de l’appareil pleine : libérez de la place puis réessayez.');
   store.rawSet(SAVED_AT_KEY, new Date().toISOString()); saveSyncState();
@@ -447,7 +456,7 @@ async function migrateServer() {
   setOnlineStatus('sync', 'Passage à la nouvelle organisation des données… gardez l’application ouverte.');
   const snap = await withTimeout(ONLINE.fs.collection('db').get({ source: 'server' }), 90000);
   await noModal();
-  if (hasNative()) try { UnieNative.saveFile('sauvegardes/avant-version-4.unimiso', JSON.stringify(buildBackup('complet'))); } catch (_e) { /* */ }
+  if (hasNative()) try { UnieNative.saveFile('sauvegardes/avant-version-4.unimiso', JSON.stringify(UnieNative.splitCopy ? withoutPasswords(buildBackup('complet')) : buildBackup('complet'))); } catch (_e) { /* */ }
   const docs = {}; snap.forEach((d) => { docs[d.id] = d.data(); });
   const lg = legacyState() || { arrays: {}, changedAt: {} };
   const here = {}; ARR_TABLES.forEach((t2) => { here[t2] = SESSION && legacyState() && !sameAsSeed(t2) ? DB[t2] || [] : []; });
@@ -585,9 +594,11 @@ function recKey(arr, item) {
 async function pushCollab() {
   const st = syncState(); const me = ONLINE.me; const comite = me.role !== 'membre'; let denied = null;
   for (const arr of Object.keys(COLLAB)) {
+    if (!collabRead(arr, me)) continue;
     const conf = COLLAB[arr]; const base = st.col[conf.col] = st.col[conf.col] || {}; const col = ONLINE.fs.collection(conf.col);
     for (const item of collabDirty(arr)) {
-      const k = String(recKey(arr, item)); const ref = col.doc(k); const b = base[k]; const sent = plain(item); let now;
+      if (conf.img) try { await liftImages(arr, item); } catch (e) { if (/permission-denied/.test(e.code || '')) { denied = e; continue; } throw e; }
+      const k = String(recKey(arr, item)); const ref = col.doc(k); const b = base[k]; const sent = plain(item); let now; let lost = null;
       try {
         if (arr === 'annonces' && b && !comite) {
           await withTimeout(ref.update({ seen: firebase.firestore.FieldValue.arrayUnion(me.code) })); now = sent;
@@ -600,6 +611,7 @@ async function pushCollab() {
         } else {
           const run = () => withTimeout(ONLINE.fs.runTransaction(async (tx) => {
             const d = await tx.get(ref); if (!d.exists) return null;
+            if (arr === 'fiches' && b.st === 'tann' && d.data().st !== 'tann') { lost = d.data(); return lost; } // déjà décidée sur un autre appareil
             const m = plain(merge3(b, sent, d.data())); tx.set(ref, m); return m;
           }), 40000);
           // Refus possible si une autre personne a écrit entre la lecture et l'envoi : on relit et on recommence
@@ -610,13 +622,14 @@ async function pushCollab() {
         }
       } catch (e) { if (/permission-denied/.test(e.code || '')) { denied = e; continue; } if (/not-found/.test(e.code || '')) now = null; else throw e; }
       if (ONLINE.state !== st) return;
+      if (lost) slipLost(sent, lost);
       const i = (DB[arr] || []).findIndex((x) => String(recKey(arr, x)) === k);
       if (!now) { delete base[k]; if (i >= 0) DB[arr].splice(i, 1); } // supprimé par le comité entre-temps
       else {
         base[k] = now;
         if (i >= 0) {
           // Même objet mis à jour : une fenêtre ouverte dessus reste valable
-          const it = DB[arr][i]; const id = it.id; const v = clone(stable(plain(it)) === stable(sent) ? now : merge3(sent, plain(it), now));
+          const it = DB[arr][i]; const id = it.id; const v = clone(stable(plain(it)) === stable(sent) || lost ? now : merge3(sent, plain(it), now));
           Object.keys(it).forEach((x) => { if (!(x in v)) delete it[x]; }); Object.assign(it, v, { id });
         }
       }
@@ -700,7 +713,8 @@ function notifyRemoteChanges(arr, before, after) {
   const list = []; const MU = musoName();
   after.forEach((it) => {
     const prev = old[idOf(it)];
-    if (arr === 'annonces' && !prev && it.by_code !== me) list.push([MU + ' — Annonce du comité', (it.titre ? it.titre + ' : ' : '') + shortTxt(it.texte)]);
+    // Le membre dont le prêt est approuvé reçoit déjà la décision sur sa demande
+    if (arr === 'annonces' && !prev && it.by_code !== me && !(it.pre && it.pre.code === me)) { const v = noticeView(it); list.push([MU + ' — ' + L2('Annonce du comité', 'Anons komite a'), (v.titre ? v.titre + ' : ' : '') + shortTxt(v.texte)]); }
     if (arr === 'messages') {
       if (!prev && comite && it.from_code !== me) list.push([MU + ' — Message de ' + (it.from_name || it.from_code), (it.sujet ? it.sujet + ' : ' : '') + shortTxt(it.texte)]);
       const r0 = prev ? (prev.replies || []).length : 0; const r = it.replies || [];
@@ -712,6 +726,14 @@ function notifyRemoteChanges(arr, before, after) {
     if (arr === 'suggestions') {
       if (!prev && comite && it.from_code !== me) list.push([MU + ' — Nouvelle suggestion', shortTxt(it.texte)]);
       if (prev && !prev.reponse && it.reponse && it.from_code === me) list.push([MU + ' — Réponse à votre suggestion', shortTxt(it.reponse)]);
+    }
+    if (arr === 'fiches') {
+      if (!prev && it.st === 'tann' && it.code !== me && canEdit()) list.push([MU + ' — ' + L2('Fiche à vérifier', 'Fich pou verifye'), firstLast(it.code) + ' : ' + money(it.a)]);
+      if (prev && prev.st !== it.st && it.code === me) list.push([MU + ' — ' + (it.st === 'ok' ? L2('Votre fiche est acceptée', 'Fich ou a aksepte') : L2('Votre fiche est refusée', 'Fich ou a refize')), money(it.a) + (it.st === 'non' ? ' : ' + slipReason(it) : '')]);
+    }
+    if (arr === 'depots') {
+      if ((!prev || prev.st !== it.st) && it.by !== me) list.push([MU + ' — ' + (it.st === 'anile' ? L2('Dépôt annulé', 'Depo anile') : L2('Le trésorier a déposé l’argent', 'Trezorye a depoze kòb la')), money(it.a) + (it.a < it.du ? L2('. Il manque ', '. Li manke ') + money(it.du - it.a) : '')]);
+      if (prev && !depositBad(prev) && depositBad(it) && canEdit()) list.push([MU + ' — ' + L2('Problème sur un dépôt', 'Pwoblèm sou yon depo'), money(it.a)]);
     }
     if (arr === 'demandes_pret') {
       if (!prev && comite && it.code_membre !== me) list.push([MU + ' — Nouvelle demande de prêt', (it.nom_membre || nameOf(it.code_membre)) + (it.montant_demande ? ' : ' + money(it.montant_demande) : '')]);
@@ -742,7 +764,7 @@ function startListeners() {
       if (role !== me.role || !!r.plan !== me.plan) { stopListeners(); ONLINE.who = ''; setTimeout(goOnline, 200); }
     }, () => {}));
   }
-  Object.keys(COLLAB).forEach((arr) => {
+  Object.keys(COLLAB).filter((a) => collabRead(a, ONLINE.me)).forEach((arr) => {
     ONLINE.unsub.push(collabQuery(arr).onSnapshot({ includeMetadataChanges: true }, (snap) => {
       if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
       const docs = snap.docs.map((d) => ({ id: d.id, v: d.data() }));

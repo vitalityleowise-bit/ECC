@@ -1,5 +1,5 @@
 rules_version = '2';
-// Règles de sécurité (version 4) — à coller dans Firebase : Firestore Database > Règles > Publier.
+// Règles de sécurité (version 4.1) — à coller dans Firebase : Firestore Database > Règles > Publier.
 // Le serveur vérifie lui-même qui peut lire et écrire chaque fiche, même si quelqu'un modifie l'application.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -66,9 +66,13 @@ service cloud.firestore {
       // Une suppression laisse une trace (qui, quand) : personne n'efface vraiment, sauf le trésorier
       allow delete: if isAdmin();
     }
-    // Reçus scannés et ordres du jour
+    // Reçus scannés, ordres du jour, photos des fiches et des dépôts.
+    // La photo d'une fiche porte le code du membre : lui et les personnes autorisées la voient, pas le reste du comité.
     match /files/{id} {
-      allow read: if isComite() || (isMember() && resource.data.pub == true);
+      allow read: if isEditor() || (isMember() && (resource.data.pub == true || resource.data.get('code', '') == myCode()))
+        || (isComite() && resource.data.get('code', '') == '');
+      allow create: if hasRole() && request.resource.data.code == myCode() && request.resource.data.by == myCode() && request.resource.data.pub == false
+        && request.resource.data.at == request.time && request.resource.data.data is string && request.resource.data.data.size() <= 700000;
       allow create, update: if (isEditor() || isPlanner()) && request.resource.data.at == request.time && (isAdmin() || request.resource.data.by == myCode());
       allow delete: if isAdmin();
     }
@@ -109,6 +113,29 @@ service cloud.firestore {
         && request.resource.data.code_membre == resource.data.code_membre
         && notes(request.resource.data).diff(notes(resource.data)).affectedKeys().hasOnly([myCode()]));
       allow delete: if isEditor();
+    }
+    // Fiches de dépôt : le membre envoie la sienne et ne la change plus ; une personne autorisée décide une seule fois,
+    // jamais pour sa propre fiche (sauf le trésorier, qui répond des comptes)
+    match /fiches/{id} {
+      allow read: if isEditor() || (isMember() && resource.data.code == myCode());
+      allow create: if hasRole() && request.resource.data.code == myCode() && request.resource.data.st == 'tann'
+        && request.resource.data.a is number && request.resource.data.a > 0 && !('p' in request.resource.data) && !('dby' in request.resource.data);
+      allow update: if isEditor() && resource.data.st == 'tann' && request.resource.data.st in ['ok', 'non']
+        && (isAdmin() || (resource.data.code != myCode() && request.resource.data.dby == myCode()))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'rz', 'p', 'dby', 'dat', 'th']);
+      allow delete: if isAdmin();
+    }
+    // Dépôts des espèces à la banque : faits par une personne autorisée, vérifiés par chaque membre du comité en son nom
+    match /depots/{id} {
+      function votes(d) { return d.get('vu', {}); }
+      allow read: if isComite();
+      allow create: if isEditor() && (isAdmin() || request.resource.data.by == myCode()) && votes(request.resource.data).size() == 0
+        && request.resource.data.a is number && request.resource.data.a > 0 && request.resource.data.a <= request.resource.data.du;
+      allow update: if isComite() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vu', 'seen', 'st'])
+        && (isEditor() || request.resource.data.st == resource.data.st)
+        && (votes(request.resource.data) == votes(resource.data)
+          || (!isAdmin() && resource.data.by != myCode() && votes(request.resource.data).diff(votes(resource.data)).affectedKeys().hasOnly([myCode()])));
+      allow delete: if isAdmin();
     }
     // Mots de passe des membres (pour les appareils du trésorier) : trésorier UNIQUEMENT
     match /secrets/{doc} {

@@ -2,6 +2,7 @@ package ht.uniemuso.app;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -13,6 +14,7 @@ import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -39,18 +41,29 @@ public class NativeBridge {
     private final MainActivity act;
     private final WebView web;
 
-    NativeBridge(MainActivity act, WebView web) { this.act = act; this.web = web; }
+    private final Fingerprint finger;
+
+    NativeBridge(MainActivity act, WebView web) { this.act = act; this.web = web; this.finger = new Fingerprint(act, web); }
+
+    /** Connexion avec l'empreinte (voir Fingerprint) ; les réponses arrivent dans window.onUnieAnprent. */
+    @JavascriptInterface public String fingerState() { return finger.state(); }
+    @JavascriptInterface public boolean fingerMatches(String who, String secret) { return finger.matches(who, secret); }
+    @JavascriptInterface public void fingerEnable(String who, String secret, String title, String text, String cancel) { finger.enable(who, secret, title, text, cancel); }
+    @JavascriptInterface public void fingerUnlock(String title, String text, String cancel) { finger.unlock(title, text, cancel); }
+    @JavascriptInterface public void fingerClear() { finger.clear(); }
 
     @JavascriptInterface public String getPlatform() { return "android"; }
 
-    /** Enregistrement à chaque modification : fichier interne + Documents/UNIE-MUSO. */
+    /** Le fichier interne (privé) et la copie de Documents (sans mot de passe) sont séparés. */
+    @JavascriptInterface public boolean splitCopy() { return true; }
+
+    /** Enregistrement à chaque modification, dans le dossier privé de l'application. */
     @JavascriptInterface public String saveData(String json) {
         try {
             File f = new File(act.getFilesDir(), DATA_NAME);
             File tmp = new File(act.getFilesDir(), DATA_NAME + ".tmp");
             try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
             if (!tmp.renameTo(f)) { Files.write(f.toPath(), json.getBytes(StandardCharsets.UTF_8)); tmp.delete(); }
-            writeDocuments("", DATA_NAME, json);
             return f.getAbsolutePath();
         } catch (Exception e) { return "ERR:" + e.getMessage(); }
     }
@@ -130,14 +143,43 @@ public class NativeBridge {
         });
     }
 
+    /** Document PDF fait par la page : enregistré dans Documents/UNIE-MUSO/documents, puis ouvert. */
+    @JavascriptInterface public String savePdf(String name, String base64) {
+        try {
+            byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            String file = name.replaceAll("[^A-Za-z0-9._-]", "_");
+            String path = writeDocuments("documents", file, bytes, "application/pdf");
+            File dir = new File(act.getCacheDir(), "partage");
+            dir.mkdirs();
+            File f = new File(dir, file);
+            Files.write(f.toPath(), bytes);
+            Uri uri = FileProvider.getUriForFile(act, "ht.uniemuso.app.files", f);
+            Intent v = new Intent(Intent.ACTION_VIEW);
+            v.setDataAndType(uri, "application/pdf");
+            v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent s = new Intent(Intent.ACTION_SEND);
+            s.setType("application/pdf");
+            s.putExtra(Intent.EXTRA_STREAM, uri);
+            s.setClipData(ClipData.newRawUri("", uri));
+            s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent ch = Intent.createChooser(s, file);
+            ch.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{v});
+            act.runOnUiThread(() -> { try { act.startActivity(ch); } catch (Exception e) { /* enregistré quand même */ } });
+            return path;
+        } catch (Exception e) { return "ERR:" + e.getMessage(); }
+    }
+
     private void toastJs(String msg) {
         act.runOnUiThread(() -> web.evaluateJavascript("toast(" + JSONObject.quote(msg) + ",'err')", null));
     }
 
     /** Android 10+ : MediaStore (Documents/UNIE-MUSO) ; avant : accès direct au dossier Documents. */
     private String writeDocuments(String sub, String name, String text) throws Exception {
+        return writeDocuments(sub, name, text.getBytes(StandardCharsets.UTF_8), "application/octet-stream");
+    }
+
+    private String writeDocuments(String sub, String name, byte[] bytes, String mime) throws Exception {
         String rel = Environment.DIRECTORY_DOCUMENTS + "/" + FOLDER + (sub.isEmpty() ? "" : "/" + sub);
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         if (Build.VERSION.SDK_INT >= 29) {
             ContentResolver cr = act.getContentResolver();
             Uri col = MediaStore.Files.getContentUri("external");
@@ -150,7 +192,7 @@ public class NativeBridge {
             if (target == null) {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                v.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                 v.put(MediaStore.MediaColumns.RELATIVE_PATH, rel);
                 target = cr.insert(col, v);
             }

@@ -59,7 +59,7 @@ PAGES.balance = function () {
     });
     t1 += c1; t2 += c2; t3 += c3; t4 += c4;
   });
-  return pageHead('Comptabilité', 'Balance de vérification', 'Mouvements de la période et soldes cumulés · ' + esc(periodText()), '<button class="btn" onclick="window.print()">' + t('print') + '</button>') +
+  return pageHead('Comptabilité', 'Balance de vérification', 'Mouvements de la période et soldes cumulés · ' + esc(periodText()), pdfBtn('bal')) +
     '<section class="panel">' + periodBar() + table(['Compte', 'Intitulé', ['Débit période', 'n'], ['Crédit période', 'n'], ['Solde débiteur cumulé', 'n'], ['Solde créditeur cumulé', 'n']], rows,
       '<tr><td colspan="2">TOTAUX ' + (Math.abs(t3 - t4) < 0.01 ? '— ✅ BALANCE ÉQUILIBRÉE' : '— ❌ ÉCART') + '</td><td class="n">' + fmt(t1) + '</td><td class="n">' + fmt(t2) + '</td><td class="n">' + fmt(t3) + '</td><td class="n">' + fmt(t4) + '</td></tr>') + '</section>';
 };
@@ -80,7 +80,7 @@ function bilanHTML(to) {
 }
 PAGES.bilan = function () {
   const p = STATE.period || {};
-  return pageHead('Comptabilité', 'Bilan', 'Situation au ' + esc(p.to ? fmtD(p.to) : fmtD(today())), '<button class="btn" onclick="window.print()">' + t('print') + '</button>') +
+  return pageHead('Comptabilité', 'Bilan', 'Situation au ' + esc(p.to ? fmtD(p.to) : fmtD(today())), pdfBtn('bil')) +
     '<section class="panel">' + periodBar('Le bilan utilise la date de fin') + '</section>' + bilanHTML(p.to);
 };
 /* État des résultats au format du classeur du trésorier */
@@ -94,8 +94,8 @@ function resultatsHTML(from, to) {
 }
 PAGES.resultats = function () {
   const p = STATE.period || {};
-  return pageHead('Comptabilité', 'État des résultats', 'Produits − charges = résultat · ' + esc(periodText()), '<button class="btn" onclick="window.print()">' + t('print') + '</button>') +
-    '<section class="panel">' + periodBar() + '</section>' + resultatsHTML(p.from, p.to);
+  return pageHead('Comptabilité', 'État des résultats', 'Produits − charges = résultat · ' + esc(periodText()), pdfBtn('kont')) +
+    '<section class="panel">' + periodBar() + '</section>' + resultatsHTML(p.from, p.to) + '<h2 class="dkt">Bilan</h2>' + bilanHTML(p.to) + '<h2 class="dkt">Balance de vérification</h2><section class="panel">' + balanceTable(p) + '</section>';
 };
 
 /* ---------- Rapport mensuel (9 sections) ---------- */
@@ -107,7 +107,9 @@ function rapportCtx(key) {
     const held = heldMeetingDates().some((d) => d.getTime() === RR.meet.getTime());
     const q = held ? quorumInfo(RR.meet) : null;
     const nextK = monthKey(new Date(y, m, 1));
-    const msg = held ? 'La réunion du ' + longDate(RR.meet) + ' n’a pas eu le quorum (' + q.pres + ' présents sur ' + q.N + ', ' + q.req + ' requis). Elle ne compte pas : les opérations de ' + monthLabel(key).toLowerCase() + ' sont présentées dans le rapport de ' + monthLabel(nextK).toLowerCase() + '.'
+    const low = (k) => monthLabel(k).toLowerCase();
+    const msg = currentLang() === 'kr' ? (held ? 'Reyinyon ' + longDate(RR.meet) + ' la pa t gen kowòm (' + q.pres + ' manm la sou ' + q.N + ', li te mande ' + q.req + '). Li pa konte: operasyon ' + low(key) + ' yo nan rapò ' + low(nextK) + '.'
+      : 'Pa gen reyinyon valab ki anrejistre pou ' + low(key) + ' (li te prevwa pou ' + longDate(RR.meet) + '). Operasyon mwa a ap nan rapò pwochen mwa a.') : held ? 'La réunion du ' + longDate(RR.meet) + ' n’a pas eu le quorum (' + q.pres + ' présents sur ' + q.N + ', ' + q.req + ' requis). Elle ne compte pas : les opérations de ' + monthLabel(key).toLowerCase() + ' sont présentées dans le rapport de ' + monthLabel(nextK).toLowerCase() + '.'
       : 'Aucune réunion valide n’est enregistrée pour ' + monthLabel(key).toLowerCase() + ' (réunion prévue le ' + longDate(RR.meet) + '). Les opérations du mois seront présentées dans le rapport du mois suivant.';
     return { key, invalid: true, msg };
   }
@@ -143,6 +145,25 @@ function rapportCtx(key) {
   const prevCot = sum(DB.cotisations.filter((c) => monthKey(c.date) === prevKey), (c) => num(c.verte) + num(c.rouge));
   return { key, ctx: { carried: RR.carried, from, to, meet, heldMeeting, att, absents, retards, actifs, cots, totCot, am, rmb, pretsM, demM, enCours, dues, situ, enRetard, lateLoans, T, F, reco, prevKey, prevCot } };
 }
+/* Parties 4 à 8 du rapport : des totaux, jamais de nom. Les noms restent dans les pages Membres et Prêts. */
+function reportSections(c, sec) {
+  const row = (a, b) => '<tr><td>' + a + '</td><td class="n">' + b + '</td></tr>'; const two = (rows) => '<div class="tbl-wrap"><table class="tbl"><tbody>' + rows.join('') + '</tbody></table></div>'; const none = (x) => '<p class="muted">' + x + '</p>'; const of = L2(' sur ', ' sou ');
+  const paid = (x) => num(x.verte) + num(x.rouge); const modes = {}; c.cots.forEach((x) => { const k = x.mode || BANK; modes[k] = num(modes[k]) + paid(x); });
+  const cot = c.cots.length ? two([row(L2('Membres qui ont payé', 'Manm ki peye'), new Set(c.cots.map((x) => x.code)).size + of + c.actifs.length), row(L2('Caisse Verte', 'Kès Vèt'), money(sum(c.cots, (x) => x.verte))), row(L2('Caisse Rouge', 'Kès Wouj'), money(sum(c.cots, (x) => x.rouge))), row('<b>Total</b>', '<b>' + money(c.totCot) + '</b>')]
+    .concat(Object.keys(modes).map((k) => row(k === BANK ? L2('Déposé à la banque par les membres', 'Manm yo depoze l labank') : k === CASH ? L2('Reçu en espèces', 'Yo bay an kach') : esc(k), money(modes[k]))))) : none(L2('Aucune cotisation ce mois.', 'Pa gen kotizasyon nan mwa a.'));
+  const ab = c.absents.length; const why = c.absents.filter((a) => { const q = attendanceRecord(a.m.code, c.meet); return q && q.reason; }).length;
+  const att = c.heldMeeting ? '<p>' + L2('Réunion du ', 'Reyinyon ') + esc(longDate(c.meet)) + '</p>' + two([row(L2('Présents', 'Manm ki te la'), (c.att.length - ab) + of + c.att.length), row(L2('Arrivés en retard', 'Manm ki rive an reta'), c.retards.length), row(L2('Absents avec motif', 'Absan ki bay rezon'), why), row(L2('Absents sans motif', 'Absan san rezon'), ab - why)])
+    : none(L2('Aucune réunion enregistrée pour ce mois (prévue le ', 'Pa gen reyinyon ki anrejistre pou mwa sa a (li te prevwa pou ') + esc(longDate(c.meet)) + ').');
+  const g = {}; const add = (l, a) => { g[l] = g[l] || [0, 0]; g[l][0]++; g[l][1] += num(a); }; c.am.forEach((a) => add((AMENDE_TYPES.find((x) => x.v === a.motif) || { l: 'Autre' }).l, a.montant)); c.rmb.filter((x) => num(x.pen) > 0).forEach((x) => add('Pénalités de retard sur prêts', x.pen));
+  const fines = Object.keys(g).length ? table(['Motif', ['Nombre', 'n'], ['HTG', 'n']], Object.keys(g).map((l) => '<tr><td>' + esc(l) + '</td><td class="n">' + g[l][0] + '</td><td class="n">' + fmt(g[l][1]) + '</td></tr>'), '<tr><td colspan="2">Total</td><td class="n">' + fmt(sum(Object.keys(g), (l) => g[l][1])) + '</td></tr>') : none(L2('Aucune amende ce mois.', 'Pa gen amand nan mwa a.'));
+  const loans = '<p>Prêts octroyés ce mois : ' + c.pretsM.length + ' (' + money(sum(c.pretsM, (p) => p.capital)) + ') · remboursements reçus : ' + money(sum(c.rmb, (x) => x.montant)) + ' dont ' + money(sum(c.rmb, (x) => x.int)) + ' d’intérêts.</p>' +
+    table(['N°', 'Date', ['Capital', 'n'], ['Remboursé', 'n'], ['Reste', 'n'], 'Statut'], DB.prets.filter((p) => parseD(p.date) <= c.to).map((p) => { const lt = loanTotals(p); return '<tr><td class="code">#' + p.id + '</td><td class="num">' + esc(p.date) + '</td><td class="n">' + fmt(p.capital) + '</td><td class="n">' + fmt(lt.rembourse) + '</td><td class="n">' + fmt(lt.reste) + '</td><td>' + statusBadge(p.status) + '</td></tr>'; })) +
+    (c.demM.length ? '<p style="margin-top:10px"><b>Demandes du mois :</b></p>' + table(['N°', ['Demandé', 'n'], 'Statut'], c.demM.map((d) => '<tr><td class="code">#' + d.id + '</td><td class="n">' + fmt(d.montant_demande) + '</td><td>' + statusBadge(d.statut) + '</td></tr>')) : '');
+  const s = c.situ; const late = c.enRetard;
+  const all = two([row(L2('Membres à jour', 'Manm ki a jou'), (s.length - late.length) + of + s.length), row(L2('Membres en retard', 'Manm ki an reta'), late.length), row(L2('Cotisations versées', 'Kotizasyon ki peye'), money(sum(s, (x) => x.total))), row(L2('Cotisations en retard', 'Kotizasyon ki an reta'), money(sum(late, (x) => x.reste))), row(L2('Amendes à payer', 'Amand ki poko peye'), money(sum(s, (x) => x.amendesDues))), row(L2('Reste des prêts', 'Rès prè yo'), money(sum(s, (x) => (x.loan ? loanTotals(x.loan).reste : 0))))]) +
+    '<p class="no-print nt">' + L2('Les noms sont dans la page « Membres », pas dans le rapport.', 'Non yo nan paj « Manm yo », yo pa nan rapò a.') + '</p>';
+  return sec(4, L2('Cotisations collectées', 'Kotizasyon ki antre'), cot) + sec(5, 'Présences et absences', att) + sec(6, 'Amendes et pénalités', fines) + sec(7, 'Crédit', loans) + sec(8, L2('Situation des membres', 'Sitiyasyon manm yo'), all);
+}
 PAGES.rapport = function () {
   const months = activityMonths();
   const key = STATE.rmonth || monthKey(today());
@@ -153,7 +174,7 @@ PAGES.rapport = function () {
     return pageHead('Rapports', t('rapport'), '', monthSel) + '<div class="banner import"><span>' + esc(msg) + '</span>' +
       (canEdit() ? '<div class="right"><button class="btn btn-sm" data-go="reunions">Réunions et quorum</button></div>' : '') + '</div>';
   }
-  const { carried, from, to, meet, heldMeeting, att, absents, retards, actifs, cots, totCot, am, rmb, pretsM, demM, situ, T, F, reco } = r.ctx;
+  const { carried, from, to, actifs, cots, totCot, T, F, reco } = r.ctx;
   const sec = (n, title, body) => '<h2>' + n + '. ' + esc(title) + '</h2>' + body;
   return '<div class="no-print">' + pageHead('Rapports', t('rapport'), 'Modèle en 9 sections, prêt à imprimer ou enregistrer en PDF' + (carried.length ? ' · inclut les opérations de ' + carried.map((k) => monthLabel(k).toLowerCase()).join(', ') + ' (sans réunion valide)' : ''),
     monthSel +
@@ -167,22 +188,7 @@ PAGES.rapport = function () {
         '<div style="margin-top:12px">' + resumeBody(window.__rapportResume, false) + '</div>') +
       sec(2, 'Bilan au ' + fmtD(to), bilanHTML(to)) +
       sec(3, 'État des résultats du mois', resultatsHTML(from, to)) +
-      sec(4, 'Cotisations collectées', table(['Date', 'Membre', ['Verte', 'n'], ['Rouge', 'n'], ['Total', 'n'], 'Mode'], cots.sort(sortByCode).map((c) =>
-        '<tr><td class="num">' + esc(c.date) + '</td><td>' + c.code + ' — ' + esc(nameOf(c.code)) + '</td><td class="n">' + fmt(c.verte) + '</td><td class="n">' + fmt(c.rouge) + '</td><td class="n">' + fmt(num(c.verte) + num(c.rouge)) + '</td><td>' + esc(c.mode) + '</td></tr>'),
-        '<tr><td colspan="2">Total</td><td class="n">' + fmt(sum(cots, (c) => c.verte)) + '</td><td class="n">' + fmt(sum(cots, (c) => c.rouge)) + '</td><td class="n">' + fmt(totCot) + '</td><td></td></tr>')) +
-      sec(5, 'Présences et absences', heldMeeting
-        ? '<p>Réunion du ' + esc(longDate(meet)) + ' : ' + (att.length - absents.length) + ' présent(s) sur ' + att.length + (retards.length ? ', dont ' + retards.length + ' en retard' : '') + '.</p>' +
-          (absents.length ? table(['Code', 'Membre absent', 'Motif'], absents.map((a) => { const r = attendanceRecord(a.m.code, meet); return '<tr><td class="code">' + a.m.code + '</td><td>' + esc(memberName(a.m)) + '</td><td>' + esc(r && r.reason ? r.reason : 'non motivée') + '</td></tr>'; })) : '<p class="muted">Aucun absent.</p>')
-        : '<p class="muted">Aucune réunion enregistrée pour ce mois (prévue le ' + esc(longDate(meet)) + ').</p>') +
-      sec(6, 'Amendes et pénalités', table(['Date', 'Membre', 'Motif', ['Montant', 'n']], am.map((a) => '<tr><td class="num">' + esc(a.date) + '</td><td>' + a.code + ' — ' + esc(nameOf(a.code)) + '</td><td>' + esc((AMENDE_TYPES.find((x) => x.v === a.motif) || { l: '—' }).l) + '</td><td class="n">' + fmt(a.montant) + '</td></tr>')
-        .concat(rmb.filter((x) => num(x.pen) > 0).map((x) => '<tr><td class="num">' + esc(x.date) + '</td><td>' + x.p.code_membre + ' — ' + esc(nameOf(x.p.code_membre)) + '</td><td>Pénalité de retard, prêt #' + x.p.id + '</td><td class="n">' + fmt(x.pen) + '</td></tr>')),
-        '<tr><td colspan="3">Total</td><td class="n">' + fmt(sum(am, (a) => a.montant) + sum(rmb, (x) => x.pen)) + '</td></tr>')) +
-      sec(7, 'Crédit', '<p>Prêts octroyés ce mois : ' + pretsM.length + ' (' + money(sum(pretsM, (p) => p.capital)) + ') · remboursements reçus : ' + money(sum(rmb, (x) => x.montant)) + ' dont ' + money(sum(rmb, (x) => x.int)) + ' d’intérêts.</p>' +
-        table(['N°', 'Membre', 'Date', ['Capital', 'n'], ['Remboursé', 'n'], ['Reste', 'n'], 'Statut'], DB.prets.filter((p) => parseD(p.date) <= to).map((p) => { const lt = loanTotals(p); return '<tr><td class="code">#' + p.id + '</td><td>' + esc(nameOf(p.code_membre)) + '</td><td class="num">' + esc(p.date) + '</td><td class="n">' + fmt(p.capital) + '</td><td class="n">' + fmt(lt.rembourse) + '</td><td class="n">' + fmt(lt.reste) + '</td><td>' + statusBadge(p.status) + '</td></tr>'; })) +
-        (demM.length ? '<p style="margin-top:10px"><b>Demandes du mois :</b></p>' + table(['N°', 'Membre', ['Demandé', 'n'], 'Note', 'Statut'], demM.map((d) => { const ev = evaluateDemande(d); return '<tr><td class="code">#' + d.id + '</td><td>' + esc(nameOf(d.code_membre)) + '</td><td class="n">' + fmt(d.montant_demande) + '</td><td>' + (ev.complete ? fmt(ev.total) + '/100 — ' + esc(ev.seuil.label) : 'en évaluation') + '</td><td>' + statusBadge(d.statut) + '</td></tr>'; })) : '')) +
-      sec(8, 'Situation par membre', table(['Code', 'Membre', ['Versé', 'n'], ['Reste dû', 'n'], 'Statut', ['Amendes dues', 'n'], ['Prêt (reste)', 'n']], situ.map((s) =>
-        '<tr><td class="code">' + s.member.code + '</td><td>' + esc(memberName(s.member)) + '</td><td class="n">' + fmt(s.total) + '</td><td class="n">' + fmt(s.reste) + '</td><td>' + statusBadge(s.statut) + '</td><td class="n">' + fmt(s.amendesDues) + '</td><td class="n">' + (s.loan ? fmt(loanTotals(s.loan).reste) : '') + '</td></tr>'),
-        '<tr><td colspan="2">Total</td><td class="n">' + fmt(sum(situ, (s) => s.total)) + '</td><td class="n">' + fmt(sum(situ, (s) => s.reste)) + '</td><td></td><td class="n">' + fmt(sum(situ, (s) => s.amendesDues)) + '</td><td class="n">' + fmt(sum(situ, (s) => s.loan ? loanTotals(s.loan).reste : 0)) + '</td></tr>')) +
+      reportSections(r.ctx, sec) +
       sec(9, 'Conclusion et recommandations', '<ol>' + reco.map((r) => '<li style="margin-bottom:6px">' + esc(r) + '</li>').join('') + '</ol>' +
         '<div class="field no-print" style="margin-top:10px"><label>Remarques du trésorier (imprimées sous les recommandations)</label><textarea data-change="rnote" data-id="' + key + '">' + esc((SETTINGS.report_notes || {})[key] || '') + '</textarea></div>' +
         ((SETTINGS.report_notes || {})[key] ? '<p class="only-print" style="white-space:pre-wrap">' + esc(SETTINGS.report_notes[key]) + '</p>' : '')) +
@@ -194,8 +200,9 @@ PAGES.rapport = function () {
 function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
 function accLine(x) { return accLabel(x.acc) + ' (' + x.acc + ') : ' + money(x.v); }
 function joinList(arr) { return arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' et ' + arr[arr.length - 1]; }
-/* anon : version publiée pour les membres, sans le nom de personne (absents, prêts, retards) */
-function resumeBlocks(r, anon) {
+/* Aucun nom dans le résumé (absents, prêts, retards) : les noms restent dans les pages Membres et Prêts */
+function resumeBlocks(r) {
+  if (currentLang() === 'kr') return resumeBlocksKr(r);
   const c = r.ctx; const T = c.T; const F = c.F; const mois = monthLabel(r.key).toLowerCase();
   const fin = fmtD(c.to); const B = [];
   const actif = F.actif.filter((x) => x.v); const prod = F.lignesProduits.filter((x) => x.v); const chg = F.lignesCharges.filter((x) => x.v);
@@ -203,7 +210,7 @@ function resumeBlocks(r, anon) {
   if (c.carried && c.carried.length) B.push({ p: 'Ce rapport présente aussi les opérations de ' + joinList(c.carried.map((k) => monthLabel(k).toLowerCase())) + ', mois sans réunion valide (pas de réunion ou pas de quorum), reportées conformément au règlement.' });
   B.push({ p: 'Au ' + fin + ', ' + musoName() + ' compte ' + c.actifs.length + ' membres actifs sur ' + DB.members.filter((x) => !isBlankMember(x)).length + ' inscrits. ' +
     (c.heldMeeting ? 'La réunion mensuelle du ' + longDate(c.meet) + ' a réuni ' + (c.att.length - c.absents.length) + ' membres sur ' + c.att.length + ', soit un taux de présence de ' + pct(c.att.length - c.absents.length, c.att.length) + ' %' +
-      (c.absents.length ? ' ; ' + c.absents.length + ' membre(s) étaient absents' + (anon ? '' : ' (' + joinList(c.absents.map((x) => memberName(x.m))) + ')') : ' ; aucun membre n’était absent') +
+      (c.absents.length ? ' ; ' + c.absents.length + ' membre(s) étaient absents' : ' ; aucun membre n’était absent') +
       (c.retards.length ? ' et ' + c.retards.length + ' sont arrivés en retard' : '') + '.'
       : 'Aucune réunion n’a été enregistrée pour le mois de ' + mois + ' (réunion prévue le ' + longDate(c.meet) + ').') });
   B.push({ h: '2. Situation patrimoniale (bilan au ' + fin + ')' });
@@ -227,7 +234,7 @@ function resumeBlocks(r, anon) {
     (c.prevCot ? 'Par rapport à ' + monthLabel(c.prevKey).toLowerCase() + ' (' + money(c.prevCot) + '), la collecte ' + (c.totCot >= c.prevCot ? 'progresse de ' : 'recule de ') + pct(Math.abs(c.totCot - c.prevCot), c.prevCot) + ' %. ' : '') +
     'Les amendes encaissées ce mois s’élèvent à ' + money(sum(c.am, (x) => x.montant)) + ' (' + c.am.length + ').' });
   B.push({ h: '5. Crédit' });
-  B.push({ p: (c.pretsM.length ? c.pretsM.length + ' prêt(s) ont été octroyés ce mois pour ' + money(sum(c.pretsM, (x) => x.capital)) + (anon ? '. ' : ' (' + joinList(c.pretsM.map((x) => nameOf(x.code_membre))) + '). ') : 'Aucun nouveau prêt n’a été octroyé ce mois. ') +
+  B.push({ p: (c.pretsM.length ? c.pretsM.length + ' prêt(s) ont été octroyés ce mois pour ' + money(sum(c.pretsM, (x) => x.capital)) + '. ' : 'Aucun nouveau prêt n’a été octroyé ce mois. ') +
     'À la fin du mois, ' + c.enCours.length + ' prêt(s) sont en cours, avec ' + money(T.prets) + ' de capital restant dû (compte 2010) et ' + money(sum(c.enCours, (x) => loanTotals(x).reste)) + ' restant à rembourser, intérêts compris. ' +
     (c.dues.length ? c.dues.filter((x) => x.payment).length + ' mensualité(s) sur ' + c.dues.length + ' arrivées à échéance ce mois ont été payées. ' : '') +
     'Les remboursements reçus s’élèvent à ' + money(sum(c.rmb, (x) => x.montant)) + ', dont ' + money(sum(c.rmb, (x) => x.int)) + ' d’intérêts. ' +
@@ -237,7 +244,7 @@ function resumeBlocks(r, anon) {
   B.push({ p: 'La Caisse Verte s’élève à ' + money(T.verteFonds) + ', dont ' + money(T.prets) + ' prêtés aux membres ; ' + money(T.verteDispo) + ' restent disponibles pour de nouveaux crédits. ' +
     'La Caisse Rouge (solidarité) s’élève à ' + money(T.rougeFonds) + ' ; selon le règlement, une aide de solidarité ne peut dépasser 15 % de cette caisse, soit ' + money(T.rougeFonds * 0.15) + ' actuellement.' });
   B.push({ h: '7. Points d’attention' });
-  B.push({ p: (c.enRetard.length ? c.enRetard.length + ' membre(s) ne sont pas à jour de leurs cotisations pour un total de ' + money(sum(c.enRetard, (x) => x.reste)) + (anon ? '. ' : ' : ' + joinList(c.enRetard.map((x) => memberName(x.member) + ' (' + money(x.reste) + ')')) + '. ') : 'Tous les membres actifs sont à jour de leurs cotisations. ') +
+  B.push({ p: (c.enRetard.length ? c.enRetard.length + ' membre(s) ne sont pas à jour de leurs cotisations pour un total de ' + money(sum(c.enRetard, (x) => x.reste)) + '. ' : 'Tous les membres actifs sont à jour de leurs cotisations. ') +
     (sum(c.situ, (x) => x.amendesDues) ? 'Les amendes restant à percevoir totalisent ' + money(sum(c.situ, (x) => x.amendesDues)) + '.' : 'Aucune amende ne reste à percevoir.') });
   B.push({ h: '8. Conclusion et recommandations' });
   c.reco.forEach((x, i) => B.push({ p: (i + 1) + '. ' + x }));
@@ -271,18 +278,21 @@ function textToBlocks(txt) {
   });
   return out;
 }
-function currentBlocks(r, anon) { if (r.B) return r.B; const c = customResume(r.key); return c ? textToBlocks(c) : resumeBlocks(r, anon); }
+function currentBlocks(r) { if (r.B) return r.B; const c = customResume(r.key); return c ? textToBlocks(c) : resumeBlocks(r); }
+/* Le même calcul dans une langue donnée */
+function inLang(l, f) { const k = FORCE_LANG; FORCE_LANG = l; try { return f(); } finally { FORCE_LANG = k; } }
 /* Résumé d'un mois tel qu'il est publié pour les membres */
 function resumeRow(key) {
-  const r = rapportCtx(key); if (r.invalid) return r;
+  const r = inLang('fr', () => rapportCtx(key)); if (r.invalid) return { key, invalid: true, msg: r.msg, msgK: inLang('kr', () => rapportCtx(key).msg) };
   const F = {}; ['actif', 'passif', 'capitaux', 'lignesProduits', 'lignesCharges'].forEach((k) => { F[k] = r.ctx.F[k].filter((x) => x.v || k !== 'lignesProduits' && k !== 'lignesCharges'); });
   ['totActif', 'totPassif', 'totP', 'totC', 'resultat'].forEach((k) => { F[k] = r.ctx.F[k]; });
-  return { key, B: currentBlocks(r, true), F };
+  return { key, B: inLang('fr', () => currentBlocks(r)), K: customResume(key) ? null : inLang('kr', () => currentBlocks(r)), F };
 }
 /* Résumé affiché dans « Mon compte » : le même texte pour tous, sans nom */
 function memberResume(key) {
-  const p = pubInfos() ? pub().rows[key] || { key, invalid: true, msg: 'Le résumé de ce mois n’est pas encore publié. Il arrivera avec la prochaine connexion à Internet.' } : resumeRow(key);
-  return p.invalid ? p : { key, B: p.B, ctx: { F: p.F } };
+  const p = pubInfos() ? pub().rows[key] || { key, invalid: true, msg: 'Le résumé de ce mois n’est pas encore publié. Il arrivera avec la prochaine connexion à Internet.', msgK: 'Rezime mwa sa a poko pibliye. L ap parèt lè gen Entènèt.' } : resumeRow(key);
+  const kr = currentLang() === 'kr';
+  return p.invalid ? Object.assign({}, p, { msg: (kr && p.msgK) || p.msg }) : { key, B: (kr && p.K) || p.B, ctx: { F: p.F } };
 }
 function resumeBody(r, withHead) {
   if (!r) return '';
@@ -303,8 +313,8 @@ function resumeBody(r, withHead) {
 }
 function resumeText(r) {
   if (r.invalid) return musoName() + ' — ' + monthLabel(r.key) + '\n\n' + r.msg;
-  return musoName() + ' — Résumé du rapport mensuel, ' + monthLabel(r.key) + '\n\n' +
-    currentBlocks(r).filter((b) => !b.table).map((b) => (b.h ? '*' + b.h + '*' : b.p)).join('\n\n') + '\n\n' + SETTINGS.sign_tresorier + ', Trésorier';
+  return musoName() + ' — ' + L2('Résumé du rapport mensuel, ', 'Rezime rapò mansyèl la, ') + monthLabel(r.key) + '\n\n' +
+    currentBlocks(r).filter((b) => !b.table).map((b) => (b.h ? '*' + b.h + '*' : b.p)).join('\n\n') + '\n\n' + [SETTINGS.sign_tresorier, L2('Trésorier', 'Trezorye')].filter(Boolean).join(', ');
 }
 ACTIONS.rapportResume = () => {
   const r = window.__rapportResume; if (!r) return;
@@ -393,7 +403,7 @@ ACTIONS.docEdit = (id) => {
 /* Résumé du rapport mensuel visible par tous les membres, directement dans « Mon compte » */
 function lastReportMonth() {
   const inf = pubInfos(); if (inf) return inf.last || monthKey(today());
-  const withData = activityMonths().filter((k) => DB.cotisations.some((c) => monthKey(c.date) === k));
+  const withData = activityMonths().filter((k) => { const [y, m] = k.split('-').map(Number); return lastThursday(y, m - 1) <= today() && DB.cotisations.some((c) => monthKey(c.date) === k); }); // une avance n'ouvre pas un mois pas encore fini
   return withData.length ? withData[withData.length - 1] : monthKey(today());
 }
 function memberResumePanel() {
@@ -412,110 +422,17 @@ ACTIONS.mrFull = () => { STATE.rmonth = STATE.mrmonth || lastReportMonth(); go('
 function myMember() { return currentMember(); }
 function infoRow(label, val) { return '<dt>' + esc(label) + '</dt><dd>' + (val ? esc(val) : '<span class="muted">—</span>') + '</dd>'; }
 function monthsSince(d) { d = parseD(d); if (!d) return 0; const t0 = today(); return Math.max(0, (t0.getFullYear() - d.getFullYear()) * 12 + t0.getMonth() - d.getMonth()); }
-/* ---------- Présentation du haut de « Mon profil » (choisie dans Paramètres) ---------- */
-const PROFILE_STYLES = { classique: 'Classique', carte: 'Carte de membre', banniere: 'Bannière', essentiel: 'Essentiel' };
-function profileInfos(m, anc) {
-  return [['Téléphone', m.telephone], ['E-mail', m.email], ['Adresse', m.adresse], ['NIF', m.nif], ['Date de naissance', m.date_naissance], ['Profession', m.profession],
-    ['Membre depuis', m.date_adhesion ? m.date_adhesion + (anc ? ' (' + anc + ' mois)' : '') : ''], ['Poste au comité', m.is_comite ? m.comite_poste || 'Membre du comité' : '']];
-}
-function profilePhoto(m, cls) { return '<div class="' + cls + '">' + (m.photo ? '<img alt="Photo de ' + esc(memberName(m)) + '" src="' + esc(m.photo) + '">' : '<span>' + esc(initials(m)) + '</span>') + '</div>'; }
-const PROFILE_FIX = '<p class="pv-fix">Une information manque ou est fausse ? Écrivez au comité plus bas : le trésorier mettra votre fiche à jour.</p>';
-function profileTop(m, s, anc) {
-  const st = SETTINGS.profile_style || 'carte';
-  const meet = esc(longDate(nextMeeting())) + ' · ' + esc(SETTINGS.meeting_hour);
-  const infos = profileInfos(m, anc);
-  const rows = (list) => list.map((x) => '<div class="pv-row"><span>' + esc(x[0]) + '</span><b>' + (x[1] ? esc(x[1]) : '<i>—</i>') + '</b></div>').join('');
-  const pct = s.attendu ? Math.min(100, Math.round(s.total / s.attendu * 100)) : 100;
-  if (st === 'carte') {
-    // Carte verte si le membre est à jour (cotisations, amendes, prêt), rouge sinon, avec la raison
-    const loan = activeLoan(m.code); const nx = loan ? nextInstallment(loan) : null;
-    const pretRetard = !!(nx && daysBetween(today(), nx.due) < 0);
-    const why = [];
-    if (s.reste > 0) why.push('Kotizasyon an reta: ' + money(s.reste));
-    if (s.amendesDues > 0) why.push('Amand pou peye: ' + money(s.amendesDues));
-    if (pretRetard) why.push('Mansyalite prè an reta');
-    const ok = !why.length;
-    // Exercice en cours (1er avril → 31 mars), mois cotisés, présences
-    const fsd = parseD(RULES.fiscal_start) || new Date(2026, 3, 1); const td = today();
-    const ey = td.getMonth() >= fsd.getMonth() ? td.getFullYear() : td.getFullYear() - 1;
-    const nbM = num(RULES.nb_cotisations_attendues); const paidM = COT() ? Math.min(nbM, Math.floor(s.total / COT() + 1e-9)) : 0;
-    return '<section class="pv-card-wrap"><div class="pv-card ' + (ok ? 'is-ok' : 'is-late') + '">' +
-        '<div class="pv-card-top"><span class="pv-logo">' + logoImg('') + '</span><span class="pv-brand">' + esc(musoName()) + '<small>Mityèl solidarite</small></span><span class="pv-kind">Kat manm<small>Egzèsis ' + ey + '-' + (ey + 1) + '</small></span></div>' +
-        '<div class="pv-card-main">' + profilePhoto(m, 'pv-ph') +
-          '<div class="pv-card-id"><div class="pv-nm">' + esc(memberName(m)) + '</div>' +
-          '<div class="pv-code">' + m.code + '</div>' +
-          '<div class="pv-tags"><span class="pv-tag ' + (m.statut === 'Actif' ? 'ok' : '') + '">' + esc(m.statut) + '</span>' + (m.is_comite ? '<span class="pv-tag gold">' + esc(m.comite_poste || 'Comité') + '</span>' : '') + '</div></div></div>' +
-        '<div class="pv-mini"><div><b class="num">' + fmt(s.verte) + '</b><span>Epay (HTG)</span></div><div><b class="num">' + paidM + '/' + nbM + '</b><span>Mwa peye</span></div><div><b class="num">' + s.presents + '/' + s.meetings.length + '</b><span>Reyinyon</span></div></div>' +
-        '<div class="pv-state">' + (ok ? '✓ A jou' : '! Pa a jou') + '<small>' + (ok ? 'Kotizasyon, amand ak prè: tout peye' : esc(why.join(' · '))) + '</small></div>' +
-        '<div class="pv-card-foot"><span>Manm depi ' + esc(m.date_adhesion || '—') + (anc ? ' · ' + anc + ' mwa' : '') + '</span><span>' + esc(musoPlace()) + '</span></div>' +
-      '</div>' +
-      '<div class="pv-tiles"><div class="pv-tile pay"><span>' + t('to_pay') + '</span><b class="num">' + money(s.totalAVerser) + '</b><small>pwochen reyinyon</small></div>' +
-        '<div class="pv-tile"><span>' + t('next_meeting') + '</span><b>' + meet + '</b><small>' + (s.reste ? 'Reta: ' + money(s.reste) : 'Kotizasyon a jou') + '</small></div></div>' +
-      '<details class="panel pv-more pv-info"><summary>Mes informations personnelles</summary><div class="pv-rows">' + rows(infos) + '</div>' + PROFILE_FIX + '</details></section>';
-  }
-  if (st === 'banniere') {
-    return '<section class="panel pv-ban"><div class="pv-cover"></div>' + profilePhoto(m, 'pv-ph') +
-      '<div class="pv-ban-id"><div class="pv-nm">' + esc(memberName(m)) + '</div>' +
-        '<div class="pv-tags"><span class="pv-tag line">' + m.code + '</span><span class="pv-tag ' + (m.statut === 'Actif' ? 'ok' : '') + '">' + esc(m.statut) + '</span>' + (m.is_comite ? '<span class="pv-tag gold">' + esc(m.comite_poste || 'Comité') + '</span>' : '') + '</div></div>' +
-      '<div class="pv-stats"><div><b class="num">' + fmt(s.verte) + '</b><span>Epay (Kès Vèt)</span></div><div><b class="num">' + fmt(s.total) + '</b><span>Total vèse</span></div><div class="pay"><b class="num">' + fmt(s.totalAVerser) + '</b><span>' + t('to_pay') + '</span></div></div>' +
-      '<div class="pv-meet">' + t('next_meeting') + ' : <b>' + meet + '</b></div>' +
-      '<div class="pv-grid">' + infos.map((x) => '<div class="pv-cell"><span>' + esc(x[0]) + '</span><b>' + (x[1] ? esc(x[1]) : '<i>—</i>') + '</b></div>').join('') + '</div>' + PROFILE_FIX + '</section>';
-  }
-  if (st === 'essentiel') {
-    const prenom = (m.prenom || memberName(m)).split(' ')[0];
-    return '<section class="pv-ess"><div class="pv-hello">' + profilePhoto(m, 'pv-ph') + '<div><div class="pv-hi">Bonjou, ' + esc(prenom) + '</div><div class="pv-sub">' + m.code + ' · ' + esc(m.statut) + (m.is_comite ? ' · ' + esc(m.comite_poste || 'Comité') : '') + '</div></div></div>' +
-      '<div class="pv-due"><div class="pv-due-l"><span>Pou pote nan pwochen reyinyon an</span><b class="num">' + money(s.totalAVerser) + '</b><small>' + meet + '</small></div>' +
-        '<div class="pv-due-r"><div><span>Kotizasyon</span><b class="num">' + money(s.cotMois) + '</b></div>' + (s.loanDue ? '<div><span>Mansyalite prè</span><b class="num">' + money(s.loanDue.du) + '</b></div>' : '') + (s.reste ? '<div><span>Reta</span><b class="num">' + money(s.reste) + '</b></div>' : '') + (s.amendesDues ? '<div><span>Amand</span><b class="num">' + money(s.amendesDues) + '</b></div>' : '') + '</div></div>' +
-      '<div class="pv-prog"><div class="pv-prog-h"><span>Kotizasyon ane a</span><b class="num">' + money(s.total) + ' / ' + money(s.attendu) + '</b></div><div class="pv-bar"><i style="width:' + pct + '%"></i></div></div>' +
-      '<details class="panel pv-more"><summary>Mes informations personnelles</summary><div class="pv-rows">' + rows(infos) + '</div>' + PROFILE_FIX + '</details></section>';
-  }
-  return '<section class="panel profile" data-style="classique"><div class="profile-head">' +
-      '<div class="profile-photo">' + (m.photo ? '<img alt="Photo de ' + esc(memberName(m)) + '" src="' + esc(m.photo) + '">' : '<span>' + esc(initials(m)) + '</span>') + '</div>' +
-      '<div class="profile-id"><div class="nm">' + esc(memberName(m)) + '</div>' +
-        '<div class="muted" style="margin:4px 0 10px"><span class="code">' + m.code + '</span> · ' + statusBadge(m.statut) + (m.is_comite ? ' <span class="badge b-navy">' + esc(m.comite_poste || 'Comité') + '</span>' : '') + '</div>' +
-        '<div class="profile-due"><div><div class="lbl">' + t('next_meeting') + '</div><b>' + esc(longDate(nextMeeting())) + '</b> · ' + esc(SETTINGS.meeting_hour) + '</div>' +
-        '<div><div class="lbl">' + t('to_pay') + '</div><span class="num" style="font-size:22px;font-weight:800;color:var(--orange)">' + money(s.totalAVerser) + '</span></div></div></div></div>' +
-      '<div class="panel-body" style="border-top:1px solid var(--line-soft)"><dl class="dl profile-dl">' +
-        infoRow('Téléphone', m.telephone) + infoRow('E-mail', m.email) + infoRow('Adresse', m.adresse) + infoRow('NIF', m.nif) +
-        infoRow('Date de naissance', m.date_naissance) + infoRow('Profession', m.profession) +
-        infoRow('Membre depuis', m.date_adhesion ? m.date_adhesion + (anc ? ' (' + anc + ' mois)' : '') : '') + infoRow('Poste au comité', m.is_comite ? m.comite_poste || 'Membre du comité' : '') +
-      '</dl><div class="muted" style="font-size:11.5px;margin-top:8px">Une information manque ou est fausse ? Écrivez au comité ci-dessous : le trésorier mettra votre fiche à jour.</div></div></section>';
-}
-/* Mon profil : grande photo, informations personnelles, situation, présences, réunions, messages au comité */
-PAGES.moncompte = function () {
-  const m = myMember(); if (!m) return '';
-  const s = memberStats(m.code);
-  const aNoter = m.is_comite ? DB.demandes_pret.filter((d) => d.statut === 'En attente' && d.code_membre !== m.code) : [];
-  const anc = monthsSince(m.date_adhesion);
-  return loanBanner(m.code) + profileTop(m, s, anc) +
-        (aNoter.length ? panel('Demandes à évaluer (comité)', table(['N°', 'Membre', ['Demandé', 'n'], 'Ma note', ''], aNoter.map((d) => {
-      const n = d.evaluation && d.evaluation.notes_comite ? d.evaluation.notes_comite[m.code] : undefined;
-      return '<tr><td class="code">#' + d.id + '</td><td>' + esc(nameOf(d.code_membre)) + '</td><td class="n">' + fmt(d.montant_demande) + '</td><td>' + (n === undefined ? '<span class="badge b-orange">à donner</span>' : '<b class="num">' + fmt(n) + '/' + GRILLE.pts_comite + '</b>') + '</td>' +
-        '<td class="act"><button class="btn btn-sm btn-accent" data-act="demEval" data-id="' + d.id + '">' + (n === undefined ? 'Donner ma note' : 'Voir / modifier') + '</button></td></tr>';
-    })), { flush: true }) : '') +
-    '<div class="kpis">' + kpi('Caisse Verte', fmt(s.verte) + ' <small>HTG</small>', 'mon épargne', 'green') + kpi('Caisse Rouge', fmt(s.rouge) + ' <small>HTG</small>', 'solidarité', 'red') +
-      kpi('Total versé', fmt(s.total) + ' <small>HTG</small>', '', 'navy') + kpi('Reste dû', fmt(s.reste) + ' <small>HTG</small>', s.statut, s.reste ? 'orange' : 'green') + '</div>' +
-    '<div class="grid-2"><div>' +
-      panel('Situation à ce jour', '<dl class="dl">' +
-        '<dt>Mois dus</dt><dd class="num">' + RULES.nb_cotisations_attendues + ' × ' + fmt(COT()) + '</dd><dt>Attendu</dt><dd class="num">' + money(s.attendu) + '</dd>' +
-        '<dt>Versé</dt><dd class="num">' + money(s.total) + '</dd><dt>Retard</dt><dd class="num">' + money(s.reste) + '</dd>' +
-        '<dt>Amendes dues</dt><dd class="num">' + money(s.amendesDues) + cotLateDetail(s) + '</dd><dt>Cotisation du mois</dt><dd class="num">' + money(s.cotMois) + '</dd>' +
-        (s.loanDue ? '<dt>Mensualité de prêt</dt><dd class="num">' + money(s.loanDue.du) + '</dd>' : '') +
-        '<dt><b>Total à verser</b></dt><dd class="num"><b style="color:var(--orange)">' + money(s.totalAVerser) + '</b></dd></dl>', { meta: 'prochaine réunion' }) +
-      panel('Présences aux réunions', attendanceSummary(s)) +
-    '</div><div>' + memberMeetingsPanel(m) + memberCommPanel(m) + '</div></div>';
-};
 PAGES.mesannonces = function () {
   const m = myMember(); if (!m) return '';
-  const ann = (DB.annonces || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const ann = noticesSorted();
   const html = pageHead(t('g_compte'), t('mesannonces'), ann.length + ' annonce(s) du comité', canPostAnnonce() ? '<button class="btn btn-primary" data-act="annNew">Publier une annonce</button>' : '') +
-    (ann.length ? ann.map((a) => '<div class="panel" style="border-left:3px solid var(--orange)"><div class="panel-head"><h2>' + (!(a.seen || []).includes(m.code) ? '<span class="badge b-red">Nouveau</span> ' : '') + esc(a.titre) + '</h2>' +
+    reminderPanel() + (ann.length ? ann.map((a) => '<div class="panel" style="border-left:3px solid var(--orange)"><div class="panel-head"><h2>' + (!(a.seen || []).includes(m.code) ? '<span class="badge b-red">Nouveau</span> ' : '') + esc(a.titre) + '</h2>' +
       '<span class="meta">' + esc(a.by_name) + ' · ' + esc(fmtDT(a.date)) + '</span></div><div class="panel-body" style="white-space:pre-wrap">' + esc(a.texte) + '</div></div>').join('')
       : '<div class="panel"><div class="empty">Aucune annonce pour le moment.</div></div>');
   markMemberRead(m.code, 'annonces');
   return html;
 };
-PAGES.monresume = function () { return pageHead(t('g_compte'), t('monresume'), 'Présenté par le trésorier, signé par la présidente') + memberResumePanel(); };
+PAGES.monresume = function () { return pageHead(t('g_compte'), t('monresume'), 'Présenté par le trésorier, signé par la présidente', memberResume(STATE.mrmonth || lastReportMonth()).invalid ? '' : pdfBtn('rez')) + memberResumePanel(); };
 PAGES.meligibilite = function () {
   const m = myMember(); if (!m) return '';
   const s = memberStats(m.code); const sc = creditScore(m.code);
@@ -606,7 +523,6 @@ PAGES.parametres = function () {
       field('Début de l’exercice comptable', input('fiscal_start', RULES.fiscal_start, 'type="date"'), '', 'Exercice actuel : ' + esc(fiscalLabel()) + '. Exercice de la mutuelle : 1er avril → 31 mars (indépendant de l’exercice fiscal haïtien).') +
       field('Démarrage de la mutuelle', input('mutuelle_start', RULES.mutuelle_start, 'type="date"')) +
       field('Heure de la réunion', input('meeting_hour', SETTINGS.meeting_hour, 'type="time"'), '', 'Dernier jeudi du mois.') +
-      field('Présentation de « Mon profil »', '<select name="profile_style">' + Object.keys(PROFILE_STYLES).map((k) => '<option value="' + k + '"' + ((SETTINGS.profile_style || 'classique') === k ? ' selected' : '') + '>' + PROFILE_STYLES[k] + '</option>').join('') + '</select>', '', 'La même présentation pour tous les membres.') +
       field('Signature — Présidente', input('sign_presidente', SETTINGS.sign_presidente)) + field('Signature — Trésorier', input('sign_tresorier', SETTINGS.sign_tresorier)) +
       '<div class="full" style="display:flex;gap:12px;align-items:center">' + (logoImg() ? '<span style="width:56px;height:56px;display:inline-block">' + logoImg().replace('<img', '<img style="width:56px;height:56px;object-fit:contain"') + '</span>' : '') +
         '<button type="button" class="btn btn-sm" data-act="pickLogo">Changer le logo</button>' + (SETTINGS.logo ? '<button type="button" class="btn btn-sm" data-act="resetLogo">Logo d’origine</button>' : '') + '</div>' +
@@ -654,7 +570,7 @@ PAGES.parametres = function () {
       '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveAlarmes">' + t('save') + '</button></div></form>';
   }
   return pageHead('Outils', t('parametres'), 'Version ' + APP_VERSION) +
-    '<div class="tabs no-print">' + tabs.map((x) => '<button class="' + (x[0] === tab ? 'on' : '') + '" data-act="ptab" data-id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + body;
+    fingerprintRow() + '<div class="tabs no-print">' + tabs.map((x) => '<button class="' + (x[0] === tab ? 'on' : '') + '" data-act="ptab" data-id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + body;
 };
 function formOf(el) { return formData(el.closest('form')); }
 ACTIONS.ptab = (id) => { STATE.ptab = id; render(); };
@@ -662,7 +578,7 @@ ACTIONS.saveGeneral = (_i, el) => {
   const v = formOf(el);
   if (!v.muso_nom.trim()) { toast('Le nom de la mutuelle est obligatoire.', 'err'); return; }
   SETTINGS.muso_nom = v.muso_nom.trim(); SETTINGS.muso_long = v.muso_long.trim(); SETTINGS.muso_lieu = v.muso_lieu.trim();
-  SETTINGS.lang = v.lang; SETTINGS.meeting_hour = v.meeting_hour || '17:00'; if (v.profile_style) SETTINGS.profile_style = v.profile_style; SETTINGS.sign_presidente = v.sign_presidente; SETTINGS.sign_tresorier = v.sign_tresorier;
+  SETTINGS.lang = v.lang; SETTINGS.meeting_hour = v.meeting_hour || '17:00'; SETTINGS.sign_presidente = v.sign_presidente; SETTINGS.sign_tresorier = v.sign_tresorier;
   RULES.fiscal_start = v.fiscal_start || RULES.fiscal_start; RULES.mutuelle_start = v.mutuelle_start || RULES.mutuelle_start;
   saveSettings(); saveRules(); toast('Paramètres enregistrés.', 'ok'); render();
 };

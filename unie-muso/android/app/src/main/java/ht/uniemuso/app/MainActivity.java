@@ -1,15 +1,16 @@
 package ht.uniemuso.app;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.provider.MediaStore;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -19,20 +20,24 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
+import androidx.fragment.app.FragmentActivity;
 import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /** Fenêtre unique : l'application HTML UNIE-MUSO dans une WebView, avec le pont natif « UnieNative ». */
-public class MainActivity extends Activity {
+public class MainActivity extends FragmentActivity {
     static final String CHANNEL = "uniemuso-rappels";
     private static final int REQ_FILE = 41;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private File cameraShot;
     private boolean pageReady = false;
     String pendingImport = "";
 
@@ -74,7 +79,23 @@ public class MainActivity extends Activity {
                 String[] types = params.getAcceptTypes();
                 boolean images = types != null && types.length > 0 && types[0].startsWith("image");
                 i.setType(images ? "image/*" : "*/*");
-                try { startActivityForResult(Intent.createChooser(i, "Choisir un fichier"), REQ_FILE); }
+                Intent ch = Intent.createChooser(i, images ? "Photo" : "Choisir un fichier");
+                cameraShot = null;
+                if (images) try {
+                    // « Appareil photo » proposé à côté des images : la photo est écrite dans le cache de l'application
+                    File dir = new File(getCacheDir(), "partage");
+                    dir.mkdirs();
+                    File shot = new File(dir, "photo.jpg");
+                    shot.delete();
+                    Uri out = FileProvider.getUriForFile(MainActivity.this, "ht.uniemuso.app.files", shot);
+                    Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    cam.putExtra(MediaStore.EXTRA_OUTPUT, out);
+                    cam.setClipData(ClipData.newRawUri("", out));
+                    cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    ch.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    cameraShot = shot;
+                } catch (Exception e) { /* sans appareil photo : choix d'une image seulement */ }
+                try { startActivityForResult(ch, REQ_FILE); }
                 catch (Exception e) { fileCallback = null; return false; }
                 return true;
             }
@@ -127,7 +148,11 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_FILE && fileCallback != null) {
-            Uri[] res = (resultCode == RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
+            Uri[] res = null;
+            if (resultCode == RESULT_OK) {
+                if (data != null && data.getData() != null) res = new Uri[]{data.getData()};
+                else if (cameraShot != null && cameraShot.length() > 0) res = new Uri[]{FileProvider.getUriForFile(this, "ht.uniemuso.app.files", cameraShot)};
+            }
             fileCallback.onReceiveValue(res);
             fileCallback = null;
         }

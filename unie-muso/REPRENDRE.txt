@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.0.0 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.1.0 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -29,7 +29,7 @@ DÉPÔT
 ORGANISATION DES FICHIERS
 -------------------------
 src/index.html          gabarit (emplacements __FONTS__ __CSS__ __LOGO__ __VENDOR__ __JS__)
-src/styles.css          styles (marine #1A3A6B, orange #E8650A, vert #2E7D32, rouge #C62828)
+src/styles.css          styles (marine #1A3A6B, orange #E8650A, pas de vert, rouge #C62828)
 src/js/00-docs-data.js  textes des statuts et du règlement intérieur
 src/js/01-core.js       données, règles par défaut (amendes, exercice 1er avril), réglages
 src/js/02-calc.js       calculs : présences, quorum, cotisations, prêts, grille de crédit,
@@ -44,11 +44,20 @@ src/js/08a-rows.js      fiches : une par cotisation, prêt, remboursement… (nu
                         fusion, droits de lecture et d'écriture par rôle)
 src/js/08b-files.js     reçus et ordres du jour gardés sur le serveur, pas sur les téléphones
 src/js/09-online.js     version en ligne (Firebase Auth + Firestore, synchro automatique)
+src/js/10-design.js     carte de membre (recto verso, ruban, rouge si retard), profil, liste des membres
+src/js/11-scanner.js    scanner de fiche dans l'appareil (coins, redressement, contraste)
+src/js/12-slips.js      fiches de dépôt des membres : envoi, vérification, répartition, moyens de paiement
+src/js/13-deposits.js   espèces en main du trésorier et dépôts à la banque vérifiés par le comité
+src/js/14-documents.js  documents et PDF sur l'appareil (jsPDF)
+src/js/15-creole.js, 15b-creole-pages.js  dictionnaires créoles et traduction des pages (krText, toCreole)
+src/js/16-notices.js    annonces automatiques (prêt approuvé, réunion) et rappels 7, 3, 1, 0 jours
+src/js/17-fingerprint.js  empreinte digitale (écrans) ; Android : Fingerprint.java
 src/js/99-boot.js       démarrage
 src/private/            PRIVÉ, ignoré par Git : seed.json (données du trésorier),
                         rules.json, settings.json, users.json (nom et code du
                         trésorier), firebase.json, keystore-pass.txt
-firebase/firestore.rules  règles de sécurité (version 4 : À PUBLIER avant d'installer la 4.0.0)
+firebase/firestore.rules  règles de sécurité (version 4.1 : À PUBLIER avant d'installer la 4.1.0)
+vendor/jspdf/           jsPDF 2.5.2 + AutoTable 3.8.4 (MIT), toujours embarqués
 vendor/firebase/        SDK Firebase compat 10.14.1 embarqué (hors ligne)
 assets/                 logo, icônes, police Plus Jakarta Sans
 electron/               application Windows (Electron 33)
@@ -160,6 +169,15 @@ POINTS TECHNIQUES IMPORTANTS
   identique au classeur Excel au 29/10/2026 (balance 265 450 / 265 450, bilan 241 900).
 - Interface : toujours « membre » (jamais « sociétaire »), police 13 px, pas d'emoji
   (sauf 📥 sur la bannière d'import), pas de fond crème ni de terracotta.
+
+- 4.1.0 : empreinte digitale Android. Clé AES-256/GCM dans Android Keystore
+  (setUserAuthenticationRequired, setInvalidatedByBiometricEnrollment), BiometricPrompt BIOMETRIC_STRONG
+  avec CryptoObject : le mot de passe est chiffré, seule l'empreinte débloque la clé. Un seul compte par
+  téléphone. Retirée si une empreinte est ajoutée ou si le mot de passe change ; empreinte active =
+  la session n'est plus rouverte seule au démarrage. NON essayé sur un vrai téléphone.
+  Le numéro de compte bancaire est seulement dans src/private/settings.json (clé « pay »), jamais dans Git.
+  Collections nouvelles : fiches (membre concerné + personnes autorisées, PAS la secrétaire), depots (comité).
+- La copie visible Documents/UNIE-MUSO ne contient plus de mot de passe (copie complète : privée).
 
 RESTE À FAIRE (détail dans CAHIER-DES-CHARGES.txt)
 --------------------------------------------------

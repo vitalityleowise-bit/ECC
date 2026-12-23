@@ -2,7 +2,7 @@
    Pages : graphiques, tableau de bord, membres, cotisations, prévisions
    ========================================================================= */
 const PAGES = {};
-const C = { navy: '#1A3A6B', orange: '#E8650A', green: '#2E7D32', red: '#C62828', grey: '#9AA4B2' };
+const C = { navy: '#1A3A6B', orange: '#E8650A', green: '#1F5FA8', red: '#C62828', grey: '#9AA4B2' };
 
 /* ---------- Graphiques SVG (sans dépendance) ---------- */
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
@@ -118,26 +118,7 @@ function fiscalLabel(d) {
 }
 
 /* ---------- Membres ---------- */
-PAGES.membres = function () {
-  if (STATE.param) return memberSheet(STATE.param);
-  const q = (STATE.q || '').toLowerCase();
-  const list = DB.members.slice().sort(sortByCode).filter((m) => !q || (m.code + ' ' + memberName(m) + ' ' + m.telephone).toLowerCase().includes(q));
-  const rows = list.map((m) => {
-    const s = memberStats(m.code);
-    return '<tr class="clickable" data-act="openMember" data-id="' + m.code + '"><td class="code">' + m.code + '</td><td><div class="who-cell">' + avatar(m, true) +
-      '<span>' + (m.nom ? esc(memberName(m)) : '<span class="muted">Nom à compléter</span>') + '</span></div></td>' +
-      '<td>' + esc(m.telephone || '') + '</td><td class="num">' + esc(m.date_adhesion || '—') + '</td>' +
-      '<td class="n">' + fmt(s.total) + '</td><td>' + statusBadge(s.statut) + '</td>' +
-      '<td>' + (m.is_comite ? '<span class="badge b-navy">' + esc(m.comite_poste || 'Comité') + '</span>' : '') + '</td>' +
-      '<td>' + statusBadge(m.statut) + '</td></tr>';
-  });
-  return pageHead('Gestion', t('membres'), DB.members.length + ' membres · triés par code',
-    canEdit() ? '<button class="btn btn-primary" data-act="newMember">Nouveau membre</button>' : '') +
-    '<section class="panel"><div class="toolbar"><input type="search" placeholder="Rechercher un membre…" value="' + esc(STATE.q || '') + '" data-change="searchMember" style="min-width:220px"></div>' +
-    table(['Code', 'Nom', 'Téléphone', 'Adhésion', ['Versé', 'n'], 'Cotisation', 'Comité', 'Statut'], rows) + '</section>' + attendanceRegister();
-};
 ACTIONS.searchMember = (_id, el) => { STATE.q = el.value; render(); };
-ACTIONS.openMember = (code) => { STATE.page = 'membres'; STATE.param = code; render(); window.scrollTo(0, 0); };
 function memberSheet(code) {
   const m = getMember(code); if (!m) return '<div class="empty">Membre introuvable.</div>';
   const s = memberStats(code); const sc = creditScore(code);
@@ -289,6 +270,7 @@ function saveCot(d, id, sure) {
     });
     return false;
   }
+  if (old && old.dep) { rec.dep = old.dep; rec.mode = CASH; } // déjà déposé à la banque : le lien reste
   if (!putRow('cotisations', id, rec)) return true;
   if (saveDB()) toast('Cotisation enregistrée.', 'ok');
   render();
@@ -433,7 +415,8 @@ ACTIONS.selNone = (kind) => { selSet(kind).clear(); render(); };
 ACTIONS.selMode = (key) => {
   const kind = key.slice(0, key.indexOf(':')); const mode = key.slice(key.indexOf(':') + 1);
   const s = selSet(kind); const arr = selArray(kind);
-  const items = [...s].map((i) => arr[i]).filter(Boolean);
+  const items = [...s].map((i) => arr[i]).filter((x) => x && !x.dep); // les espèces déjà déposées gardent leur dépôt
+  if (!items.length) { toast(L2('Ces lignes font partie d’un dépôt : annulez d’abord le dépôt.', 'Liy sa yo nan yon depo: anile depo a anvan.'), 'err'); return; }
   const total = sum(items, (x) => kind === 'cot' ? num(x.verte) + num(x.rouge) : x.montant);
   confirmBox('Changer le mode de paiement', items.length + ' ' + (kind === 'cot' ? 'cotisation(s)' : 'amende(s)') + ' pour <b class="num">' + money(total) + '</b> passeront en <b>' + esc(mode) + '</b>.<br><span class="muted">Le journal, la caisse et la banque seront recalculés.</span>', () => {
     items.forEach((x) => { x.mode = mode; });

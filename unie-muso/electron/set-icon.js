@@ -17,7 +17,8 @@ vi.setStringValues(lang, {
   FileDescription: 'UNIE-MUSO', ProductName: 'UNIE-MUSO', CompanyName: 'UNIE-MUSO', InternalName: 'UNIE-MUSO',
   OriginalFilename: 'UNIE-MUSO.exe', LegalCopyright: 'UNIE-MUSO, Petit-Goave',
 });
-vi.setFileVersion(3, 8, 3, 0, 1033); vi.setProductVersion(3, 8, 3, 0, 1033);
+const v = require('./package.json').version.split('.').map(Number);
+vi.setFileVersion(v[0], v[1], v[2], 0, 1033); vi.setProductVersion(v[0], v[1], v[2], 0, 1033);
 vi.outputToResourceEntries(resource.entries);
 resource.outputResource(exeObj);
 fs.writeFileSync(exe, Buffer.from(exeObj.generate()));

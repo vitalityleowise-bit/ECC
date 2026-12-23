@@ -81,6 +81,8 @@ function stampOldRows(db) {
 /* Un remboursement est reconnu par son numéro de mensualité : une valeur absente ou répétée (vieux fichier) est corrigée */
 function fixPayments(db) {
   (db.prets || []).forEach((p) => {
+    // Une fiche de dépôt ne paie qu'une seule fois la mensualité, même acceptée sur deux appareils en même temps
+    const fi = new Set(); if (p.payments) p.payments = p.payments.filter((x) => !x.fi || (!fi.has(x.fi) && fi.add(x.fi)));
     const l = p.payments || []; const seen = new Set();
     l.forEach((x) => { if (x.n !== undefined && x.n !== '' && isFinite(+x.n) && !seen.has(+x.n)) seen.add(+x.n); else x.n = null; });
     l.forEach((x) => { if (x.n === null) { let n = 1; while (seen.has(n)) n++; x.n = n; seen.add(n); } });

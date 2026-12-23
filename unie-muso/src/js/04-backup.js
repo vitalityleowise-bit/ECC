@@ -30,6 +30,10 @@ function buildBackup(kind) {
   if (b.kind === 'complet') b.users = USERS;
   return b;
 }
+/* Copie posée dans un dossier que d'autres applications peuvent lire : ni compte, ni mot de passe */
+function withoutPasswords(b) {
+  const o = Object.assign({}, b, { data: Object.assign({}, b.data, { members: (b.data.members || []).map((m) => Object.assign({}, m, { portal_password: '' })) }) }); delete o.users; return o;
+}
 function backupName(ext, kind) {
   return 'uniemuso-' + (kind === 'membres' ? 'membres-' : 'backup-') + toISO(today()) + '.' + (ext || 'json');
 }
@@ -47,8 +51,11 @@ function persistNative() {
   try {
     const json = JSON.stringify(buildBackup('complet'));
     UnieNative.saveData(json);
+    const split = !!UnieNative.splitCopy; const seen = split ? JSON.stringify(withoutPasswords(buildBackup('complet'))) : json;
+    // Android : le fichier interne est privé ; la copie visible dans Documents ne contient aucun mot de passe
+    if (split) UnieNative.saveFile('donnees-uniemuso.unimiso', seen);
     const dayKey = 'uniemuso-daily-' + toISO(today());
-    if (!store.raw(dayKey)) { UnieNative.saveFile('sauvegardes/' + backupName('unimiso'), json); store.rawSet(dayKey, '1'); }
+    if (!store.raw(dayKey)) { UnieNative.saveFile('sauvegardes/' + backupName('unimiso'), seen); store.rawSet(dayKey, '1'); }
   } catch (e) { console.error('[UNIE-MUSO] écriture du dossier impossible', e); }
 }
 /* Les fonctions save* d'origine sont enveloppées pour suivre la date de modification */
@@ -93,7 +100,11 @@ function applyBackup(objOrParsed, opts) {
   // Fichier « membres » (ancien ou nouveau) : jamais les données des autres sur ce téléphone
   const only = p.kind === 'membres';
   if (only) { if (p.obj.resumes) { pub().rows = p.obj.resumes; savePub(); } }
-  else DB = normalizeDB(clone(p.data));
+  else {
+    // Une copie sans mots de passe ne vide pas ceux de cet appareil
+    const pw = {}; if (DB) (DB.members || []).forEach((m) => { pw[m.code] = m.portal_password; });
+    DB = normalizeDB(clone(p.data)); if (!p.users) DB.members.forEach((m) => { if (!m.portal_password && pw[m.code]) m.portal_password = pw[m.code]; });
+  }
   if (p.users && p.kind === 'complet' && !opts.keepUsers) USERS = p.users;
   if (p.rules) RULES = migrateRules(p.rules);
   if (p.grille) GRILLE = migrateGrille(p.grille);
@@ -157,7 +168,8 @@ async function withFiles(b) {
   const one = async (v) => { try { return await fileData(v); } catch (_e) { miss++; return v; } };
   for (const d of b.data.depenses || []) if (isFileRef(d.recu)) d.recu = await one(d.recu);
   for (const r of b.data.reunions || []) if (r.odj && isFileRef(r.odj.data)) r.odj.data = await one(r.odj.data);
-  if (miss) toast(miss + ' reçu(s) ou ordre(s) du jour sont restés sur le serveur : refaites la sauvegarde avec Internet pour les inclure.', 'warn');
+  for (const x of (b.data.fiches || []).concat(b.data.depots || [])) for (const k of ['img', 'org']) if (isFileRef(x[k])) x[k] = await one(x[k]);
+  if (miss) toast(miss + ' fichier(s) (reçus, fiches, ordres du jour) sont restés sur le serveur : refaites la sauvegarde avec Internet pour les inclure.', 'warn');
   return b;
 }
 async function exportBackup(ext, kind, share) {

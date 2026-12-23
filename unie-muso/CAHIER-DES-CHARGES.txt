@@ -298,4 +298,20 @@ R. PLUSIEURS PERSONNES EN MÊME TEMPS, CONFIDENTIALITÉ — FAIT en 4.0.0 (23/12
        envoyées montrées avant de décider.
    Essais : serveur de test local, données inventées, jusqu'à 50 appareils simulés.
    RESTE : essai sur de vrais téléphones, puis 3 à 5 personnes avec le carnet en parallèle.
-   Le nouveau design (maquette) n'est pas appliqué : attend l'accord du trésorier.
+   Le nouveau design (maquette) est appliqué en 4.1.0 (section S).
+
+S. NOUVEAU DESIGN, FICHES, ESPÈCES, EMPREINTE — FAIT en 4.1.0 (23/12/2026)
+   1. Carte de membre recto verso (logo pâle, ruban, rouge si retard), menu avec icônes, écrans en
+      français et en créole.
+   2. Fiche de dépôt : photo scannée dans l'appareil, numéro de compte comparé, montant écrit par le
+      membre, 2 signatures confirmées. Une personne autorisée retape le montant vu, répartit l'argent
+      (Rouge, Verte, amende, prêt) ou refuse avec une raison. Jamais sa propre fiche. Secrétaire : non.
+   3. Espèces reçues, dépôt à la banque avec photo, raison si l'argent manque, vérification par le comité.
+   4. Résumé du mois et rapport : aucun nom de membre. Simple membre : résumé et sa propre fiche.
+   5. Prêt approuvé : annonce à tous avec nom, montant et mois. Réunions et annonces : le bandeau
+      revient jusqu'à la lecture ; rappels 7, 3, 1 et 0 jours (alarmes du téléphone).
+   6. PDF : résumé, résultats, bilan, balance, fiche d'un membre ou de tous.
+   7. Empreinte digitale sur Android (clé dans Android Keystore), activée ou non dans Paramètres.
+   PAS FAIT : lecture automatique du montant sur la photo et assistant (service d'IA à choisir) ;
+   notifications application fermée autres que les rappels de réunion (formule Blaze) ; mise à jour
+   automatique (section P) ; version iPhone.

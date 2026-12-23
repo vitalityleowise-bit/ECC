@@ -5,7 +5,7 @@ const I18N = {
   fr: {
     g_gestion: 'Gestion', g_compte: 'Mon compte', g_comm: 'Communication', mesannonces: 'Annonces du comité', monresume: 'Résumé du rapport mensuel', meligibilite: 'Éligibilité au prêt', monpret: 'Prêt en cours', mesdemandes: 'Mes demandes de prêt', mescotisations: 'Historique des cotisations', reunions: 'Réunions et quorum', messages: 'Messages et suggestions', dons: 'Dons et subventions', plancomptable: 'Plan comptable', g_treso: 'Trésorerie', g_compta: 'Comptabilité', g_rapports: 'Rapports', g_docs: 'Documents', g_outils: 'Outils',
     dashboard: 'Tableau de bord', membres: 'Membres', cotisations: 'Cotisations', previsions: 'Prévisions', prets: 'Prêts & remboursements',
-    demandes: 'Demandes de prêt', grille: 'Grille de crédit', depenses: 'Dépenses', stats: 'Statistiques', moncompte: 'Mon profil',
+    demandes: 'Demandes de prêt', grille: 'Grille de crédit', depenses: 'Dépenses', stats: 'Statistiques', moncompte: 'Mon profil', voyefich: 'Envoyer ma fiche', fiches: 'Fiches à vérifier', kach: 'Espèces et dépôts', rapobilan: 'Rapports et bilan', modepaye: 'Moyens de paiement',
     caisse: 'Caisse', banque: 'Banque', journal: 'Journal', balance: 'Balance', bilan: 'Bilan', resultats: 'État résultats',
     rapport: 'Rapport mensuel', statuts: 'Statuts', reglement: 'Règlement interne', sauvegarde: 'Sauvegarde', parametres: 'Paramètres',
     login_title: 'Connexion', login_id: 'Identifiant', login_pwd: 'Mot de passe', login_btn: 'Se connecter', show: 'Voir', hide: 'Masquer',
@@ -18,7 +18,7 @@ const I18N = {
   kr: {
     g_gestion: 'Jesyon', g_compte: 'Kont mwen', g_comm: 'Kominikasyon', mesannonces: 'Anons komite a', monresume: 'Rezime rapò mansyèl la', meligibilite: 'Kalifikasyon pou prè', monpret: 'Prè an kou', mesdemandes: 'Demann prè mwen yo', mescotisations: 'Istorik kotizasyon', reunions: 'Reyinyon ak kowòm', messages: 'Mesaj ak sijesyon', dons: 'Don ak sibvansyon', plancomptable: 'Plan kontab', g_treso: 'Trezori', g_compta: 'Kontablite', g_rapports: 'Rapò', g_docs: 'Dokiman', g_outils: 'Zouti',
     dashboard: 'Tablo jeneral', membres: 'Manm yo', cotisations: 'Kotizasyon', previsions: 'Previzyon', prets: 'Prè ak ranbousman',
-    demandes: 'Demann prè', grille: 'Grid kredi', depenses: 'Depans', stats: 'Estatistik', moncompte: 'Pwofil mwen',
+    demandes: 'Demann prè', grille: 'Grid kredi', depenses: 'Depans', stats: 'Estatistik', moncompte: 'Pwofil mwen', voyefich: 'Voye fich mwen', fiches: 'Fich pou verifye', kach: 'Kach ak depo', rapobilan: 'Rapò ak bilan', modepaye: 'Fason pou peye',
     caisse: 'Kès', banque: 'Bank', journal: 'Jounal', balance: 'Balans', bilan: 'Bilan', resultats: 'Rezilta',
     rapport: 'Rapò chak mwa', statuts: 'Estati', reglement: 'Règleman entèn', sauvegarde: 'Sovgad', parametres: 'Paramèt',
     login_title: 'Konekte', login_id: 'Idantifyan', login_pwd: 'Modpas', login_btn: 'Antre', show: 'Wè', hide: 'Kache',
@@ -40,6 +40,7 @@ function t(k, vars) {
 function toast(msg, kind) {
   let box = document.querySelector('.toasts');
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+  if (currentLang() === 'kr') msg = krText(String(msg));
   const el = document.createElement('div');
   el.className = 'toast ' + (kind || ''); el.textContent = msg; el.setAttribute('role', 'status');
   box.appendChild(el);
@@ -67,7 +68,7 @@ function openModal(opts) {
     const res = opts.onSubmit(data, form);
     if (res !== false) closeModal();
   });
-  if (opts.onOpen) opts.onOpen(back);
+  loadImages(back); if (opts.onOpen) opts.onOpen(back);
   const first = back.querySelector('input:not([type=hidden]):not([readonly]), select, textarea');
   if (first && !opts.noFocus) setTimeout(() => first.focus(), 30);
   return back;
@@ -131,11 +132,15 @@ function onLogin(e) {
   const id = (document.getElementById('lg-id').value || '').trim();
   const pwd = document.getElementById('lg-pwd').value || '';
   const err = document.getElementById('lg-err');
+  tryLogin(id, pwd, (msg) => { err.textContent = msg; }, (msg) => { err.textContent = msg; });
+}
+/* fail(message, pasInternet) ; wait(message) pendant la recherche en ligne */
+function tryLogin(id, pwd, fail, wait) {
   const key = Object.keys(USERS).find((k) => k.toLowerCase() === id.toLowerCase());
   if (key && USERS[key].pwd === pwd) { SESSION = { type: 'user', id: key }; afterLogin(); return; }
   if (memberLogin(id, pwd)) { afterLogin(); return; }
   if (typeof onlineFirstLogin === 'function' && onlineAvailable() && navigator.onLine) {
-    err.textContent = 'Recherche du compte en ligne…';
+    wait(L2('Recherche du compte en ligne…', 'N ap chèche kont lan sou Entènèt…'));
     onlineFirstLogin(id, pwd).then((ok) => {
       // Compte de gestion (trésorier) : Firebase a accepté ce mot de passe → il devient celui de cet appareil
       if (ok && key && key === 'admin') { USERS[key].pwd = pwd; saveUsers(); SESSION = { type: 'user', id: key }; afterLogin(); return; }
@@ -143,11 +148,11 @@ function onLogin(e) {
       // Firebase a accepté ce mot de passe : c'est le bon (changé par le trésorier, pas encore reçu ici)
       const m = ok && DB.members.find((x) => x.code.toLowerCase() === id.toLowerCase() && x.statut !== 'Inactif');
       if (m) { m.portal_password = pwd; store.set(KEYS.db, DB); if (memberLogin(id, pwd)) { afterLogin(); return; } }
-      err.textContent = ONLINE.loginMsg || t('login_err');
+      fail(ONLINE.loginMsg || t('login_err'), !!ONLINE.loginMsg);
     });
     return;
   }
-  err.textContent = t('login_err');
+  fail(t('login_err'), false);
 }
 function memberLogin(id, pwd) {
   const m = DB.members.find((x) => x.code.toLowerCase() === id.toLowerCase());
@@ -160,18 +165,20 @@ function afterLogin() {
   store.rawSet(KEYS.session, JSON.stringify(SESSION));
   const role = currentRole();
   STATE.page = role === 'membre' || role === 'comite' ? 'moncompte' : 'dashboard';
-  showWelcome();
+  HIDDEN.clear(); showWelcome();
   if (typeof goOnline === 'function') goOnline();
   render();
-  tryShowNotifications(true);
+  tryShowNotifications(true); fingerAfterLogin();
 }
-function logout() { if (typeof goOffline === 'function') { goOffline(); ONLINE.badPwd = false; } SESSION = null; STATE = { page: 'dashboard', param: null }; try { localStorage.removeItem(KEYS.session); } catch (_e) { /* */ } renderLogin(); }
+function logout() { if (typeof goOffline === 'function') { goOffline(); ONLINE.badPwd = false; } SESSION = null; STATE = { page: 'dashboard', param: null }; try { localStorage.removeItem(KEYS.session); } catch (_e) { /* */ } const n = document.getElementById('pnt'); if (n) n.remove(); FINGER.auto = false; FINGER.pwd = FINGER.other = false; FINGER.msg = ''; renderLogin(); }
 
 /* Pages : groupe, droits d'accès */
 const PAGE_DEFS = [
   { id: 'dashboard', g: 'g_gestion', roles: ['admin', 'editeur'] },
   { id: 'membres', g: 'g_gestion', roles: ['admin', 'editeur'] },
   { id: 'cotisations', g: 'g_gestion', roles: ['admin', 'editeur'] },
+  { id: 'fiches', g: 'g_gestion', roles: ['admin', 'editeur'] },
+  { id: 'kach', g: 'g_gestion', roles: ['admin', 'editeur', 'comite'] },
   { id: 'previsions', g: 'g_gestion', roles: ['admin', 'editeur'] },
   { id: 'reunions', g: 'g_gestion', roles: ['admin', 'editeur', 'comite'] },
   { id: 'prets', g: 'g_gestion', roles: ['admin', 'editeur'] },
@@ -181,8 +188,10 @@ const PAGE_DEFS = [
   { id: 'dons', g: 'g_gestion', roles: ['admin', 'editeur'] },
   { id: 'stats', g: 'g_gestion', roles: ['admin', 'editeur'] },
   { id: 'moncompte', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
+  { id: 'voyefich', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
   { id: 'mesannonces', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
   { id: 'monresume', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
+  { id: 'rapobilan', g: 'g_compte', roles: ['comite', 'editeur'] },
   { id: 'meligibilite', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
   { id: 'monpret', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
   { id: 'mesdemandes', g: 'g_compte', roles: ['membre', 'comite', 'editeur'] },
@@ -200,6 +209,7 @@ const PAGE_DEFS = [
   { id: 'statuts', g: 'g_docs', roles: ['admin', 'editeur', 'docs'] },
   { id: 'reglement', g: 'g_docs', roles: ['admin', 'editeur', 'docs'] },
   { id: 'sauvegarde', g: 'g_outils', roles: ['admin', 'editeur'] },
+  { id: 'modepaye', g: 'g_outils', roles: ['admin'] },
   { id: 'parametres', g: 'g_outils', roles: ['admin'] },
 ];
 function canSee(pageId) {
@@ -233,7 +243,7 @@ function logoImg(cls) {
 }
 function renderLogin() {
   document.getElementById('root').innerHTML =
-    '<div class="login-wrap">' +
+    '<div class="login-wrap anw">' +
       '<div class="login-side"><div>' + logoImg('brand-logo') +
         '<h1>' + esc(musoName()) + '</h1><p>' + esc(t('tagline')) + '</p></div>' +
         '<div class="place">' + esc(musoPlace()) + '</div></div>' +
@@ -259,6 +269,7 @@ function renderLogin() {
     p.type = p.type === 'password' ? 'text' : 'password';
     e.target.textContent = p.type === 'password' ? t('show') : t('hide');
   });
+  fingerLogin();
 }
 /* Bouton flottant « Mesaj » (bas à droite) : messages du comité, ou mes messages au comité */
 function msgFabHTML() {
@@ -279,14 +290,14 @@ function sidebarHTML() {
   });
   const pending = DB.demandes_pret.filter((d) => d.statut === 'En attente').length;
   const me = SESSION && SESSION.type === 'member' ? SESSION.code : null;
-  const counts = { demandes: pending, messages: commPending(), moncompte: memberUnread(me, 'replies'), mesannonces: memberUnread(me, 'annonces') };
+  const counts = { demandes: pending, messages: commPending(), moncompte: memberUnread(me, 'replies'), mesannonces: memberUnread(me, 'annonces'), fiches: (DB.fiches || []).filter((x) => x.st === 'tann' && x.code !== me).length, kach: depositCount() };
   STATE.navTotal = PAGE_DEFS.filter((p) => canSee(p.id)).reduce((s2, p) => s2 + (counts[p.id] || 0), 0);
   const roleLabel = { admin: 'Administrateur', editeur: 'Autorisé à modifier', membre: 'Membre', comite: 'Membre du comité' }[currentRole()];
   const u = SESSION.type === 'user' ? USERS[SESSION.id] : null; const m = currentMember();
   return '<aside class="sidebar" aria-label="Navigation">' +
-    '<div class="sb-brand">' + logoImg() + '<div><div class="t">' + esc(musoName()) + '</div><div class="s">' + esc(SETTINGS.muso_lieu || '') + '</div></div></div>' +
+    '<div class="sb-brand">' + logoImg() + '<div><div class="t">' + esc(musoName()) + '</div><div class="s">' + esc(SETTINGS.muso_lieu || '') + '</div></div></div>' + logoImg('wm').replace(/alt="[^"]*"/, 'alt=""') + '<div class="sb-list">' +
     groups.map((g) => {
-      const link = (p, sub) => '<button class="sb-link' + (sub ? ' sb-sub' : '') + (STATE.page === p.id ? ' active' : '') + '" data-go="' + p.id + '">' + t(p.id) +
+      const link = (p, sub) => '<button class="sb-link' + (sub ? ' sb-sub' : '') + (STATE.page === p.id ? ' active' : '') + '" data-go="' + p.id + '">' + ic(MENU_ICONS[p.id] || 'doc') + '<span>' + t(p.id) + '</span>' +
         (counts[p.id] ? '<span class="count">' + counts[p.id] + '</span>' : '') + '</button>';
       // Groupe d'une seule page : lien direct, sans titre
       if (g.items.length === 1) return '<div class="sb-group">' + link(g.items[0]) + '</div>';
@@ -294,11 +305,11 @@ function sidebarHTML() {
       const open = groupOpen(g.g, g.items.some((p) => p.id === STATE.page));
       const hidden = open ? 0 : sum(g.items, (p) => counts[p.id] || 0);
       return '<div class="sb-group"><button class="sb-link sb-toggle' + (open ? ' open' : '') + '" data-act="toggleGroup" data-id="' + g.g + '" aria-expanded="' + open + '">' + t(g.g) +
-        (hidden ? '<span class="count">' + hidden + '</span>' : '') + '<span class="chev">' + (open ? '▾' : '▸') + '</span></button>' + (open ? g.items.map((p) => link(p, true)).join('') : '') + '</div>';
+        (hidden ? '<span class="count">' + hidden + '</span>' : '') + '<span class="chev">' + ic('ch') + '</span></button>' + (open ? g.items.map((p) => link(p, true)).join('') : '') + '</div>';
     }).join('') +
-    '<div class="sb-foot"><div class="who">' + esc(currentName()) + '</div><div class="role">' +
-      esc((u && u.position) || (m && m.comite_poste) || roleLabel) + (m ? ' · ' + m.code : '') + '</div>' +
-      '<button data-logout>' + t('logout') + '</button></div></aside><div class="sb-overlay" data-menu-close></div>';
+    '</div><div class="sb-foot">' + (m ? avatar(m) : '') + '<div><div class="who">' + esc(currentName()) + '</div><div class="role">' +
+      esc(u ? u.position || roleLabel : m && m.is_comite && m.comite_poste ? posteName(m.comite_poste) : roleLabel) + (m ? ' · ' + m.code : '') + '</div></div>' +
+      '<button data-logout aria-label="' + t('logout') + '" title="' + t('logout') + '">' + ic('exit') + '</button></div></aside><div class="sb-overlay" data-menu-close></div>';
 }
 let CHARTS_AFTER = [];
 function render() {
@@ -322,8 +333,8 @@ function render() {
         '<div class="lang-switch" role="group" aria-label="Langue">' + ['fr', 'kr'].map((l) => '<button class="' + (currentLang() === l ? 'on' : '') + '" data-act="setLang" data-id="' + l + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
         '<div class="today">' + esc(longDate(today())) + '</div></header>' +
         '<main class="content" id="content">' + html + '</main></div>' + msgFabHTML() + '</div>';
-  bindGlobal();
-  tryShowNotifications(false);
+  bindGlobal(); loadImages(document.getElementById('content'));
+  tryShowNotifications(false); fingerWatch(); showNotice();
 }
 function bindGlobal() {
   const root = document.getElementById('root');
@@ -441,7 +452,7 @@ function tryShowNotifications(atLogin) {
   }
   const d = nextMeeting(); const n = daysBetween(today(), d);
   const kM = 'notif-meeting-' + fmtD(d);
-  if (n === 1 && !store.raw(kM)) { store.rawSet(kM, '1'); notify(musoName() + ' — réunion demain', longDate(d) + ' à ' + SETTINGS.meeting_hour); }
+  if (n === 1 && !(window.UnieNative && UnieNative.scheduleAlarms) && !store.raw(kM)) { store.rawSet(kM, '1'); notify(musoName() + ' — réunion demain', longDate(d) + ' à ' + SETTINGS.meeting_hour); }
   const m = currentMember();
   const dow = today().getDay();
   if (m && activeLoan(m.code) && [1, 3, 5].includes(dow)) {
@@ -474,14 +485,15 @@ function scheduleNativeAlarms() {
   if (!(window.UnieNative && UnieNative.scheduleAlarms)) return;
   try {
     const list = meetingAlarmTimes().filter((x) => x.at.getTime() > Date.now()).map((x) => ({
-      at: x.at.getTime(), title: musoName() + ' — réunion', body: x.a.min ? 'Réunion à ' + SETTINGS.meeting_hour + ' (' + x.a.label + ')' : 'La réunion commence maintenant.',
+      at: x.at.getTime(), title: musoName() + L2(' — réunion', ' — reyinyon'), body: x.a.min ? L2('Réunion à ', 'Reyinyon a ') + clockText(SETTINGS.meeting_hour) + ' (' + L2(x.a.label, x.a.label.replace('avant', 'anvan')) + ')' : L2('La réunion commence maintenant.', 'Reyinyon an ap kòmanse kounye a.'),
     }));
-    UnieNative.scheduleAlarms(JSON.stringify(list));
+    UnieNative.scheduleAlarms(JSON.stringify(list.concat(reminderAlarms())));
   } catch (_e) { /* */ }
 }
 
 /* ---------- Impression (navigateur, Windows, Android) ---------- */
 function printHTML(title, html) {
+  const tmp = document.createElement('div'); tmp.innerHTML = html; html = toCreole(tmp).innerHTML; title = currentLang() === 'kr' ? krText(title) : title;
   const doc = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + document.getElementById('app-css').textContent + 'body{padding:20px;background:#fff}</style></head><body>' + html + '</body></html>';
   if (window.UnieNative && UnieNative.printHtml) { try { UnieNative.printHtml(title, doc); return; } catch (_e) { /* repli */ } }
   const w = window.open('', '_blank');

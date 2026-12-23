@@ -2,7 +2,7 @@
 /* =========================================================================
    UNIE-MUSO — noyau : stockage, données de départ, utilitaires
    ========================================================================= */
-const APP_VERSION = '4.0.0';
+const APP_VERSION = '4.1.0';
 const KEYS = {
   db: 'uniemuso-data-v2',
   users: 'uniemuso-users-v1',
@@ -116,7 +116,7 @@ function clone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringi
 let DB, USERS, RULES, GRILLE, SETTINGS, DOCS;
 function normalizeDB(d) {
   d = d || {};
-  ['members', 'cotisations', 'amendes_paid', 'depenses', 'prets', 'absences', 'demandes_pret', 'transferts', 'reunions', 'dons', 'messages', 'suggestions', 'annonces', 'inscriptions']
+  ['members', 'cotisations', 'amendes_paid', 'depenses', 'prets', 'absences', 'demandes_pret', 'transferts', 'reunions', 'dons', 'messages', 'suggestions', 'annonces', 'inscriptions', 'fiches', 'depots']
     .forEach((k) => { if (!Array.isArray(d[k])) d[k] = []; });
   d.members.forEach((m) => {
     ['can_see_documents', 'comite_see_demandes', 'comite_see_compta', 'comite_see_reports'].forEach((k) => {

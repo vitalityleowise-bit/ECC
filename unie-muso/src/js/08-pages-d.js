@@ -79,17 +79,19 @@ function reunionForm(r) {
     '<div class="full" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm" data-act="odjPick">Joindre le fichier de l’ordre du jour</button>' +
       '<span id="odj-state" class="muted">' + (r.odj ? esc(r.odj.name) + ' (' + fileSizeKo(r.odj.data) + ' Ko)' : 'Aucun fichier — photo ou PDF') + '</span>' +
       '<input type="hidden" name="odj" value="' + esc(r.odj ? JSON.stringify(r.odj) : '') + '"></div></div>' +
-    '<div class="muted" style="margin-top:8px">Les réunions sont planifiées par la présidente et le secrétaire. Les convocations par notification, avec confirmation de présence et relances, arriveront avec la version en ligne.</div>';
+    '<div class="muted" style="margin-top:8px">Les réunions sont planifiées par la présidente et le secrétaire. Tous les membres recevront une annonce.</div>';
 }
 function saveReunion(v, existing) {
   if (planBlock()) return false;
   if (!parseD(v.date)) { toast('Date invalide.', 'err'); return false; }
   DB.reunions = DB.reunions || [];
   const cur = existing && DB.reunions.find((r) => r._id === existing._id); if (existing && !cur) { toast('Cette réunion vient d’être supprimée par une autre personne.', 'err'); render(); return true; }
+  const before = cur && { date: cur.date, heure: cur.heure, lieu: cur.lieu, type: cur.type };
   const rec = Object.assign(cur || { quorum: 'auto', par: mySelfCode() || SESSION.id }, {
     date: fmtD(v.date), type: v.type, heure: v.heure, lieu: v.lieu.trim(), objet: v.objet.trim(), odj: v.odj ? JSON.parse(v.odj) : null,
   });
   if (!existing) DB.reunions.push(rec);
+  noticeMeeting(before, rec);
   if (!saveDB()) return false;
   toast('Réunion du ' + rec.date + ' enregistrée' + (rec.odj ? ' avec son ordre du jour.' : '.'), 'ok'); render();
 }
@@ -141,7 +143,8 @@ ACTIONS.reunionDel = (key) => {
   if (planBlock()) return;
   const [k, type] = key.split('|');
   confirmBox('Supprimer la réunion', 'Supprimer la réunion programmée du ' + esc(k.replace('-c', '')) + ' ?', () => {
-    DB.reunions = DB.reunions.filter((r) => !(fmtD(r.date) === k.replace('-c', '') && (r.type || '') === type)); saveDB(); render();
+    const gone = (r) => fmtD(r.date) === k.replace('-c', '') && (r.type || '') === type;
+    DB.reunions.filter(gone).forEach((r) => noticeMeeting(r, null)); DB.reunions = DB.reunions.filter((r) => !gone(r)); saveDB(); render();
   }, t('del'));
 };
 /* Période d'un rapport : le mois, plus les mois précédents sans réunion valide (opérations reportées) */
@@ -236,7 +239,7 @@ PAGES.messages = function () {
   const sugg = (DB.suggestions || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const waiting = msgs.filter((m) => !(m.replies || []).length).length;
   const sansSuite = sugg.filter((s) => !s.reponse).length;
-  const ann = (DB.annonces || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const ann = noticesSorted();
   let body;
   if (tab === 'messages') {
     body = msgs.length ? msgs.map((m) => messageThread(m, true)).join('') : '<div class="panel"><div class="empty">Aucun message pour le moment.</div></div>';

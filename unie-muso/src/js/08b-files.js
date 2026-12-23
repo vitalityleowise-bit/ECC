@@ -61,6 +61,14 @@ async function liftFiles(t2) {
   }
   if (done) store.set(KEYS.db, DB);
 }
+/* Photos des fiches et des dépôts : envoyées avant la fiche. Vrai si tout est prêt à partir. */
+async function liftImages(arr, item) {
+  for (const k of ['img', 'org']) {
+    const cur = item[k]; if (typeof cur !== 'string' || !cur.startsWith('data:')) continue;
+    const ref = await uploadFile(arr + '-' + item.id + '-' + k, arr === 'fiches' ? item.code : '', false, cur); if (item[k] === cur) item[k] = ref;
+    store.set(KEYS.db, DB);
+  }
+}
 /* Fenêtre avec une image chargée au besoin */
 function openImage(title, alt, v) {
   openModal({ title, wide: true, body: '<div id="img-box" class="muted">Chargement…</div>' });
