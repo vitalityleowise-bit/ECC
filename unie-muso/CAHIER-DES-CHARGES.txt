@@ -1,7 +1,7 @@
 UNIE-MUSO — Demandes à réaliser (notées le 26/11/2026)
 ====================================================
 
-Statut : EN ATTENTE. Le trésorier relit l'application et enverra d'autres corrections
+Statut au 26/11/2026 : EN ATTENTE (la suite est notée point par point). Le trésorier relit l'application et enverra d'autres corrections
 avant le début de ces travaux. Ne contient aucune donnée personnelle de membre.
 
 A. VERSION EN LIGNE AVEC SYNCHRONISATION AUTOMATIQUE (choisie)
@@ -275,3 +275,27 @@ Q. IMPRESSION AUTOMATIQUE DES LIVRETS (IMPRIMANTE À LIVRETS, COMME À LA BANQUE
    - Livrets : modèle à faire fabriquer en imprimerie (marges et lignes fixes), dessiné selon
      les caisses de la MUSO (Caisse Verte, Caisse Rouge, prêts…).
    - Prévoir un réglage (calibrage) avec une vraie imprimante avant de vendre l'option.
+
+R. PLUSIEURS PERSONNES EN MÊME TEMPS, CONFIDENTIALITÉ — FAIT en 4.0.0 (23/12/2026)
+   Demande du trésorier : « corriger toutes les failles dans la vraie application ».
+   1. Une fiche par cotisation, amende, prêt, remboursement, présence, réunion… avec
+      auteur et heure (collection data/{table}/rows). Avant : la liste entière était
+      renvoyée, et une personne pouvait effacer les saisies d'une autre.
+   2. Confirmation si le membre a déjà une cotisation ce mois-ci ; badge « à vérifier »
+      sur deux saisies identiques faites par deux personnes.
+   3. Voyant honnête : « En ligne » seulement quand le serveur a tout reçu, sinon
+      « N à envoyer ».
+   4. Un simple membre ne reçoit que ses données + le résumé du mois sans nom ; les
+      données des autres sont effacées de son téléphone au premier passage.
+   5. Rôles vérifiés par le serveur : personnes autorisées (cases à cocher), présidente
+      et secrétaire pour les réunions et présences. Changement de rôle pris en compte seul.
+   6. Reçus et ordres du jour sur le serveur (collection files), plus dans la mémoire du
+      téléphone.
+   7. Fichier WhatsApp « membres » : sans mot de passe ni donnée de membre.
+   8. Import et réinitialisation n'effacent jamais le serveur.
+   9. Nom, nom complet et ville de la mutuelle : réglages.
+   10. Passage automatique depuis les versions 3.x (trésorier d'abord) ; lignes jamais
+       envoyées montrées avant de décider.
+   Essais : serveur de test local, données inventées, jusqu'à 50 appareils simulés.
+   RESTE : essai sur de vrais téléphones, puis 3 à 5 personnes avec le carnet en parallèle.
+   Le nouveau design (maquette) n'est pas appliqué : attend l'accord du trésorier.

@@ -33,7 +33,7 @@ PAGES.demandes = function () {
       '<td class="act"><button class="btn btn-sm' + (me && !mine && d.statut === 'En attente' ? ' btn-accent' : '') + '" data-act="demEval" data-id="' + d.id + '">' + (me && !mine ? 'Donner ma note' : 'Grille') + '</button>' +
       ((canGradeAll() || me) && !isOwnDemande(d) ? '<button class="btn btn-sm" data-act="demDecide" data-id="' + d.id + '">Décision</button>' : '') +
       (isOwnDemande(d) ? '<span class="badge b-grey" title="Conflit d’intérêts">votre demande</span>' : '') +
-      (d.statut === 'Approuvée' && num(d.montant_approuve) > 0 && !d.pret_id && !isOwnDemande(d) && (canEdit() || currentRole() === 'comite') ? '<button class="btn btn-sm btn-primary" data-act="demCreateLoan" data-id="' + d.id + '">Créer le prêt →</button>' : '') +
+      (d.statut === 'Approuvée' && num(d.montant_approuve) > 0 && !d.pret_id && !isOwnDemande(d) && canEdit() ? '<button class="btn btn-sm btn-primary" data-act="demCreateLoan" data-id="' + d.id + '">Créer le prêt →</button>' : '') +
       (d.pret_id && canSee('prets') ? '<button class="btn btn-sm" data-act="openLoan" data-id="' + d.pret_id + '">Prêt #' + d.pret_id + '</button>' : '') +
       (canEdit() && !d.pret_id ? '<button class="btn btn-sm btn-danger" data-act="demDel" data-id="' + d.id + '">' + t('del') + '</button>' : '') + '</td></tr>';
   });
@@ -163,7 +163,7 @@ ACTIONS.demEvalPrint = (id) => {
   printHTML('Grille — ' + nameOf(d.code_membre), gridPrintSheet(d));
 };
 function gridPrintSheet(d) {
-  return '<div class="report"><div class="report-head">' + logoImg() + '<div><div class="t1">UNIE-MUSO</div><div class="t2">Unie Mutuelle Solidarité</div></div><div class="t3"><b>GRILLE D’ÉVALUATION<br>DE DEMANDE DE CRÉDIT</b></div></div>' +
+  return '<div class="report"><div class="report-head">' + logoImg() + '<div><div class="t1">' + esc(musoName()) + '</div><div class="t2">' + esc(musoLong()) + '</div></div><div class="t3"><b>GRILLE D’ÉVALUATION<br>DE DEMANDE DE CRÉDIT</b></div></div>' +
     (d ? '<p><b>Nom complet du membre :</b> ' + esc(nameOf(d.code_membre)) + ' (' + d.code_membre + ') · demande #' + d.id + ' du ' + esc(d.date_demande) + ' · ' + money(d.montant_demande) + '</p>' + gridTableHTML(d, false)
       : '<p><b>Nom complet du membre :</b> ____________________________________________</p>' + blankGrid()) +
     '<h2>Barème de décision</h2>' + table(['Note finale', 'Observation', 'Somme approuvée'], GRILLE.seuils.map((s) => '<tr><td class="num">' + (s.min === 0 ? '< ' + (s.max + 1) : s.max >= 100 ? s.min + ' et +' : s.min + ' – ' + s.max) + '</td><td>' + esc(s.label) + '</td><td>' + esc(s.regle || '') + '</td></tr>')) +
@@ -207,6 +207,7 @@ ACTIONS.demDecide = (id) => {
   });
 };
 ACTIONS.demCreateLoan = (id) => {
+  if (!canEdit()) { toast('Seules les personnes autorisées à modifier peuvent créer le prêt.', 'err'); return; }
   const d = DB.demandes_pret.find((x) => +x.id === +id);
   if (ownBlock(d)) return;
   confirmBox('Créer le prêt', 'Créer un prêt de <b>' + money(d.montant_approuve) + '</b> sur ' + d.duree_approuvee + ' mois' + (d.grace_approuve ? ' (+1 mois de grâce)' : '') + ' pour ' + esc(nameOf(d.code_membre)) + ', daté du ' + esc(d.date_decision) + ' ?', () => {

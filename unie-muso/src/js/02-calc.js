@@ -13,6 +13,7 @@ function resetCalc() { CALC = {}; }
 /* Réunions tenues : cotisations le dernier jeudi, feuille de présence saisie, ou réunion programmée passée avec feuille */
 function heldMeetingDates() {
   if (CALC.held) return CALC.held;
+  const inf = pubInfos(); if (inf) { CALC.held = (inf.held || []).map(parseD); return CALC.held; }
   const set = new Set();
   DB.cotisations.forEach((c) => { const d = parseD(c.date); if (d && d.getTime() === lastThursdayOf(d).getTime()) set.add(fmtD(d)); });
   DB.absences.forEach((a) => set.add(fmtD(a.date)));
@@ -24,6 +25,7 @@ function heldMeetingDates() {
    Sans quorum, la réunion ne compte pas (ni retard, ni absence) et ses opérations passent au mois suivant. */
 function meetingDates() {
   if (CALC.valid) return CALC.valid;
+  const inf = pubInfos(); if (inf) { CALC.valid = (inf.valid || []).map(parseD); return CALC.valid; }
   CALC.valid = heldMeetingDates().filter((d) => quorumInfo(d).reached);
   return CALC.valid;
 }
@@ -31,7 +33,7 @@ function membersActiveAt(date) {
   return DB.members.filter((m) => m.statut !== 'Inactif' && (!parseD(m.date_adhesion) || parseD(m.date_adhesion) <= date));
 }
 function reunionInfo(date) { const k = fmtD(date); return (DB.reunions || []).find((r) => fmtD(r.date) === k && r.type !== 'comite') || null; }
-function sheetExists(date) { const k = fmtD(date); return DB.absences.some((a) => fmtD(a.date) === k && a.type); }
+function sheetExists(date) { const inf = pubInfos(); if (inf) return (inf.sheet || []).includes(toISO(date)); const k = fmtD(date); return DB.absences.some((a) => fmtD(a.date) === k && a.type); }
 function quorumInfo(date) {
   const k = 'q' + fmtD(date); if (CALC[k]) return CALC[k];
   const mem = membersActiveAt(date); const N = mem.length; const req = Math.floor(N / 2) + 1;
@@ -266,7 +268,7 @@ const ACCOUNTS = {
   2010: 'Prêts aux membres', 2020: 'Intérêts à recevoir', 2030: 'Pénalités à recevoir',
   3010: 'CAISSE VERTE', 3020: 'Fonds extérieurs reçus',
   4010: 'Membres — comptes courants', 4020: 'Fournisseurs',
-  5010: 'Capital social UNIE-MUSO', 5020: 'CAISSE ROUGE (capital solidarité)', 5030: 'Réserves accumulées', 5040: 'Surplus de l’exercice',
+  get 5010() { return 'Capital social ' + musoName(); }, 5020: 'CAISSE ROUGE (capital solidarité)', 5030: 'Réserves accumulées', 5040: 'Surplus de l’exercice',
   7010: 'Frais d’inscription', 7020: 'Intérêts sur prêts accordés', 7030: 'Intérêts CAP-AIDER', 7040: 'Pénalités et amendes',
   7050: 'Dons et subventions', 7060: 'Autres produits', 7070: 'Vente de livret',
   6010: 'Secours versés (Caisse Rouge)', 6020: 'Frais administratifs', 6030: 'Frais bancaires CAP-AIDER', 6040: 'Autres charges',
@@ -439,12 +441,15 @@ function monthlyStats() {
 /* ---------- Demandes ---------- */
 function nextDemandeId() { return DB.demandes_pret.reduce((mx, d) => Math.max(mx, +d.id || 0), 0) + 1; }
 function createLoanFromDemande(d) {
+  // Numéro de fiche tiré de la demande : deux personnes qui cliquent en même temps ne créent qu'un seul prêt
+  const key = 'pr-' + recKey('demandes_pret', d); const ex = DB.prets.find((x) => x._id === key);
+  if (ex) { d.pret_id = ex.id; d.pret_key = key; return ex; }
   const p = {
-    id: nextLoanId(), code_membre: d.code_membre, nom_membre: nameOf(d.code_membre), date: d.date_decision || fmtD(today()),
+    _id: key, _by: rowAuthor(), _at: new Date().toISOString(), id: nextLoanId(), code_membre: d.code_membre, nom_membre: nameOf(d.code_membre), date: d.date_decision || fmtD(today()),
     capital: num(d.montant_approuve), duree: num(d.duree_approuvee) || 8, taux: 1.5, grace: !!d.grace_approuve, mode: d.mode_remise || BANK,
     total_interets: 0, status: 'en cours', payments: [],
   };
   refreshLoanStatus(p);
-  DB.prets.push(p); d.pret_id = p.id;
+  DB.prets.push(p); d.pret_id = p.id; d.pret_key = key;
   return p;
 }

@@ -80,7 +80,7 @@ ACTIONS.payUndo = (key) => {
 ACTIONS.loanDel = (id) => {
   const p = DB.prets.find((x) => +x.id === +id);
   confirmBox('Supprimer le prêt', 'Supprimer définitivement le prêt #' + id + ' de ' + esc(nameOf(p.code_membre)) + ' et ses ' + p.payments.length + ' paiement(s) ?', () => {
-    DB.prets = DB.prets.filter((x) => +x.id !== +id); DB.demandes_pret.forEach((d) => { if (+d.pret_id === +id) d.pret_id = null; });
+    DB.prets = DB.prets.filter((x) => +x.id !== +id); DB.demandes_pret.forEach((d) => { if (+d.pret_id === +id) { d.pret_id = null; d.pret_key = null; } });
     saveDB(); STATE.param = null; render();
   }, t('del'));
 };
@@ -180,12 +180,12 @@ function depForm(d) {
     '<div class="full" style="display:flex;gap:10px;align-items:center"><button type="button" class="btn btn-sm" data-act="depPickRecu">Joindre le reçu scanné</button><span id="recu-state" class="muted">' + (d.recu ? 'Reçu joint' : 'Aucun reçu') + '</span>' +
     '<input type="hidden" name="recu" value="' + esc(d.recu || '') + '"></div></div>';
 }
-function saveDep(v, idx) {
+function saveDep(v, id) {
   if (num(v.montant) <= 0) { toast('Montant invalide.', 'err'); return false; }
   const benef = v.benef_sel && v.benef_sel !== '__autre' ? v.benef_sel : (v.beneficiaire || '').trim();
   // Caisse déduite de la catégorie (règlement : secours → Caisse Rouge ; frais courants → produits / Caisse Verte)
   const rec = { date: fmtD(v.date), piece: v.piece.trim(), caisse: depAccount(v.categorie) === 6010 ? 'Caisse Rouge' : 'Caisse Verte', explication: (v.explication || '').trim(), beneficiaire: benef, categorie: v.categorie, montant: num(v.montant), mode: v.mode, retrait: v.mode === CASH && !!v.retrait, recu: v.recu };
-  if (idx === undefined) DB.depenses.push(rec); else DB.depenses[idx] = rec;
+  if (!putRow('depenses', id, rec)) return true;
   saveDB(); toast('Dépense enregistrée.', 'ok'); render();
 }
 function bindDepCat(el) {
@@ -200,12 +200,12 @@ ACTIONS.depNew = (month) => {
 };
 ACTIONS.depMonth = (_i, el) => { STATE.dmonth = el.value; render(); };
 ACTIONS.depMonthGo = (k) => { STATE.dmonth = k; render(); };
-ACTIONS.depEdit = (i) => openModal({ title: 'Modifier la dépense', body: depForm(DB.depenses[+i]), submit: t('save'), onOpen: bindDepCat, onSubmit: (v) => saveDep(v, +i) });
+ACTIONS.depEdit = (i) => { const d = DB.depenses[+i]; openModal({ title: 'Modifier la dépense', body: depForm(d) + whoWhen(d), submit: t('save'), onOpen: bindDepCat, onSubmit: (v) => saveDep(v, d._id) }); };
 ACTIONS.depDel = (i) => confirmBox('Supprimer la dépense', 'Supprimer cette dépense de ' + money(DB.depenses[+i].montant) + ' ?', () => { DB.depenses.splice(+i, 1); saveDB(); render(); }, t('del'));
 ACTIONS.depPickRecu = () => pickFile('image/*', (f) => readImage(f, 1400, 0.72).then((data) => {
   const form = document.querySelector('#modal form'); form.recu.value = data; document.getElementById('recu-state').textContent = 'Reçu joint (' + Math.round(data.length / 1024) + ' Ko)';
 }).catch((e) => toast(e.message, 'err')));
-ACTIONS.depRecu = (i) => openModal({ title: 'Reçu — ' + (DB.depenses[+i].piece || ''), wide: true, body: '<img alt="Reçu scanné" style="max-width:100%;border:1px solid var(--line)" src="' + DB.depenses[+i].recu + '">' });
+ACTIONS.depRecu = (i) => openImage('Reçu — ' + (DB.depenses[+i].piece || ''), 'Reçu scanné', DB.depenses[+i].recu);
 
 /* ---------- Statistiques ---------- */
 PAGES.stats = function () {

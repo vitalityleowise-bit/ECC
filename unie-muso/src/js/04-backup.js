@@ -12,7 +12,16 @@ function dataFolderLabel() {
   try { return UnieNative.dataFolder(); } catch (_e) { return 'Documents/UNIE-MUSO'; }
 }
 
+/* Fichier à partager avec les membres : règles, documents, réglages et résumés du mois.
+   Ni mot de passe, ni compte, ni information d'un membre : chacun reçoit ses propres données en se connectant. */
+function buildMembersFile() {
+  return {
+    app: 'UNIE-MUSO', format: 3, version: APP_VERSION, kind: 'membres', exported_at: new Date().toISOString(),
+    data: { members: [] }, rules: RULES, grille: GRILLE, settings: settingsShared(), docs: DOCS, resumes: pub().rows,
+  };
+}
 function buildBackup(kind) {
+  if (kind === 'membres') return buildMembersFile();
   const settings = clone(SETTINGS); delete settings.notif_asked;
   const b = {
     app: 'UNIE-MUSO', format: 2, version: APP_VERSION, kind: kind || 'complet', exported_at: new Date().toISOString(),
@@ -81,7 +90,10 @@ function parseBackupText(text) {
 function applyBackup(objOrParsed, opts) {
   opts = opts || {};
   const p = objOrParsed.data && objOrParsed.obj ? objOrParsed : parseBackupText(JSON.stringify(objOrParsed));
-  DB = normalizeDB(clone(p.data));
+  // Fichier « membres » (ancien ou nouveau) : jamais les données des autres sur ce téléphone
+  const only = p.kind === 'membres';
+  if (only) { if (p.obj.resumes) { pub().rows = p.obj.resumes; savePub(); } }
+  else DB = normalizeDB(clone(p.data));
   if (p.users && p.kind === 'complet' && !opts.keepUsers) USERS = p.users;
   if (p.rules) RULES = migrateRules(p.rules);
   if (p.grille) GRILLE = migrateGrille(p.grille);
@@ -91,13 +103,14 @@ function applyBackup(objOrParsed, opts) {
     SETTINGS.lang = keepLang || SETTINGS.lang;
   }
   if (p.docs) DOCS = p.docs;
-  store.set(KEYS.db, DB); store.set(KEYS.users, USERS); store.set(KEYS.rules, RULES);
+  resetCalc(); store.set(KEYS.db, DB); store.set(KEYS.users, USERS); store.set(KEYS.rules, RULES);
   store.set(KEYS.grille, GRILLE); store.set(KEYS.settings, SETTINGS); store.set(KEYS.docs, DOCS);
   store.rawSet(SAVED_AT_KEY, p.exported_at || new Date().toISOString());
   if (!opts.silent) schedulePersist();
   return p;
 }
 function describeBackup(p) {
+  if (p.kind === 'membres') return 'règles, documents et résumés' + (p.exported_at ? ' du ' + fmtDT(p.exported_at).replace(' ', ' à ') : '');
   return p.data.members.length + ' membres, ' + (p.data.cotisations || []).length + ' cotisations, ' + (p.data.prets || []).length + ' prêts' +
     (p.exported_at ? ' — exportée le ' + fmtDT(p.exported_at).replace(' ', ' à ') : '');
 }
@@ -105,14 +118,17 @@ function describeBackup(p) {
 function importBackupText(text, source) {
   let p;
   try { p = parseBackupText(text); } catch (e) { toast(e.message, 'err'); return false; }
+  if (p.kind !== 'membres' && SESSION && !canEdit()) { toast('Une sauvegarde complète ne peut être importée que par le trésorier ou une personne autorisée.', 'err'); return false; }
   const local = store.raw(SAVED_AT_KEY);
   const doIt = () => {
     applyBackup(p, { keepUsers: p.kind !== 'complet' });
+    // En ligne : le serveur garde ses données ; les fiches du fichier qu'il ne connaît pas sont ajoutées
+    if (p.kind !== 'membres') restartSync('union');
     if (SESSION && SESSION.type === 'member' && !getMember(SESSION.code)) SESSION = null;
     toast('Sauvegarde importée : ' + describeBackup(p), 'ok');
     render();
   };
-  if (local && p.exported_at && p.exported_at < local && store.raw(KEYS.db)) {
+  if (p.kind !== 'membres' && local && p.exported_at && p.exported_at < local && store.raw(KEYS.db)) {
     openModal({
       title: 'Sauvegarde plus ancienne',
       body: '<p style="margin-top:0">Le fichier reçu' + (source ? ' (' + esc(source) + ')' : '') + ' est <b>plus ancien</b> que les données de cet appareil.</p>' +
@@ -135,8 +151,18 @@ function importBackupFile(file) {
 ACTIONS.importPick = () => pickFile('.json,.unimiso,application/json,application/octet-stream,text/plain', importBackupFile);
 
 /* ---------- Export ---------- */
-function exportBackup(ext, kind, share) {
-  const json = JSON.stringify(buildBackup(kind), null, kind === 'complet' && ext === 'json' ? 1 : 0);
+/* Sauvegarde complète : les reçus et ordres du jour gardés sur le serveur sont remis dans le fichier */
+async function withFiles(b) {
+  let miss = 0; b.data = clone(b.data);
+  const one = async (v) => { try { return await fileData(v); } catch (_e) { miss++; return v; } };
+  for (const d of b.data.depenses || []) if (isFileRef(d.recu)) d.recu = await one(d.recu);
+  for (const r of b.data.reunions || []) if (r.odj && isFileRef(r.odj.data)) r.odj.data = await one(r.odj.data);
+  if (miss) toast(miss + ' reçu(s) ou ordre(s) du jour sont restés sur le serveur : refaites la sauvegarde avec Internet pour les inclure.', 'warn');
+  return b;
+}
+async function exportBackup(ext, kind, share) {
+  const b = buildBackup(kind); if (kind === 'complet') await withFiles(b);
+  const json = JSON.stringify(b, null, kind === 'complet' && ext === 'json' ? 1 : 0);
   const name = backupName(ext, kind);
   if (hasNative()) {
     try {
@@ -149,7 +175,7 @@ function exportBackup(ext, kind, share) {
   if (share && navigator.canShare) {
     try {
       const f = new File([json], name, { type: 'application/octet-stream' });
-      if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Sauvegarde UNIE-MUSO' }).catch(() => {}); return; }
+      if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Sauvegarde ' + musoName() }).catch(() => {}); return; }
     } catch (_e) { /* repli sur le téléchargement */ }
   }
   download(name, json, 'application/octet-stream');

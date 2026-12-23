@@ -29,6 +29,7 @@ const js = ['/* UNIE-MUSO — application autonome hors ligne */', 'const EMBEDD
   // Règles et paramètres de la mutuelle repris de la dernière sauvegarde du trésorier (fichiers privés)
   'const PRIVATE_RULES = ' + JSON.stringify(readPrivate('rules.json')) + ';',
   'const PRIVATE_SETTINGS = ' + JSON.stringify(readPrivate('settings.json')) + ';',
+  'const PRIVATE_USERS = ' + JSON.stringify(readPrivate('users.json')) + ';',
   // Configuration du projet Firebase (fichier privé) : active la version en ligne
   'const PRIVATE_FIREBASE = ' + JSON.stringify(readPrivate('firebase.json')) + ';']
   .concat(jsFiles.map((f) => '/* ---- ' + f + ' ---- */\n' + fs.readFileSync(path.join(src, 'js', f), 'utf8')))

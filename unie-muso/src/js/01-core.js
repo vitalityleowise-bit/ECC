@@ -2,7 +2,7 @@
 /* =========================================================================
    UNIE-MUSO — noyau : stockage, données de départ, utilitaires
    ========================================================================= */
-const APP_VERSION = '3.8.3';
+const APP_VERSION = '4.0.0';
 const KEYS = {
   db: 'uniemuso-data-v2',
   users: 'uniemuso-users-v1',
@@ -29,8 +29,9 @@ const GENERIC_SEED = {
   cotisations: [], amendes_paid: [], depenses: [], prets: [], absences: [], demandes_pret: [], transferts: [],
 };
 const SEED_DATA = (typeof PRIVATE_SEED !== 'undefined' && PRIVATE_SEED) ? PRIVATE_SEED : GENERIC_SEED;
-const DEFAULT_USERS = {
-  admin: { pwd: 'admin', role: 'admin', fullname: 'PATRICE MICHELET R. LEONARDO', position: 'Trésorier', member_code: 'M011' },
+/* Nom et code du trésorier : fichier privé src/private/users.json (exclu de Git) */
+const DEFAULT_USERS = (typeof PRIVATE_USERS !== 'undefined' && PRIVATE_USERS) ? PRIVATE_USERS : {
+  admin: { pwd: 'admin', role: 'admin', fullname: 'Trésorier', position: 'Trésorier', member_code: '' },
 };
 /* Montants des amendes : Règlement interne UNIE-MUSO (modifiables par le trésorier dans Paramètres)
    Absence non motivée 50 HTG · retard non motivé 25 HTG (chap. IV art. 4 et résolutions)
@@ -88,7 +89,9 @@ const DEFAULT_SETTINGS = {
     { min: 0, on: true, label: 'À l’heure' },
   ],
   meeting_hour: '17:00',
-  editor_code: 'M004', // 2e personne autorisée à modifier (membre du comité choisi par le trésorier)
+  editor_code: '', // versions 3.x : une seule 2e personne autorisée ; remplacé par editor_codes
+  // Identité de la mutuelle (Paramètres > Général) : la même application sert à chaque mutuelle
+  muso_nom: 'UNIE-MUSO', muso_long: 'Unie Mutuelle Solidarité', muso_lieu: 'Petit-Goâve', muso_pays: 'Haïti',
   sign_presidente: '',
   sign_tresorier: '',
   notif_asked: false,
@@ -122,13 +125,13 @@ function normalizeDB(d) {
     if (!m.statut) m.statut = 'Actif';
   });
   d.prets.forEach((p) => { if (!Array.isArray(p.payments)) p.payments = []; });
-  return d;
+  return stampOldRows(d);
 }
 function loadAll() {
   DB = normalizeDB(store.get(KEYS.db, SEED_DATA));
   USERS = store.get(KEYS.users, DEFAULT_USERS);
   // Anciennes sauvegardes : relie le compte admin du trésorier à sa fiche membre (conflit d'intérêts sur ses propres crédits)
-  if (USERS.admin && USERS.admin.member_code === undefined && /PATRICE/i.test(USERS.admin.fullname || '')) USERS.admin.member_code = 'M011';
+  if (USERS.admin && USERS.admin.member_code === undefined) USERS.admin.member_code = (DEFAULT_USERS.admin && DEFAULT_USERS.admin.member_code) || '';
   // Plus de compte « caissier » : seuls le trésorier (admin) et un membre du comité choisi peuvent modifier
   Object.keys(USERS).forEach((k) => { if (USERS[k].role === 'caissier') delete USERS[k]; });
   RULES = migrateRules(store.get(KEYS.rules, typeof PRIVATE_RULES !== 'undefined' ? PRIVATE_RULES : null));
@@ -144,7 +147,7 @@ function migrateGrille(g) {
   if (out.seuils[0] && !out.seuils[0].eligible) { out.seuils[0].mult = 0; out.seuils[0].regle = 'Non éligible : aucun montant'; }
   return out;
 }
-function saveDB() { if (typeof resetCalc === 'function') resetCalc(); return store.set(KEYS.db, DB); }
+function saveDB() { stampNewRows(); if (typeof resetCalc === 'function') resetCalc(); return store.set(KEYS.db, DB); }
 function saveUsers() { store.set(KEYS.users, USERS); }
 function saveRules() { store.set(KEYS.rules, RULES); }
 function saveGrille() { store.set(KEYS.grille, GRILLE); }
@@ -186,8 +189,10 @@ function monthKey(d) { d = parseD(d); return d ? d.getFullYear() + '-' + pad(d.g
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MWA = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'];
 /* Langue propre à chaque personne connectée (fiche membre ou compte de gestion) ; sinon celle de l'appareil */
+let FORCE_LANG = ''; // langue imposée pendant le calcul des résumés publiés
 const LANG_KEY = 'uniemuso-lang';
 function currentLang() {
+  if (FORCE_LANG) return FORCE_LANG;
   try {
     if (typeof SESSION !== 'undefined' && SESSION) {
       if (SESSION.type === 'member') { const m = getMember(SESSION.code); if (m && m.lang) return m.lang; }
@@ -227,6 +232,9 @@ function nextMeeting(from) {
   if (d < t0 || (d.getTime() === t0.getTime() && now > endOfMeeting)) d = lastThursday(now.getFullYear(), now.getMonth() + 1);
   return d;
 }
+function musoName() { return (SETTINGS && SETTINGS.muso_nom) || DEFAULT_SETTINGS.muso_nom; }
+function musoLong() { return (SETTINGS && SETTINGS.muso_long) || ''; }
+function musoPlace(sep) { return [SETTINGS && SETTINGS.muso_lieu, SETTINGS && SETTINGS.muso_pays].filter(Boolean).join(sep || ' · '); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function sum(arr, f) { return arr.reduce((s, x) => s + num(f ? f(x) : x), 0); }
 function memberName(m) {

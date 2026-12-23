@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 3.8.3 (APK et Windows) — 27/11/2026. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.0.0 (code) — 23/12/2026. Dernière version installée chez le trésorier : 3.8.3. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -40,11 +40,15 @@ src/js/05..08-*.js      pages (tableau de bord, membres, cotisations, prêts, d�
                         comptabilité, rapport mensuel + résumé, espace membre, réunions,
                         dons, messagerie, suggestions, annonces, paramètres)
 src/js/06b-credit.js    demandes de prêt et grille de notation
+src/js/08a-rows.js      fiches : une par cotisation, prêt, remboursement… (numéro, auteur, heure,
+                        fusion, droits de lecture et d'écriture par rôle)
+src/js/08b-files.js     reçus et ordres du jour gardés sur le serveur, pas sur les téléphones
 src/js/09-online.js     version en ligne (Firebase Auth + Firestore, synchro automatique)
 src/js/99-boot.js       démarrage
 src/private/            PRIVÉ, ignoré par Git : seed.json (données du trésorier),
-                        rules.json, settings.json, firebase.json, keystore-pass.txt
-firebase/firestore.rules  règles de sécurité (déjà publiées par le trésorier)
+                        rules.json, settings.json, users.json (nom et code du
+                        trésorier), firebase.json, keystore-pass.txt
+firebase/firestore.rules  règles de sécurité (version 4 : À PUBLIER avant d'installer la 4.0.0)
 vendor/firebase/        SDK Firebase compat 10.14.1 embarqué (hors ligne)
 assets/                 logo, icônes, police Plus Jakarta Sans
 electron/               application Windows (Electron 33)

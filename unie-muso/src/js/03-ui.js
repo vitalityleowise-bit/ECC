@@ -75,7 +75,8 @@ function openModal(opts) {
 function closeModal() {
   const m = document.getElementById('modal'); if (m) m.remove();
   // Données reçues en ligne pendant que la fenêtre était ouverte : on réaffiche maintenant
-  if (m && typeof ONLINE !== 'undefined' && ONLINE.pendingRender) { ONLINE.pendingRender = false; setTimeout(render, 0); }
+  if (m) setTimeout(drainInbox, 0);
+  if (m && typeof ONLINE !== 'undefined' && ONLINE.pendingRender) { ONLINE.pendingRender = false; setTimeout(() => { if (document.getElementById('modal')) ONLINE.pendingRender = true; else render(); }, 0); }
 }
 function formData(form) {
   const o = {};
@@ -110,8 +111,14 @@ function currentRole() {
   if (!SESSION) return null;
   if (SESSION.type === 'user') { const u = USERS[SESSION.id]; return u ? u.role : null; }
   const m = getMember(SESSION.code);
-  if (m && SETTINGS.editor_code && m.code === SETTINGS.editor_code) return 'editeur';
+  if (m && editorCodes().includes(m.code)) return 'editeur';
   return m && m.is_comite ? 'comite' : 'membre';
+}
+/* Personnes autorisées à modifier, en plus du trésorier : choisies dans Paramètres > Comptes de gestion.
+   Avant ce choix : la personne autorisée des versions 3.x, et la présidence. */
+function editorCodes() {
+  if (Array.isArray(SETTINGS.editor_codes)) return SETTINGS.editor_codes;
+  return [...new Set([SETTINGS.editor_code].concat(DB.members.filter((m) => m.is_comite && /^pr[ée]sident/i.test(String(m.comite_poste || '').trim())).map((m) => m.code)).filter(Boolean))];
 }
 function currentMember() { return SESSION && SESSION.type === 'member' ? getMember(SESSION.code) : null; }
 function currentName() {
@@ -136,7 +143,7 @@ function onLogin(e) {
       // Firebase a accepté ce mot de passe : c'est le bon (changé par le trésorier, pas encore reçu ici)
       const m = ok && DB.members.find((x) => x.code.toLowerCase() === id.toLowerCase() && x.statut !== 'Inactif');
       if (m) { m.portal_password = pwd; store.set(KEYS.db, DB); if (memberLogin(id, pwd)) { afterLogin(); return; } }
-      err.textContent = t('login_err');
+      err.textContent = ONLINE.loginMsg || t('login_err');
     });
     return;
   }
@@ -222,14 +229,14 @@ function isAdmin() { return currentRole() === 'admin'; }
 /* ---------- Rendu global ---------- */
 function logoImg(cls) {
   const src = SETTINGS.logo || (typeof EMBEDDED_LOGO !== 'undefined' ? EMBEDDED_LOGO : '');
-  return src ? '<img class="' + (cls || '') + '" alt="Logo UNIE-MUSO" src="' + src + '">' : '';
+  return src ? '<img class="' + (cls || '') + '" alt="Logo ' + esc(musoName()) + '" src="' + src + '">' : '';
 }
 function renderLogin() {
   document.getElementById('root').innerHTML =
     '<div class="login-wrap">' +
       '<div class="login-side"><div>' + logoImg('brand-logo') +
-        '<h1>UNIE-MUSO</h1><p>' + esc(t('tagline')) + '</p></div>' +
-        '<div class="place">Petit-Goâve · Haïti</div></div>' +
+        '<h1>' + esc(musoName()) + '</h1><p>' + esc(t('tagline')) + '</p></div>' +
+        '<div class="place">' + esc(musoPlace()) + '</div></div>' +
       '<div class="login-form-wrap"><form class="login-form" id="lg-form" autocomplete="on">' +
         '<div class="lang-switch" style="float:right">' + ['fr', 'kr'].map((l) => '<button type="button" class="' + (currentLang() === l ? 'on' : '') + '" data-act="setLang" data-id="' + l + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
         '<h2>' + t('login_title') + '</h2>' +
@@ -277,7 +284,7 @@ function sidebarHTML() {
   const roleLabel = { admin: 'Administrateur', editeur: 'Autorisé à modifier', membre: 'Membre', comite: 'Membre du comité' }[currentRole()];
   const u = SESSION.type === 'user' ? USERS[SESSION.id] : null; const m = currentMember();
   return '<aside class="sidebar" aria-label="Navigation">' +
-    '<div class="sb-brand">' + logoImg() + '<div><div class="t">UNIE-MUSO</div><div class="s">Petit-Goâve</div></div></div>' +
+    '<div class="sb-brand">' + logoImg() + '<div><div class="t">' + esc(musoName()) + '</div><div class="s">' + esc(SETTINGS.muso_lieu || '') + '</div></div></div>' +
     groups.map((g) => {
       const link = (p, sub) => '<button class="sb-link' + (sub ? ' sb-sub' : '') + (STATE.page === p.id ? ' active' : '') + '" data-go="' + p.id + '">' + t(p.id) +
         (counts[p.id] ? '<span class="count">' + counts[p.id] + '</span>' : '') + '</button>';
@@ -295,6 +302,7 @@ function sidebarHTML() {
 }
 let CHARTS_AFTER = [];
 function render() {
+  document.title = musoName();
   resetCalc();
   if (!SESSION) { renderLogin(); return; }
   if (!canSee(STATE.page)) STATE.page = PAGE_DEFS.find((p) => canSee(p.id)).id;
@@ -320,7 +328,10 @@ function render() {
 function bindGlobal() {
   const root = document.getElementById('root');
   root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go, b.dataset.param)));
-  const lo = root.querySelector('[data-logout]'); if (lo) lo.addEventListener('click', logout);
+  const lo = root.querySelector('[data-logout]'); if (lo) lo.addEventListener('click', () => {
+    const n = onlineAvailable() ? asMe(() => pendingCount(false), 0) : 0; if (!n) { logout(); return; }
+    confirmBox('Déconnexion', n + ' changement(s) ne sont pas encore envoyés. Ils restent gardés sur cet appareil et partiront quand vous vous reconnecterez ici avec Internet. Se déconnecter quand même ?', logout, t('logout'));
+  });
   // Menu sur téléphone : son état survit au réaffichage (dérouler un groupe ne le ferme pas)
   const app = root.querySelector('.app');
   if (app && STATE.menuOpen) app.classList.add('menu-open');
@@ -430,7 +441,7 @@ function tryShowNotifications(atLogin) {
   }
   const d = nextMeeting(); const n = daysBetween(today(), d);
   const kM = 'notif-meeting-' + fmtD(d);
-  if (n === 1 && !store.raw(kM)) { store.rawSet(kM, '1'); notify('UNIE-MUSO — réunion demain', longDate(d) + ' à ' + SETTINGS.meeting_hour); }
+  if (n === 1 && !store.raw(kM)) { store.rawSet(kM, '1'); notify(musoName() + ' — réunion demain', longDate(d) + ' à ' + SETTINGS.meeting_hour); }
   const m = currentMember();
   const dow = today().getDay();
   if (m && activeLoan(m.code) && [1, 3, 5].includes(dow)) {
@@ -438,7 +449,7 @@ function tryShowNotifications(atLogin) {
     if (!store.raw(kL)) {
       store.rawSet(kL, '1');
       const r = nextInstallment(activeLoan(m.code));
-      if (r) notify('UNIE-MUSO — remboursement de prêt', 'Mensualité n° ' + r.n + ' : ' + money(r.du) + ' pour le ' + fmtD(r.due));
+      if (r) notify(musoName() + ' — remboursement de prêt', 'Mensualité n° ' + r.n + ' : ' + money(r.du) + ' pour le ' + fmtD(r.due));
     }
   }
   scheduleNativeAlarms();
@@ -455,7 +466,7 @@ function checkAlarms() {
     const key = 'notif-alarm-' + fmtD(x.start) + '-' + x.a.min;
     if (now >= x.at.getTime() && now < x.at.getTime() + 10 * 60000 && !store.raw(key)) {
       store.rawSet(key, '1');
-      notify('UNIE-MUSO — réunion', x.a.min ? 'La réunion commence dans ' + (x.a.min >= 60 ? Math.floor(x.a.min / 60) + 'h' + (x.a.min % 60 ? pad(x.a.min % 60) : '') : x.a.min + ' min') + ' (' + SETTINGS.meeting_hour + ').' : 'La réunion commence maintenant.');
+      notify(musoName() + ' — réunion', x.a.min ? 'La réunion commence dans ' + (x.a.min >= 60 ? Math.floor(x.a.min / 60) + 'h' + (x.a.min % 60 ? pad(x.a.min % 60) : '') : x.a.min + ' min') + ' (' + SETTINGS.meeting_hour + ').' : 'La réunion commence maintenant.');
     }
   });
 }
@@ -463,7 +474,7 @@ function scheduleNativeAlarms() {
   if (!(window.UnieNative && UnieNative.scheduleAlarms)) return;
   try {
     const list = meetingAlarmTimes().filter((x) => x.at.getTime() > Date.now()).map((x) => ({
-      at: x.at.getTime(), title: 'UNIE-MUSO — réunion', body: x.a.min ? 'Réunion à ' + SETTINGS.meeting_hour + ' (' + x.a.label + ')' : 'La réunion commence maintenant.',
+      at: x.at.getTime(), title: musoName() + ' — réunion', body: x.a.min ? 'Réunion à ' + SETTINGS.meeting_hour + ' (' + x.a.label + ')' : 'La réunion commence maintenant.',
     }));
     UnieNative.scheduleAlarms(JSON.stringify(list));
   } catch (_e) { /* */ }

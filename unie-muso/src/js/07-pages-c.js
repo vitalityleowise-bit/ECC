@@ -99,21 +99,17 @@ PAGES.resultats = function () {
 };
 
 /* ---------- Rapport mensuel (9 sections) ---------- */
-PAGES.rapport = function () {
-  const months = activityMonths();
-  const key = STATE.rmonth || monthKey(today());
+/* Calculs du rapport d'un mois (affichage complet et résumé publié pour les membres) */
+function rapportCtx(key) {
   const [y, m] = key.split('-').map(Number);
   const RR = reportRange(key); const from = RR.from, to = RR.to;
-  const monthSel = '<select data-change="rmonth">' + months.slice().reverse().map((k) => '<option value="' + k + '"' + (k === key ? ' selected' : '') + '>' + monthLabel(k) + '</option>').join('') + '</select>';
   if (RR.invalid) {
     const held = heldMeetingDates().some((d) => d.getTime() === RR.meet.getTime());
     const q = held ? quorumInfo(RR.meet) : null;
     const nextK = monthKey(new Date(y, m, 1));
     const msg = held ? 'La réunion du ' + longDate(RR.meet) + ' n’a pas eu le quorum (' + q.pres + ' présents sur ' + q.N + ', ' + q.req + ' requis). Elle ne compte pas : les opérations de ' + monthLabel(key).toLowerCase() + ' sont présentées dans le rapport de ' + monthLabel(nextK).toLowerCase() + '.'
       : 'Aucune réunion valide n’est enregistrée pour ' + monthLabel(key).toLowerCase() + ' (réunion prévue le ' + longDate(RR.meet) + '). Les opérations du mois seront présentées dans le rapport du mois suivant.';
-    window.__rapportResume = { key, invalid: true, msg };
-    return pageHead('Rapports', t('rapport'), '', monthSel) + '<div class="banner import"><span>' + esc(msg) + '</span>' +
-      (canEdit() ? '<div class="right"><button class="btn btn-sm" data-go="reunions">Réunions et quorum</button></div>' : '') + '</div>';
+    return { key, invalid: true, msg };
   }
   const inM = (x) => { const d = parseD(x.date); return d >= from && d <= to; };
   const T = treasury(to); const F = financials(from, to);
@@ -145,13 +141,25 @@ PAGES.rapport = function () {
   const dues = []; enCours.forEach((x) => loanSchedule(x).forEach((r) => { if (r.due >= from && r.due <= to) dues.push(r); }));
   const prevKey = monthKey(new Date(y, m - 2, 1));
   const prevCot = sum(DB.cotisations.filter((c) => monthKey(c.date) === prevKey), (c) => num(c.verte) + num(c.rouge));
-  window.__rapportResume = { key, ctx: { carried: RR.carried, from, to, meet, heldMeeting, att, absents, retards, actifs, cots, totCot, am, rmb, pretsM, demM, enCours, dues, situ, enRetard, lateLoans, T, F, reco, prevKey, prevCot } };
+  return { key, ctx: { carried: RR.carried, from, to, meet, heldMeeting, att, absents, retards, actifs, cots, totCot, am, rmb, pretsM, demM, enCours, dues, situ, enRetard, lateLoans, T, F, reco, prevKey, prevCot } };
+}
+PAGES.rapport = function () {
+  const months = activityMonths();
+  const key = STATE.rmonth || monthKey(today());
+  const monthSel = '<select data-change="rmonth">' + months.slice().reverse().map((k) => '<option value="' + k + '"' + (k === key ? ' selected' : '') + '>' + monthLabel(k) + '</option>').join('') + '</select>';
+  const r = window.__rapportResume = rapportCtx(key);
+  if (r.invalid) {
+    const msg = r.msg;
+    return pageHead('Rapports', t('rapport'), '', monthSel) + '<div class="banner import"><span>' + esc(msg) + '</span>' +
+      (canEdit() ? '<div class="right"><button class="btn btn-sm" data-go="reunions">Réunions et quorum</button></div>' : '') + '</div>';
+  }
+  const { carried, from, to, meet, heldMeeting, att, absents, retards, actifs, cots, totCot, am, rmb, pretsM, demM, situ, T, F, reco } = r.ctx;
   const sec = (n, title, body) => '<h2>' + n + '. ' + esc(title) + '</h2>' + body;
-  return '<div class="no-print">' + pageHead('Rapports', t('rapport'), 'Modèle en 9 sections, prêt à imprimer ou enregistrer en PDF' + (RR.carried.length ? ' · inclut les opérations de ' + RR.carried.map((k) => monthLabel(k).toLowerCase()).join(', ') + ' (sans réunion valide)' : ''),
+  return '<div class="no-print">' + pageHead('Rapports', t('rapport'), 'Modèle en 9 sections, prêt à imprimer ou enregistrer en PDF' + (carried.length ? ' · inclut les opérations de ' + carried.map((k) => monthLabel(k).toLowerCase()).join(', ') + ' (sans réunion valide)' : ''),
     monthSel +
     '<button class="btn btn-accent" data-act="rapportResume">Résumé du rapport</button><button class="btn btn-primary" onclick="window.print()">' + t('print') + ' / PDF</button>') + '</div>' +
     '<article class="report">' +
-      '<div class="report-head">' + logoImg() + '<div><div class="t1">UNIE-MUSO</div><div class="t2">Unie Mutuelle Solidarité · Petit-Goâve, Haïti</div></div>' +
+      '<div class="report-head">' + logoImg() + '<div><div class="t1">' + esc(musoName()) + '</div><div class="t2">' + esc([musoLong(), musoPlace(', ')].filter(Boolean).join(' · ')) + '</div></div>' +
         '<div class="t3"><b>RAPPORT MENSUEL</b><br>' + esc(monthLabel(key)) + '<br><span class="muted">établi le ' + fmtD(today()) + '</span></div></div>' +
       sec(1, 'Résumé', '<div class="kpis">' + kpi('Membres actifs', actifs.length, '', 'navy') + kpi('Cotisations du mois', fmt(totCot), cots.length + ' versements', 'green') +
         kpi('Actif total', fmt(T.actif), 'fin de mois', 'navy') + kpi('Résultat du mois', fmt(F.resultat), '', F.resultat >= 0 ? 'green' : 'red') + '</div>' +
@@ -186,15 +194,16 @@ PAGES.rapport = function () {
 function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
 function accLine(x) { return accLabel(x.acc) + ' (' + x.acc + ') : ' + money(x.v); }
 function joinList(arr) { return arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' et ' + arr[arr.length - 1]; }
-function resumeBlocks(r) {
+/* anon : version publiée pour les membres, sans le nom de personne (absents, prêts, retards) */
+function resumeBlocks(r, anon) {
   const c = r.ctx; const T = c.T; const F = c.F; const mois = monthLabel(r.key).toLowerCase();
   const fin = fmtD(c.to); const B = [];
   const actif = F.actif.filter((x) => x.v); const prod = F.lignesProduits.filter((x) => x.v); const chg = F.lignesCharges.filter((x) => x.v);
   B.push({ h: '1. Situation générale' });
   if (c.carried && c.carried.length) B.push({ p: 'Ce rapport présente aussi les opérations de ' + joinList(c.carried.map((k) => monthLabel(k).toLowerCase())) + ', mois sans réunion valide (pas de réunion ou pas de quorum), reportées conformément au règlement.' });
-  B.push({ p: 'Au ' + fin + ', UNIE-MUSO compte ' + c.actifs.length + ' membres actifs sur ' + DB.members.length + ' inscrits. ' +
+  B.push({ p: 'Au ' + fin + ', ' + musoName() + ' compte ' + c.actifs.length + ' membres actifs sur ' + DB.members.filter((x) => !isBlankMember(x)).length + ' inscrits. ' +
     (c.heldMeeting ? 'La réunion mensuelle du ' + longDate(c.meet) + ' a réuni ' + (c.att.length - c.absents.length) + ' membres sur ' + c.att.length + ', soit un taux de présence de ' + pct(c.att.length - c.absents.length, c.att.length) + ' %' +
-      (c.absents.length ? ' ; ' + c.absents.length + ' membre(s) étaient absents (' + joinList(c.absents.map((x) => memberName(x.m))) + ')' : ' ; aucun membre n’était absent') +
+      (c.absents.length ? ' ; ' + c.absents.length + ' membre(s) étaient absents' + (anon ? '' : ' (' + joinList(c.absents.map((x) => memberName(x.m))) + ')') : ' ; aucun membre n’était absent') +
       (c.retards.length ? ' et ' + c.retards.length + ' sont arrivés en retard' : '') + '.'
       : 'Aucune réunion n’a été enregistrée pour le mois de ' + mois + ' (réunion prévue le ' + longDate(c.meet) + ').') });
   B.push({ h: '2. Situation patrimoniale (bilan au ' + fin + ')' });
@@ -218,7 +227,7 @@ function resumeBlocks(r) {
     (c.prevCot ? 'Par rapport à ' + monthLabel(c.prevKey).toLowerCase() + ' (' + money(c.prevCot) + '), la collecte ' + (c.totCot >= c.prevCot ? 'progresse de ' : 'recule de ') + pct(Math.abs(c.totCot - c.prevCot), c.prevCot) + ' %. ' : '') +
     'Les amendes encaissées ce mois s’élèvent à ' + money(sum(c.am, (x) => x.montant)) + ' (' + c.am.length + ').' });
   B.push({ h: '5. Crédit' });
-  B.push({ p: (c.pretsM.length ? c.pretsM.length + ' prêt(s) ont été octroyés ce mois pour ' + money(sum(c.pretsM, (x) => x.capital)) + ' (' + joinList(c.pretsM.map((x) => nameOf(x.code_membre))) + '). ' : 'Aucun nouveau prêt n’a été octroyé ce mois. ') +
+  B.push({ p: (c.pretsM.length ? c.pretsM.length + ' prêt(s) ont été octroyés ce mois pour ' + money(sum(c.pretsM, (x) => x.capital)) + (anon ? '. ' : ' (' + joinList(c.pretsM.map((x) => nameOf(x.code_membre))) + '). ') : 'Aucun nouveau prêt n’a été octroyé ce mois. ') +
     'À la fin du mois, ' + c.enCours.length + ' prêt(s) sont en cours, avec ' + money(T.prets) + ' de capital restant dû (compte 2010) et ' + money(sum(c.enCours, (x) => loanTotals(x).reste)) + ' restant à rembourser, intérêts compris. ' +
     (c.dues.length ? c.dues.filter((x) => x.payment).length + ' mensualité(s) sur ' + c.dues.length + ' arrivées à échéance ce mois ont été payées. ' : '') +
     'Les remboursements reçus s’élèvent à ' + money(sum(c.rmb, (x) => x.montant)) + ', dont ' + money(sum(c.rmb, (x) => x.int)) + ' d’intérêts. ' +
@@ -228,7 +237,7 @@ function resumeBlocks(r) {
   B.push({ p: 'La Caisse Verte s’élève à ' + money(T.verteFonds) + ', dont ' + money(T.prets) + ' prêtés aux membres ; ' + money(T.verteDispo) + ' restent disponibles pour de nouveaux crédits. ' +
     'La Caisse Rouge (solidarité) s’élève à ' + money(T.rougeFonds) + ' ; selon le règlement, une aide de solidarité ne peut dépasser 15 % de cette caisse, soit ' + money(T.rougeFonds * 0.15) + ' actuellement.' });
   B.push({ h: '7. Points d’attention' });
-  B.push({ p: (c.enRetard.length ? c.enRetard.length + ' membre(s) ne sont pas à jour de leurs cotisations pour un total de ' + money(sum(c.enRetard, (x) => x.reste)) + ' : ' + joinList(c.enRetard.map((x) => memberName(x.member) + ' (' + money(x.reste) + ')')) + '. ' : 'Tous les membres actifs sont à jour de leurs cotisations. ') +
+  B.push({ p: (c.enRetard.length ? c.enRetard.length + ' membre(s) ne sont pas à jour de leurs cotisations pour un total de ' + money(sum(c.enRetard, (x) => x.reste)) + (anon ? '. ' : ' : ' + joinList(c.enRetard.map((x) => memberName(x.member) + ' (' + money(x.reste) + ')')) + '. ') : 'Tous les membres actifs sont à jour de leurs cotisations. ') +
     (sum(c.situ, (x) => x.amendesDues) ? 'Les amendes restant à percevoir totalisent ' + money(sum(c.situ, (x) => x.amendesDues)) + '.' : 'Aucune amende ne reste à percevoir.') });
   B.push({ h: '8. Conclusion et recommandations' });
   c.reco.forEach((x, i) => B.push({ p: (i + 1) + '. ' + x }));
@@ -262,7 +271,19 @@ function textToBlocks(txt) {
   });
   return out;
 }
-function currentBlocks(r) { const c = customResume(r.key); return c ? textToBlocks(c) : resumeBlocks(r); }
+function currentBlocks(r, anon) { if (r.B) return r.B; const c = customResume(r.key); return c ? textToBlocks(c) : resumeBlocks(r, anon); }
+/* Résumé d'un mois tel qu'il est publié pour les membres */
+function resumeRow(key) {
+  const r = rapportCtx(key); if (r.invalid) return r;
+  const F = {}; ['actif', 'passif', 'capitaux', 'lignesProduits', 'lignesCharges'].forEach((k) => { F[k] = r.ctx.F[k].filter((x) => x.v || k !== 'lignesProduits' && k !== 'lignesCharges'); });
+  ['totActif', 'totPassif', 'totP', 'totC', 'resultat'].forEach((k) => { F[k] = r.ctx.F[k]; });
+  return { key, B: currentBlocks(r, true), F };
+}
+/* Résumé affiché dans « Mon compte » : le même texte pour tous, sans nom */
+function memberResume(key) {
+  const p = pubInfos() ? pub().rows[key] || { key, invalid: true, msg: 'Le résumé de ce mois n’est pas encore publié. Il arrivera avec la prochaine connexion à Internet.' } : resumeRow(key);
+  return p.invalid ? p : { key, B: p.B, ctx: { F: p.F } };
+}
 function resumeBody(r, withHead) {
   if (!r) return '';
   if (r.invalid) return '<div class="banner import" style="margin:0"><span>' + esc(r.msg) + '</span></div>';
@@ -275,14 +296,14 @@ function resumeBody(r, withHead) {
     html.push(b.h ? '<h4 style="margin:16px 0 6px;color:var(--navy);font-size:13.5px">' + esc(b.h) + '</h4>' : '<p style="margin:0 0 8px;line-height:1.65;text-align:justify">' + esc(b.p) + '</p>');
   });
   if (pendingTable) html.push(resumeTables(pendingTable, r));
-  return (withHead ? '<div class="report-head" style="margin-bottom:10px">' + logoImg() + '<div><div class="t1">UNIE-MUSO</div><div class="t2">Résumé du rapport mensuel — ' + esc(monthLabel(r.key)) + '</div></div>' +
+  return (withHead ? '<div class="report-head" style="margin-bottom:10px">' + logoImg() + '<div><div class="t1">' + esc(musoName()) + '</div><div class="t2">Résumé du rapport mensuel — ' + esc(monthLabel(r.key)) + '</div></div>' +
     '<div class="t3">Présenté par<br><b>' + esc(SETTINGS.sign_tresorier) + '</b><br>Trésorier</div></div>' : '') +
     html.join('') +
     (withHead ? '<div class="sig"><div>' + esc(SETTINGS.sign_presidente) + '<br>Présidente</div><div>' + esc(SETTINGS.sign_tresorier) + '<br>Trésorier</div></div>' : '');
 }
 function resumeText(r) {
-  if (r.invalid) return 'UNIE-MUSO — ' + monthLabel(r.key) + '\n\n' + r.msg;
-  return 'UNIE-MUSO — Résumé du rapport mensuel, ' + monthLabel(r.key) + '\n\n' +
+  if (r.invalid) return musoName() + ' — ' + monthLabel(r.key) + '\n\n' + r.msg;
+  return musoName() + ' — Résumé du rapport mensuel, ' + monthLabel(r.key) + '\n\n' +
     currentBlocks(r).filter((b) => !b.table).map((b) => (b.h ? '*' + b.h + '*' : b.p)).join('\n\n') + '\n\n' + SETTINGS.sign_tresorier + ', Trésorier';
 }
 ACTIONS.rapportResume = () => {
@@ -293,18 +314,18 @@ ACTIONS.rapportResume = () => {
     body: '<div class="report" style="padding:20px 24px;border:0">' + resumeBody(r, true) + '</div>' +
       (customResume(r.key) ? '<div class="muted" style="margin-top:6px">Texte modifié par le trésorier.</div>' : ''),
     footLeft: '<button type="button" class="btn btn-accent" data-act="resumeCopy">Copier pour WhatsApp</button><button type="button" class="btn" data-act="resumePrint">' + t('print') + ' / PDF</button>' +
-      (canEdit() ? '<button type="button" class="btn" data-act="resumeEdit">Modifier le texte</button>' : ''),
+      (canEdit() && !r.B ? '<button type="button" class="btn" data-act="resumeEdit">Modifier le texte</button>' : ''),
   });
 };
 ACTIONS.resumeEdit = () => {
   const r = window.__rapportResume;
   openModal({
     title: 'Modifier le résumé — ' + monthLabel(r.key), wide: true, submit: t('save'),
-    body: field('Texte du résumé', '<textarea name="txt" style="min-height:60vh;font-size:12.5px;line-height:1.55">' + esc(customResume(r.key) || blocksToText(resumeBlocks(r))) + '</textarea>', '',
-      '« ## » en début de ligne = titre de partie ; laissez une ligne vide entre deux paragraphes. Les tableaux des comptes restent ajoutés automatiquement aux parties 2 et 3.'),
+    body: field('Texte du résumé', '<textarea name="txt" style="min-height:60vh;font-size:12.5px;line-height:1.55">' + esc(customResume(r.key) || blocksToText(resumeBlocks(r, true))) + '</textarea>', '',
+      '« ## » en début de ligne = titre de partie ; laissez une ligne vide entre deux paragraphes. Les tableaux des comptes restent ajoutés automatiquement aux parties 2 et 3. <b>Ce texte est lu par tous les membres : n’y laissez aucun nom que vous ne voulez pas montrer.</b>'),
     footLeft: customResume(r.key) ? '<button type="button" class="btn btn-danger" data-act="resumeReset">Revenir au texte automatique</button>' : '',
     onSubmit: (v) => {
-      SETTINGS.resume_text = Object.assign({}, SETTINGS.resume_text, { [r.key]: v.txt.trim() === blocksToText(resumeBlocks(r)).trim() ? '' : v.txt.trim() });
+      SETTINGS.resume_text = Object.assign({}, SETTINGS.resume_text, { [r.key]: v.txt.trim() === blocksToText(resumeBlocks(r, true)).trim() ? '' : v.txt.trim() });
       saveSettings(); toast('Résumé enregistré.', 'ok'); render(); setTimeout(() => ACTIONS.rapportResume(), 0);
     },
   });
@@ -371,24 +392,21 @@ ACTIONS.docEdit = (id) => {
 /* ---------- Portail membre ---------- */
 /* Résumé du rapport mensuel visible par tous les membres, directement dans « Mon compte » */
 function lastReportMonth() {
+  const inf = pubInfos(); if (inf) return inf.last || monthKey(today());
   const withData = activityMonths().filter((k) => DB.cotisations.some((c) => monthKey(c.date) === k));
   return withData.length ? withData[withData.length - 1] : monthKey(today());
 }
 function memberResumePanel() {
   const key = STATE.mrmonth || lastReportMonth();
-  const keep = { rmonth: STATE.rmonth, r: window.__rapportResume };
-  STATE.rmonth = key;
-  try { PAGES.rapport(); } catch (_e) { /* le rapport complet reste disponible */ }
-  const r = window.__rapportResume;
-  STATE.rmonth = keep.rmonth;
-  const months = activityMonths().filter((k) => k <= monthKey(today())).reverse();
+  const inf = pubInfos(); const r = memberResume(key);
+  const months = (inf ? (inf.months || []).slice() : activityMonths().filter((k) => k <= monthKey(today()))).reverse(); if (!months.length) months.push(key);
   return '<section class="panel"><div class="panel-head"><h2>Résumé du rapport mensuel</h2>' +
     '<div class="right"><select data-change="mrmonth" style="padding:4px 6px;border:1px solid var(--line);border-radius:5px">' + months.map((k) => '<option value="' + k + '"' + (k === key ? ' selected' : '') + '>' + monthLabel(k) + '</option>').join('') + '</select>' +
     '<button class="btn btn-sm" data-act="mrOpen">Plein écran</button>' + (canSee('rapport') ? '<button class="btn btn-sm btn-primary" data-act="mrFull">Rapport complet</button>' : '') + '</div></div>' +
     '<div class="panel-body" style="max-height:420px;overflow-y:auto">' + resumeBody(r, false) + '</div></section>';
 }
 ACTIONS.mrmonth = (_i, el) => { STATE.mrmonth = el.value; render(); };
-ACTIONS.mrOpen = () => { STATE.rmonth = STATE.mrmonth || lastReportMonth(); PAGES.rapport(); ACTIONS.rapportResume(); };
+ACTIONS.mrOpen = () => { window.__rapportResume = memberResume(STATE.mrmonth || lastReportMonth()); ACTIONS.rapportResume(); };
 ACTIONS.mrFull = () => { STATE.rmonth = STATE.mrmonth || lastReportMonth(); go('rapport'); };
 /* ---------- Espace du membre : une page par rubrique (menu « Mon compte ») ---------- */
 function myMember() { return currentMember(); }
@@ -422,14 +440,14 @@ function profileTop(m, s, anc) {
     const ey = td.getMonth() >= fsd.getMonth() ? td.getFullYear() : td.getFullYear() - 1;
     const nbM = num(RULES.nb_cotisations_attendues); const paidM = COT() ? Math.min(nbM, Math.floor(s.total / COT() + 1e-9)) : 0;
     return '<section class="pv-card-wrap"><div class="pv-card ' + (ok ? 'is-ok' : 'is-late') + '">' +
-        '<div class="pv-card-top"><span class="pv-logo">' + logoImg('') + '</span><span class="pv-brand">UNIE-MUSO<small>Mityèl solidarite</small></span><span class="pv-kind">Kat manm<small>Egzèsis ' + ey + '-' + (ey + 1) + '</small></span></div>' +
+        '<div class="pv-card-top"><span class="pv-logo">' + logoImg('') + '</span><span class="pv-brand">' + esc(musoName()) + '<small>Mityèl solidarite</small></span><span class="pv-kind">Kat manm<small>Egzèsis ' + ey + '-' + (ey + 1) + '</small></span></div>' +
         '<div class="pv-card-main">' + profilePhoto(m, 'pv-ph') +
           '<div class="pv-card-id"><div class="pv-nm">' + esc(memberName(m)) + '</div>' +
           '<div class="pv-code">' + m.code + '</div>' +
           '<div class="pv-tags"><span class="pv-tag ' + (m.statut === 'Actif' ? 'ok' : '') + '">' + esc(m.statut) + '</span>' + (m.is_comite ? '<span class="pv-tag gold">' + esc(m.comite_poste || 'Comité') + '</span>' : '') + '</div></div></div>' +
         '<div class="pv-mini"><div><b class="num">' + fmt(s.verte) + '</b><span>Epay (HTG)</span></div><div><b class="num">' + paidM + '/' + nbM + '</b><span>Mwa peye</span></div><div><b class="num">' + s.presents + '/' + s.meetings.length + '</b><span>Reyinyon</span></div></div>' +
         '<div class="pv-state">' + (ok ? '✓ A jou' : '! Pa a jou') + '<small>' + (ok ? 'Kotizasyon, amand ak prè: tout peye' : esc(why.join(' · '))) + '</small></div>' +
-        '<div class="pv-card-foot"><span>Manm depi ' + esc(m.date_adhesion || '—') + (anc ? ' · ' + anc + ' mwa' : '') + '</span><span>Petit-Goâve · Haïti</span></div>' +
+        '<div class="pv-card-foot"><span>Manm depi ' + esc(m.date_adhesion || '—') + (anc ? ' · ' + anc + ' mwa' : '') + '</span><span>' + esc(musoPlace()) + '</span></div>' +
       '</div>' +
       '<div class="pv-tiles"><div class="pv-tile pay"><span>' + t('to_pay') + '</span><b class="num">' + money(s.totalAVerser) + '</b><small>pwochen reyinyon</small></div>' +
         '<div class="pv-tile"><span>' + t('next_meeting') + '</span><b>' + meet + '</b><small>' + (s.reste ? 'Reta: ' + money(s.reste) : 'Kotizasyon a jou') + '</small></div></div>' +
@@ -501,7 +519,7 @@ PAGES.monresume = function () { return pageHead(t('g_compte'), t('monresume'), '
 PAGES.meligibilite = function () {
   const m = myMember(); if (!m) return '';
   const s = memberStats(m.code); const sc = creditScore(m.code);
-  return pageHead(t('g_compte'), t('meligibilite'), 'Grille d’évaluation de crédit UNIE-MUSO') +
+  return pageHead(t('g_compte'), t('meligibilite'), 'Grille d’évaluation de crédit ' + esc(musoName())) +
     '<div class="kpis">' + kpi('Sous-total automatique', fmt(sc.auto) + ' <small>/ ' + sc.autoMax + '</small>', '+ appréciation du comité / ' + GRILLE.pts_comite, 'navy') +
       kpi('Montant possible', sc.bestSeuil.eligible ? fmt(sc.bestMax) + ' <small>HTG</small>' : '—', sc.bestSeuil.eligible ? 'au mieux : ' + sc.bestSeuil.label : 'note de 50 ou moins : non éligible', sc.bestSeuil.eligible ? 'green' : 'red') + '</div>' +
     panel('Détail de ma note', '<dl class="dl"><dt>1. Rencontres (5 dernières)</dt><dd class="num">' + fmt(sc.pres.pts) + ' / ' + sc.pres.max + '</dd>' +
@@ -551,12 +569,12 @@ PAGES.sauvegarde = function () {
       (UnieNative.openFolder ? '<div class="right"><button class="btn btn-sm" data-act="openFolder">Ouvrir le dossier</button></div>' : '') + '</div>'
       : '<div class="banner import"><span>Version navigateur : les données restent dans ce navigateur. Exportez régulièrement une sauvegarde, ou utilisez l’application Android / Windows qui enregistre automatiquement dans un dossier.</span></div>') +
     '<div class="grid-2">' +
-      panel('Partager avec les membres', '<p style="margin-top:0">Fichier <b>.unimiso</b> à envoyer sur WhatsApp. Le membre touche le fichier : l’application UNIE-MUSO s’ouvre et importe les données.</p>' +
-        '<p class="muted">Ce fichier ne contient <b>pas</b> le compte administrateur.</p>' +
+      panel('Partager avec les membres', '<p style="margin-top:0">Fichier <b>.unimiso</b> à envoyer sur WhatsApp : règles, documents et résumés du mois. Chaque membre reçoit ses propres données en se connectant avec son code.</p>' +
+        '<p class="muted">Ce fichier ne contient <b>aucun</b> mot de passe et <b>aucune</b> information sur un membre.</p>' +
         '<button class="btn btn-accent" data-act="shareMembers">Partager (WhatsApp…)</button> <button class="btn" data-act="saveMembers">Enregistrer le fichier</button>') +
       panel('Sauvegarde complète', '<p style="margin-top:0">Toutes les données, y compris les comptes de gestion. À garder pour vous (clé USB, Google Drive, e-mail).</p>' +
         '<button class="btn btn-primary" data-act="exportJson">Exporter en JSON</button> <button class="btn" data-act="exportUnimiso">Exporter en .unimiso</button>') +
-      panel('Importer', '<p style="margin-top:0">Fichier .json ou .unimiso reçu. Les données de cet appareil seront remplacées ; un fichier plus ancien demande confirmation.</p>' +
+      panel('Importer', '<p style="margin-top:0">Fichier .json ou .unimiso reçu. Les données de cet appareil seront remplacées ; un fichier plus ancien demande confirmation. En ligne, ce qui est déjà sur le serveur est gardé : seules les lignes qui manquent sont ajoutées.</p>' +
         '<button class="btn" data-act="importPick">Importer un fichier</button>') +
       panel('Réinitialiser', '<p style="margin-top:0">Remet la base aux données de départ (19 membres, 3 prêts). Exportez d’abord une sauvegarde.</p>' +
         (isAdmin() ? '<button class="btn btn-danger" data-act="resetDB">Réinitialiser la base</button>' : '<span class="muted">Réservé à l’administrateur.</span>')) +
@@ -564,8 +582,16 @@ PAGES.sauvegarde = function () {
     panel('Contenu', table(['Élément', ['Nombre', 'n']], [['Membres', DB.members.length], ['Cotisations', DB.cotisations.length], ['Amendes', DB.amendes_paid.length], ['Dépenses', DB.depenses.length], ['Prêts', DB.prets.length], ['Demandes', DB.demandes_pret.length], ['Pointages de présence', DB.absences.length]]
       .map((r) => '<tr><td>' + r[0] + '</td><td class="n">' + r[1] + '</td></tr>'), '<tr><td>Taille des données</td><td class="n">' + Math.round(size / 1024) + ' Ko</td></tr>'), { flush: true });
 };
-ACTIONS.resetDB = () => confirmBox('Réinitialiser la base', 'Toutes les cotisations, prêts, dépenses et demandes de cet appareil seront effacés et remplacés par les données de départ. Continuer ?', () => {
-  DB = normalizeDB(clone(SEED_DATA)); saveDB(); toast('Base réinitialisée.', 'ok'); render();
+ACTIONS.resetDB = () => confirmBox('Réinitialiser la base', 'Toutes les cotisations, prêts, dépenses et demandes de cet appareil seront effacés et remplacés par les données de départ. Les données en ligne ne sont pas effacées : elles seront téléchargées de nouveau. Continuer ?', () => {
+  const n = onlineAvailable() ? asMe(() => pendingCount(true), 0) : 0;
+  const go = () => {
+    const me = currentMember(); restartSync('replace'); DB = normalizeDB(clone(SEED_DATA));
+    // La personne connectée garde son compte (et son mot de passe) pour retélécharger les données
+    if (me) DB.members = DB.members.filter((m) => m.code !== me.code).concat([me]).sort(sortByCode);
+    saveDB(); toast('Base réinitialisée.', 'ok'); render();
+  };
+  if (!n) { go(); return; }
+  setTimeout(() => confirmBox('Changements pas encore envoyés', '<b>' + n + ' changement(s)</b> de cet appareil ne sont pas encore sur le serveur : ils seront <b>perdus</b>. Il vaut mieux attendre l’envoi. Réinitialiser quand même ?', go, 'Tout effacer'), 0);
 }, 'Réinitialiser');
 
 /* ---------- Paramètres ---------- */
@@ -576,6 +602,7 @@ PAGES.parametres = function () {
   if (tab === 'general') {
     body = '<form data-form="general" class="panel"><div class="panel-body"><div class="form-grid">' +
       field('Langue par défaut / Lang pa defo', select('lang', [{ v: 'fr', l: 'Français' }, { v: 'kr', l: 'Kreyòl' }], SETTINGS.lang), '', 'Chaque personne choisit ensuite sa langue (FR / KR en haut de l’écran).') +
+      field('Nom de la mutuelle', input('muso_nom', musoName(), 'required maxlength="40"')) + field('Nom complet', input('muso_long', musoLong(), 'maxlength="80"')) + field('Ville', input('muso_lieu', SETTINGS.muso_lieu, 'maxlength="40"')) +
       field('Début de l’exercice comptable', input('fiscal_start', RULES.fiscal_start, 'type="date"'), '', 'Exercice actuel : ' + esc(fiscalLabel()) + '. Exercice de la mutuelle : 1er avril → 31 mars (indépendant de l’exercice fiscal haïtien).') +
       field('Démarrage de la mutuelle', input('mutuelle_start', RULES.mutuelle_start, 'type="date"')) +
       field('Heure de la réunion', input('meeting_hour', SETTINGS.meeting_hour, 'type="time"'), '', 'Dernier jeudi du mois.') +
@@ -614,9 +641,9 @@ PAGES.parametres = function () {
       table(['Identifiant', 'Nom complet', 'Fonction', 'Rôle', ''], Object.keys(USERS).map((k) => '<tr><td class="code">' + esc(k) + '</td><td>' + esc(USERS[k].fullname) + '</td><td>' + esc(USERS[k].position || '') + '</td><td>' + esc(USERS[k].role) + '</td>' +
         '<td class="act"><button class="btn btn-sm" data-act="userEdit" data-id="' + esc(k) + '">' + t('edit') + '</button>' + (k !== SESSION.id ? '<button class="btn btn-sm btn-danger" data-act="userDel" data-id="' + esc(k) + '">' + t('del') + '</button>' : '') + '</td></tr>')) +
       '<div class="section-note">Changez le mot de passe « admin » par défaut. Ce compte n’est jamais inclus dans le fichier partagé avec les membres.</div></section>' +
-      '<form class="panel"><div class="panel-head"><h2>Deuxième personne autorisée à modifier</h2></div><div class="panel-body">' +
-      '<p style="margin-top:0">Seules deux personnes peuvent modifier les données : le trésorier (compte admin) et le membre du comité choisi ici. Il se connecte avec son code membre et son mot de passe du portail.</p>' +
-      field('Membre du comité', select('editor_code', [{ v: '', l: 'Personne (trésorier seul)' }].concat(DB.members.filter((m) => m.is_comite).sort(sortByCode).map((m) => ({ v: m.code, l: m.code + ' — ' + memberName(m) + (m.comite_poste ? ' (' + m.comite_poste + ')' : '') }))), SETTINGS.editor_code || '')) +
+      '<form class="panel"><div class="panel-head"><h2>Personnes autorisées à modifier</h2></div><div class="panel-body">' +
+      '<p style="margin-top:0">Cotisations, prêts, dépenses : seuls le trésorier (compte admin) et les membres du comité cochés ici peuvent les modifier. Ils se connectent avec leur code membre et leur mot de passe du portail. Le ou la secrétaire programme les réunions et pointe les présences sans être coché.</p>' +
+      (DB.members.filter((m) => m.is_comite).sort(sortByCode).map((m) => '<label class="check" style="display:flex;margin-bottom:8px"><input type="checkbox" name="ed_' + m.code + '"' + (editorCodes().includes(m.code) ? ' checked' : '') + '> ' + esc(m.code + ' — ' + memberName(m) + (m.comite_poste ? ' (' + m.comite_poste + ')' : '')) + '</label>').join('') || '<span class="muted">Aucun membre du comité (onglet « Accès portail des membres »).</span>') +
       '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveEditor">' + t('save') + '</button></div></form>';
   } else {
     body = '<form class="panel"><div class="panel-body"><p style="margin-top:0">Rappels le jour de la réunion (dernier jeudi du mois, ' + esc(SETTINGS.meeting_hour) + '). Sur Android et Windows, les rappels s’affichent même si l’application est fermée' + (hasNative() ? '' : ' ; dans un navigateur, seulement si la page est ouverte') + '.</p>' +
@@ -633,6 +660,8 @@ function formOf(el) { return formData(el.closest('form')); }
 ACTIONS.ptab = (id) => { STATE.ptab = id; render(); };
 ACTIONS.saveGeneral = (_i, el) => {
   const v = formOf(el);
+  if (!v.muso_nom.trim()) { toast('Le nom de la mutuelle est obligatoire.', 'err'); return; }
+  SETTINGS.muso_nom = v.muso_nom.trim(); SETTINGS.muso_long = v.muso_long.trim(); SETTINGS.muso_lieu = v.muso_lieu.trim();
   SETTINGS.lang = v.lang; SETTINGS.meeting_hour = v.meeting_hour || '17:00'; if (v.profile_style) SETTINGS.profile_style = v.profile_style; SETTINGS.sign_presidente = v.sign_presidente; SETTINGS.sign_tresorier = v.sign_tresorier;
   RULES.fiscal_start = v.fiscal_start || RULES.fiscal_start; RULES.mutuelle_start = v.mutuelle_start || RULES.mutuelle_start;
   saveSettings(); saveRules(); toast('Paramètres enregistrés.', 'ok'); render();
@@ -648,7 +677,7 @@ ACTIONS.perm = (key, el) => {
   const [code, k] = key.split(':'); const m = getMember(code);
   m[k] = el.checked;
   if (k === 'is_comite' && el.checked) { m.comite_see_demandes = true; m.comite_see_compta = true; m.comite_see_reports = true; }
-  saveDB(); render(); if (typeof syncRolesOnly === 'function') syncRolesOnly();
+  saveDB(); render();
 };
 ACTIONS.poste = (code, el) => { getMember(code).comite_poste = el.value.trim(); saveDB(); toast('Poste enregistré.', 'ok'); };
 ACTIONS.setPwd = (code) => openModal({
@@ -689,8 +718,8 @@ ACTIONS.userEdit = (id) => {
   });
 };
 ACTIONS.saveEditor = (_i, el) => {
-  const v = formOf(el); SETTINGS.editor_code = v.editor_code; saveSettings(); if (typeof syncRolesOnly === 'function') syncRolesOnly();
-  toast(v.editor_code ? nameOf(v.editor_code) + ' peut maintenant modifier les données.' : 'Seul le trésorier peut modifier les données.', 'ok'); render();
+  const v = formOf(el); SETTINGS.editor_codes = Object.keys(v).filter((k) => k.startsWith('ed_') && v[k]).map((k) => k.slice(3)); SETTINGS.editor_code = SETTINGS.editor_codes[0] || ''; saveSettings();
+  toast(SETTINGS.editor_codes.length ? SETTINGS.editor_codes.map(nameOf).join(', ') + ' : autorisé(s) à modifier les données.' : 'Seul le trésorier peut modifier les données.', 'ok'); render();
 };
 ACTIONS.userDel = (id) => confirmBox('Supprimer le compte', 'Supprimer le compte « ' + esc(id) + ' » ?', () => { delete USERS[id]; saveUsers(); render(); }, t('del'));
 function readAlarmForm(el) {
@@ -700,6 +729,6 @@ function readAlarmForm(el) {
 ACTIONS.saveAlarmes = (_i, el) => { SETTINGS.alarmes = readAlarmForm(el); saveSettings(); scheduleNativeAlarms(); toast('Alarmes enregistrées.', 'ok'); render(); };
 ACTIONS.alarmAdd = (_i, el) => { SETTINGS.alarmes = readAlarmForm(el).concat([{ on: true, min: 60, label: '1h avant' }]); saveSettings(); render(); };
 ACTIONS.alarmTest = () => {
-  if (canNotify() && Notification.permission === 'default') { try { Notification.requestPermission().then(() => notify('UNIE-MUSO', 'Les notifications fonctionnent.')); return; } catch (_e) { /* */ } }
-  notify('UNIE-MUSO', 'Les notifications fonctionnent.');
+  if (canNotify() && Notification.permission === 'default') { try { Notification.requestPermission().then(() => notify(musoName(), 'Les notifications fonctionnent.')); return; } catch (_e) { /* */ } }
+  notify(musoName(), 'Les notifications fonctionnent.');
 };

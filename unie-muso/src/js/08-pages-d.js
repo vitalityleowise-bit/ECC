@@ -40,9 +40,9 @@ PAGES.reunions = function () {
       st = q.reached ? '<span class="badge b-green">Quorum atteint</span>' : '<span class="badge b-red">Pas de quorum</span> <span class="muted" style="font-size:11px">opérations reportées au mois suivant</span>';
       if (!q.sheet) st += ' <span class="muted" style="font-size:11px">(présence estimée)</span>';
     }
-    if (!isComite && past && canEdit()) {
+    if (!isComite && past && (canEdit() || canPlanMeetings())) {
       act = '<button class="btn btn-sm" data-act="attendanceSheet" data-id="' + toISO(r.date) + '">Liste de présence</button>';
-      if (held.has(k)) {
+      if (held.has(k) && canEdit()) {
         const info = reunionInfo(r.date); const cur = (info && info.quorum) || 'auto';
         act += '<select data-change="quorumSet" data-id="' + toISO(r.date) + '" style="padding:3px 4px;border:1px solid var(--line);border-radius:4px;font-size:11.5px;margin-left:4px">' +
           [['auto', 'Quorum automatique'], ['oui', 'Quorum : oui (décision)'], ['non', 'Quorum : non (décision)']].map((o) => '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
@@ -77,7 +77,7 @@ function reunionForm(r) {
     field('Heure', input('heure', r.heure || SETTINGS.meeting_hour, 'type="time"')) + field('Lieu', input('lieu', r.lieu || '')) +
     field('Objet / ordre du jour (texte)', '<textarea name="objet">' + esc(r.objet || '') + '</textarea>', 'full') +
     '<div class="full" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm" data-act="odjPick">Joindre le fichier de l’ordre du jour</button>' +
-      '<span id="odj-state" class="muted">' + (r.odj ? esc(r.odj.name) + ' (' + Math.round(r.odj.data.length * 0.75 / 1024) + ' Ko)' : 'Aucun fichier — photo ou PDF') + '</span>' +
+      '<span id="odj-state" class="muted">' + (r.odj ? esc(r.odj.name) + ' (' + fileSizeKo(r.odj.data) + ' Ko)' : 'Aucun fichier — photo ou PDF') + '</span>' +
       '<input type="hidden" name="odj" value="' + esc(r.odj ? JSON.stringify(r.odj) : '') + '"></div></div>' +
     '<div class="muted" style="margin-top:8px">Les réunions sont planifiées par la présidente et le secrétaire. Les convocations par notification, avec confirmation de présence et relances, arriveront avec la version en ligne.</div>';
 }
@@ -85,7 +85,8 @@ function saveReunion(v, existing) {
   if (planBlock()) return false;
   if (!parseD(v.date)) { toast('Date invalide.', 'err'); return false; }
   DB.reunions = DB.reunions || [];
-  const rec = Object.assign(existing || { quorum: 'auto', par: mySelfCode() || SESSION.id }, {
+  const cur = existing && DB.reunions.find((r) => r._id === existing._id); if (existing && !cur) { toast('Cette réunion vient d’être supprimée par une autre personne.', 'err'); render(); return true; }
+  const rec = Object.assign(cur || { quorum: 'auto', par: mySelfCode() || SESSION.id }, {
     date: fmtD(v.date), type: v.type, heure: v.heure, lieu: v.lieu.trim(), objet: v.objet.trim(), odj: v.odj ? JSON.parse(v.odj) : null,
   });
   if (!existing) DB.reunions.push(rec);
@@ -118,10 +119,13 @@ function dataUrlToBlob(u) {
 /* Ouvrir l'ordre du jour : image affichée ; PDF ouvert ou téléchargé */
 ACTIONS.odjOpen = (i) => {
   const r = DB.reunions[+i]; if (!r || !r.odj) return;
-  if (/^image\//.test(r.odj.type)) { openModal({ title: 'Ordre du jour — ' + r.date, wide: true, body: '<img alt="Ordre du jour" style="max-width:100%;border:1px solid var(--line)" src="' + r.odj.data + '">' }); return; }
-  const url = URL.createObjectURL(dataUrlToBlob(r.odj.data));
+  if (/^image\//.test(r.odj.type)) { openImage('Ordre du jour — ' + r.date, 'Ordre du jour', r.odj.data); return; }
+  if (isFileRef(r.odj.data)) toast('Téléchargement de l’ordre du jour…', 'ok');
+  fileData(r.odj.data).then((data) => {
+  const url = URL.createObjectURL(dataUrlToBlob(data));
   const a = document.createElement('a'); a.href = url; a.download = r.odj.name || 'ordre-du-jour.pdf'; a.target = '_blank';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }).catch((e) => toast(e.message, 'err'));
 };
 function odjButton(r) { const i = (DB.reunions || []).indexOf(r); return r && r.odj && i >= 0 ? '<button class="btn btn-sm btn-accent" data-act="odjOpen" data-id="' + i + '">Ordre du jour</button>' : ''; }
 /* « Mon compte » : prochaines réunions (et celles du comité pour ses membres) */
@@ -177,14 +181,14 @@ function donForm(d) {
     field('Donateur ou bénéficiaire', input('tiers', d.tiers || d.donateur || '', 'required'), 'full', 'Qui donne à la mutuelle, ou à qui la mutuelle donne (membre ou organisation).') +
     field('Mode', select('mode', [BANK, CASH], d.mode || BANK)) + field('Note', input('note', d.note || '')) + '</div>';
 }
-function saveDon(v, i) {
+function saveDon(v, id) {
   if (num(v.montant) <= 0 || !v.tiers.trim()) { toast('Donateur / bénéficiaire et montant obligatoires.', 'err'); return false; }
   const rec = { date: fmtD(v.date), sens: v.sens, tiers: v.tiers.trim(), nature: v.nature, montant: num(v.montant), mode: v.mode, note: v.note.trim() };
-  DB.dons = DB.dons || []; if (i === undefined) DB.dons.push(rec); else DB.dons[i] = rec;
+  if (!putRow('dons', id, rec)) return true;
   saveDB(); toast(v.sens === 'accorde' ? 'Don accordé enregistré.' : 'Don reçu enregistré.', 'ok'); render();
 }
 ACTIONS.donNew = (sens) => openModal({ title: sens === 'accorde' ? 'Don accordé par la mutuelle' : 'Don ou subvention reçu', body: donForm({ date: fmtD(today()), nature: 'Don', mode: BANK, sens: sens || 'recu' }), submit: t('save'), onSubmit: (v) => saveDon(v) });
-ACTIONS.donEdit = (i) => openModal({ title: 'Modifier', body: donForm(DB.dons[+i]), submit: t('save'), onSubmit: (v) => saveDon(v, +i) });
+ACTIONS.donEdit = (i) => { const d = DB.dons[+i]; openModal({ title: 'Modifier', body: donForm(d) + whoWhen(d), submit: t('save'), onSubmit: (v) => saveDon(v, d._id) }); };
 ACTIONS.donDel = (i) => confirmBox('Supprimer', 'Supprimer ce don de ' + money(DB.dons[+i].montant) + ' ?', () => { DB.dons.splice(+i, 1); saveDB(); render(); }, t('del'));
 
 /* ---------- Plan comptable ---------- */
@@ -202,7 +206,7 @@ PAGES.plancomptable = function () {
   });
   return pageHead('Comptabilité', t('plancomptable'), 'Plan comptable du trésorier · soldes cumulés au ' + fmtD(today()), '<button class="btn" onclick="window.print()">' + t('print') + '</button>') +
     '<section class="panel">' + table(['Compte', 'Intitulé', 'Utilisation', ['Solde', 'n']], rows) +
-    '<div class="section-note">Plan comptable du trésorier (classeur UNIE-MUSO). Caisse Verte au passif (épargne due aux membres), Caisse Rouge en capitaux propres ; les produits (classe 7) et les charges (classe 6) ne sont jamais portés en capital : seul le surplus de l’exercice (5040 = produits − charges) apparaît au bilan. Ajout : 6060 Dons accordés.</div></section>';
+    '<div class="section-note">Plan comptable du trésorier (classeur ' + esc(musoName()) + '). Caisse Verte au passif (épargne due aux membres), Caisse Rouge en capitaux propres ; les produits (classe 7) et les charges (classe 6) ne sont jamais portés en capital : seul le surplus de l’exercice (5040 = produits − charges) apparaît au bilan. Ajout : 6060 Dons accordés.</div></section>';
 };
 
 /* ---------- Messages et suggestions ----------
@@ -358,13 +362,14 @@ function showWelcome() {
     '<div class="welcome-hello">' + (currentLang() === 'kr' ? 'Byenvini' : 'Bienvenue') + '</div>' +
     '<div class="welcome-name">' + esc(name) + '</div>' +
     '<div class="welcome-line"></div>' +
-    '<div class="welcome-sub">UNIE-MUSO · Unie Mutuelle Solidarité</div>' +
+    '<div class="welcome-sub">' + esc([musoName(), musoLong()].filter(Boolean).join(' · ')) + '</div>' +
     '<div class="welcome-meet">' + t('next_meeting') + ' : <b>' + esc(longDate(d)) + '</b> · ' + esc(SETTINGS.meeting_hour) + '</div>' +
     '<button class="btn btn-accent" data-close-welcome>' + (currentLang() === 'kr' ? 'Antre' : 'Entrer') + '</button></div>';
   document.body.appendChild(el);
   // L'image reste affichée jusqu'à ce que la personne touche « Entrer »
   el.querySelector('[data-close-welcome]').addEventListener('click', () => {
     el.classList.add('out'); setTimeout(() => el.remove(), 350);
+    setTimeout(drainInbox, 370);
     if (typeof ONLINE !== 'undefined' && ONLINE.pendingRender) { ONLINE.pendingRender = false; setTimeout(render, 360); }
   });
 }

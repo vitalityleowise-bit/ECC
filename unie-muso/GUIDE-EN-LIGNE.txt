@@ -12,9 +12,10 @@ Le projet Firebase « unie-muso » est déjà créé. Voici les 6 étapes, dans 
   2. Effacer tout le texte qui s'y trouve.
   3. Coller TOUT le contenu du fichier « firestore.rules » (fourni avec ce guide).
   4. Cliquer « Publier ».
-  Ces règles décident qui voit quoi : seuls les membres connus lisent les données,
-  seuls le trésorier et la personne autorisée modifient, chaque membre ne voit que
-  ses propres messages et demandes, le comité voit tout.
+  Ces règles décident qui voit quoi. Un simple membre ne reçoit que SES cotisations,
+  SES prêts, SES messages et le résumé du mois (sans aucun nom). Le comité voit les
+  comptes. Le trésorier et les personnes autorisées modifient. La présidente et le ou
+  la secrétaire programment les réunions et pointent les présences.
 
 ÉTAPE 3 — Changer le mot de passe « admin » (obligatoire)
   Ouvrir la nouvelle version de l'application, se connecter avec « admin ».
@@ -48,9 +49,29 @@ VOYANT EN HAUT DE L'ÉCRAN
                         partent automatiquement au retour d'Internet
   ! Problème en ligne   toucher le voyant pour lire l'explication
 
+  « N à envoyer » : N changements sont sur cet appareil et PAS encore sur le serveur.
+  L'application n'écrit « En ligne » que lorsque le serveur a tout reçu.
+
+PASSER DE LA VERSION 3.x À LA VERSION 4.0.0 (une seule fois, dans cet ordre)
+  1. Trésorier ET personne autorisée : ouvrir l'ancienne version avec Internet, comparer
+     les cotisations du mois avec le carnet, puis Sauvegarde > export COMPLET.
+  2. Firebase > Firestore > Règles : remplacer par le nouveau « firestore.rules » > Publier.
+     Dès ce moment les anciennes versions ne synchronisent plus (normal).
+  3. Trésorier : installer la 4.0.0 PAR-DESSUS l'ancienne (ne pas désinstaller), se
+     connecter en « admin » avec Internet, attendre « En ligne ».
+  4. La personne autorisée, puis le comité, puis les membres : même chose.
+     Si une fenêtre « Lignes à vérifier » s'ouvre, comparer avec le carnet avant de
+     répondre : ces lignes n'étaient jamais arrivées sur le serveur.
+  5. Supprimer dans les groupes WhatsApp les anciens fichiers .unimiso « membres » : ils
+     contenaient les données et les mots de passe de tous. Puis changer les mots de passe.
+  L'ancienne copie des données reste sur le serveur, visible par le trésorier seulement.
+
 À SAVOIR
-  - Deux personnes peuvent modifier (trésorier + personne autorisée). Si elles modifient
-    la même liste en même temps hors ligne, la modification la plus récente gagne.
-  - Messages, annonces, suggestions et demandes de prêt sont enregistrés un par un :
-    plusieurs personnes peuvent écrire en même temps sans rien perdre.
-  - La formule gratuite « Spark » suffit largement pour 19 membres.
+  - Plusieurs personnes peuvent saisir en même temps : chaque cotisation, prêt et
+    remboursement est enregistré à part, avec le nom de la personne et l'heure.
+  - Si un membre a déjà une cotisation ce mois-ci, l'application demande confirmation.
+    Deux saisies identiques faites par deux personnes sont marquées « à vérifier ».
+  - Si deux personnes modifient la MÊME ligne en même temps, la dernière reçue reste.
+  - Reçus scannés et ordres du jour : gardés sur le serveur, ouverts avec Internet.
+  - Personnes autorisées à modifier : Paramètres > Comptes de gestion.
+  - Nom de la mutuelle : Paramètres > Général.

@@ -240,7 +240,7 @@ PAGES.cotisations = function () {
   list.sort((a, b) => (parseD(b.date) - parseD(a.date)) || a.code.localeCompare(b.code));
   const months = [...new Set(DB.cotisations.map((c) => monthKey(c.date)))].sort().reverse();
   const sel = selSet('cot');
-  const rows = list.map((c) => '<tr' + (sel.has(c.i) ? ' class="row-sel"' : '') + '>' + (canEdit() ? '<td class="c"><input type="checkbox" aria-label="Sélectionner" data-change="selToggle" data-id="cot:' + c.i + '"' + (sel.has(c.i) ? ' checked' : '') + '></td>' : '') + '<td class="num">' + esc(c.date) + '</td><td><span class="code">' + c.code + '</span> ' + esc(nameOf(c.code)) + '</td>' +
+  const rows = list.map((c) => '<tr' + (sel.has(c.i) ? ' class="row-sel"' : '') + '>' + (canEdit() ? '<td class="c"><input type="checkbox" aria-label="Sélectionner" data-change="selToggle" data-id="cot:' + c.i + '"' + (sel.has(c.i) ? ' checked' : '') + '></td>' : '') + '<td class="num">' + esc(c.date) + '</td><td><span class="code">' + c.code + '</span> ' + esc(nameOf(c.code)) + (isDouble(c) ? ' <span class="badge b-orange" title="Même membre, même mois, même montant, saisi par deux personnes">à vérifier : double ?</span>' : '') + '</td>' +
     '<td class="n">' + fmt(c.verte) + '</td><td class="n">' + fmt(c.rouge) + '</td><td class="n">' + fmt(num(c.verte) + num(c.rouge)) + '</td><td>' + esc(c.mode) + '</td>' +
     '<td class="act"><button class="btn btn-sm" data-act="cotReceipt" data-id="' + c.i + '">Reçu</button>' +
     (canEdit() ? '<button class="btn btn-sm" data-act="cotEdit" data-id="' + c.i + '">' + t('edit') + '</button><button class="btn btn-sm btn-danger" data-act="cotDel" data-id="' + c.i + '">' + t('del') + '</button>' : '') + '</td></tr>');
@@ -264,22 +264,43 @@ function cotForm(c) {
     field('Caisse Rouge (HTG)', input('rouge', c.rouge, 'type="number" min="0" step="any" inputmode="decimal"')) + '</div>';
 }
 function nextMeetingOrToday() { const d = lastThursdayOf(today()); return d <= today() && daysBetween(d, today()) < 7 ? d : today(); }
-function saveCot(d, idx) {
+/* Ajoute une fiche, ou remplace la fiche « id » en gardant son numéro et son auteur */
+function putRow(arr, id, rec) {
+  DB[arr] = DB[arr] || [];
+  if (!id) { DB[arr].push(rec); return true; }
+  const i = DB[arr].findIndex((x) => x._id === id);
+  if (i < 0) { toast('Cette ligne vient d’être supprimée par une autre personne.', 'err'); render(); return false; }
+  Object.keys(DB[arr][i]).forEach((k) => { if (k[0] === '_') rec[k] = DB[arr][i][k]; });
+  DB[arr][i] = rec; return true;
+}
+function saveCot(d, id, sure) {
   if (!d.code || !d.date) { toast('Membre et date obligatoires.', 'err'); return false; }
   if (num(d.verte) + num(d.rouge) <= 0) { toast('Le montant doit être supérieur à zéro.', 'err'); return false; }
   const rec = { date: fmtD(d.date), code: d.code, verte: num(d.verte), rouge: num(d.rouge), mode: d.mode };
-  if (idx === undefined) DB.cotisations.push(rec); else DB.cotisations[idx] = rec;
+  // Déjà une cotisation ce mois-ci pour ce membre : on demande confirmation (un arriéré se paie parfois en deux fois)
+  const deja = sameMonthCots(rec.code, rec.date, id); const old = id && DB.cotisations.find((c) => c._id === id);
+  if (!sure && deja.length && !(old && old.code === rec.code && monthKey(old.date) === monthKey(rec.date))) {
+    openModal({
+      title: 'Cotisation déjà saisie ?', submit: 'Oui, enregistrer quand même',
+      body: '<p style="margin-top:0"><b>' + esc(nameOf(rec.code)) + '</b> a déjà ' + (deja.length > 1 ? deja.length + ' cotisations' : 'une cotisation') + ' pour <b>' + esc(monthLabel(monthKey(rec.date)).toLowerCase()) + '</b> :</p>' +
+        deja.map((c) => '<div class="banner soft" style="margin:0 0 6px"><span>' + esc(c.date) + ' · <b class="num">' + money(num(c.verte) + num(c.rouge)) + '</b> · ' + esc(c.mode) + '</span>' + whoWhen(c).replace('margin-top:10px;', '') + '</div>').join('') +
+        '<p style="margin-bottom:0">Enregistrer en plus <b class="num">' + money(rec.verte + rec.rouge) + '</b> du ' + esc(rec.date) + ' ?</p>',
+      onSubmit: () => { saveCot(d, id, true); },
+    });
+    return false;
+  }
+  if (!putRow('cotisations', id, rec)) return true;
   if (saveDB()) toast('Cotisation enregistrée.', 'ok');
   render();
 }
 ACTIONS.cotNew = () => openModal({ title: 'Nouvelle cotisation', body: cotForm(), submit: t('save'), onSubmit: (d) => saveCot(d) });
-ACTIONS.cotEdit = (i) => openModal({ title: 'Modifier la cotisation', body: cotForm(DB.cotisations[+i]), submit: t('save'), onSubmit: (d) => saveCot(d, +i) });
+ACTIONS.cotEdit = (i) => { const c = DB.cotisations[+i]; openModal({ title: 'Modifier la cotisation', body: cotForm(c) + whoWhen(c), submit: t('save'), onSubmit: (d) => saveCot(d, c._id) }); };
 ACTIONS.cotDel = (i) => { const c = DB.cotisations[+i]; confirmBox('Supprimer la cotisation', 'Supprimer la cotisation de <b>' + esc(nameOf(c.code)) + '</b> du ' + esc(c.date) + ' (' + money(num(c.verte) + num(c.rouge)) + ') ?', () => { DB.cotisations.splice(+i, 1); selSet('cot').clear(); saveDB(); toast('Cotisation supprimée.', 'ok'); render(); }, t('del')); };
 ACTIONS.cotReceipt = (i) => {
   const c = DB.cotisations[+i];
   openModal({
     title: 'Reçu de cotisation', footLeft: '<button type="button" class="btn" onclick="printReceipt()">' + t('print') + '</button>',
-    body: '<div id="receipt" class="report" style="padding:18px"><div class="report-head">' + logoImg() + '<div><div class="t1">UNIE-MUSO</div><div class="t2">Reçu de cotisation · Petit-Goâve</div></div>' +
+    body: '<div id="receipt" class="report" style="padding:18px"><div class="report-head">' + logoImg() + '<div><div class="t1">' + esc(musoName()) + '</div><div class="t2">Reçu de cotisation · ' + esc(SETTINGS.muso_lieu || '') + '</div></div>' +
       '<div class="t3"><div class="num">N° COT-' + (+i + 1) + '</div><div>' + esc(c.date) + '</div></div></div>' +
       '<dl class="dl" style="margin-top:12px"><dt>Membre</dt><dd><span class="code">' + c.code + '</span> ' + esc(nameOf(c.code)) + '</dd>' +
       '<dt>Caisse Verte</dt><dd class="num">' + money(c.verte) + '</dd><dt>Caisse Rouge</dt><dd class="num">' + money(c.rouge) + '</dd>' +
@@ -287,7 +308,7 @@ ACTIONS.cotReceipt = (i) => {
       '<div class="sig"><div>Le membre</div><div>Le trésorier</div></div></div>',
   });
 };
-window.printReceipt = function () { printHTML('Reçu UNIE-MUSO', document.getElementById('receipt').outerHTML); };
+window.printReceipt = function () { printHTML('Reçu ' + musoName(), document.getElementById('receipt').outerHTML); };
 ACTIONS.amendeNew = (code) => openModal({
   title: 'Encaisser une amende', submit: t('save'),
   body: '<div class="form-grid">' + field(t('member'), select('code', memberOptions(true), code), 'full') +
@@ -343,10 +364,12 @@ ACTIONS.attendanceSheet = (iso) => {
     },
     onSubmit: (v) => {
       const date = fmtD(v.date); if (!date) { toast('Date invalide.', 'err'); return false; }
-      DB.absences = DB.absences.filter((a) => fmtD(a.date) !== date);
+      const first = new Map(); DB.absences.forEach((a) => { if (fmtD(a.date) === date && !first.has(a.code)) first.set(a.code, a); });
+      DB.absences = DB.absences.filter((a) => fmtD(a.date) !== date || first.get(a.code) === a);
       DB.members.filter((m) => m.statut !== 'Inactif').forEach((m) => {
         // Feuille complète : le pointage fait foi (un membre peut cotiser sans être présent)
-        DB.absences.push({ code: m.code, date, reason: (v['reason_' + m.code] || '').trim(), type: v['att_' + m.code] });
+        const p = { code: m.code, date, reason: (v['reason_' + m.code] || '').trim(), type: v['att_' + m.code] }; if (!p.type) return;
+        if (first.has(m.code)) Object.assign(first.get(m.code), p); else DB.absences.push(p);
       });
       saveDB(); const q = quorumInfo(parseD(date));
       toast('Feuille du ' + date + ' enregistrée : ' + q.pres + ' présent(s) sur ' + q.N + ' — ' + (q.reached ? 'quorum atteint.' : 'PAS DE QUORUM (' + q.req + ' requis) : la réunion ne compte pas.'), q.reached ? 'ok' : 'warn'); render();
@@ -446,7 +469,7 @@ ACTIONS.amendeEdit = (i) => {
     title: 'Modifier l’amende', submit: t('save'),
     body: '<div class="form-grid">' + field(t('member'), select('code', memberOptions(), a.code), 'full') +
       field('Motif', select('motif', AMENDE_TYPES.map((x) => ({ v: x.v, l: x.l })), a.motif || 'autre')) + field(t('date'), input('date', toISO(a.date), 'type="date"')) +
-      field(t('amount') + ' (HTG)', input('montant', a.montant, 'type="number" min="0" step="any"')) + field('Mode', select('mode', [BANK, CASH], a.mode || BANK)) + '</div>',
+      field(t('amount') + ' (HTG)', input('montant', a.montant, 'type="number" min="0" step="any"')) + field('Mode', select('mode', [BANK, CASH], a.mode || BANK)) + '</div>' + whoWhen(a),
     onSubmit: (d) => {
       if (num(d.montant) <= 0) { toast('Montant invalide.', 'err'); return false; }
       Object.assign(a, { code: d.code, motif: d.motif, date: fmtD(d.date), montant: num(d.montant), mode: d.mode });

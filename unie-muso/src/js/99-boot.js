@@ -16,6 +16,6 @@ function boot() {
   checkPendingImports();
   setInterval(checkAlarms, 30000); checkAlarms();
   // Une autre fenêtre ou l'application native a modifié les données
-  window.addEventListener('storage', (e) => { if (e.key === KEYS.db) { loadAll(); if (!document.getElementById('modal')) render(); } });
+  window.addEventListener('storage', (e) => { if (e.key === KEYS.db) { loadAll(); ONLINE.state = null; PUB = null; if (!document.getElementById('modal')) render(); } });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
