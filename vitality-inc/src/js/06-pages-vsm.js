@@ -242,6 +242,7 @@ function formAffiliate(a) {
   const isNew = !a; a = a || {};
   openForm({ title: isNew ? 'Nouvo afilye' : 'Afilye ' + a.code, fields: [
     { k: 'name', label: 'Non konplè', val: a.name, req: 1, full: 1 },
+    { k: 'code', label: 'Kòd afilye', val: a.code, ph: 'LKD', help: 'Egzanp premye lèt chak non. Si w kite l vid, aplikasyon an bay AF-001, AF-002…' },
     { k: 'type', label: 'Kalite', type: 'select', opts: [['moun', 'Moun (touche lajan)'], ['muso', 'MUSO kliyan (touche mwa gratis)']], val: a.type || 'moun' },
     { k: 'clientId', label: 'Si se MUSO kliyan: kiyès', type: 'select', opts: clientOpts(), val: a.clientId || '' },
     { k: 'phone', label: 'Telefòn / WhatsApp', val: a.phone },
@@ -249,7 +250,7 @@ function formAffiliate(a) {
     { k: 'commune', label: 'Komin', val: a.commune },
     { k: 'date', label: 'Dat enskripsyon', type: 'date', val: a.date || today() },
     { k: 'notes', label: 'Nòt', type: 'textarea', val: a.notes, full: 1 },
-  ], submit: (v) => { if (isNew) return addAffiliate(DB, v); if (v.type === 'muso' && !client(DB, v.clientId)) throw new Error('Chwazi MUSO kliyan an'); Object.assign(a, v, { clientId: v.type === 'muso' ? v.clientId : '' }); return a; }, done: (r) => { if (isNew) PAGES.affiliates.tab = 'aff'; render(); if (isNew) showAffCard(r); }, msg: (r) => (isNew ? 'Afilye ' + r.code + ' kreye' : 'Modifye') });
+  ], submit: (v) => { if (isNew) return addAffiliate(DB, v); if (v.type === 'muso' && !client(DB, v.clientId)) throw new Error('Chwazi MUSO kliyan an'); Object.assign(a, v, { code: affCode(DB, v.code, a), clientId: v.type === 'muso' ? v.clientId : '' }); return a; }, done: (r) => { if (isNew) PAGES.affiliates.tab = 'aff'; render(); if (isNew) showAffCard(r); }, msg: (r) => (isNew ? 'Afilye ' + r.code + ' kreye' : 'Modifye') });
 }
 PAGES.affiliates = {
   title: () => 'Afilyasyon', crumb: () => 'VITALITY SERVICE MUSO · ' + vset(DB).aff.rate1 + ' % / ' + vset(DB).aff.rate2 + ' % apati ' + vset(DB).aff.from + 'yèm MUSO',

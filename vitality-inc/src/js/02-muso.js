@@ -38,10 +38,21 @@ function updateClient(db, id, d) {
   return c;
 }
 
+/* Kòd pwopriyetè a chwazi (egzanp inisyal non an); vid: AF-001, AF-002… */
+function affCode(db, raw, self) {
+  const c = String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, '-');
+  if (!c) return self ? self.code : '';
+  if (!/^[A-Z0-9][A-Z0-9-]{1,11}$/.test(c)) throw new Error('Kòd la dwe gen 2 a 12 lèt oswa chif');
+  const other = db.vsm.affiliates.find((a) => a.code === c && a !== self);
+  if (other) throw new Error('Kòd ' + c + ' se pou ' + other.name + ' deja. Ajoute yon chif, egzanp ' + c + '2.');
+  return c;
+}
+function freeAffCode(db) { let c; do { c = nextSeq(db, 'AF', 'AF-', 3); } while (db.vsm.affiliates.some((a) => a.code === c)); return c; }
 function addAffiliate(db, d) {
   if (!d.name || !String(d.name).trim()) throw new Error('Mete non afilye a');
+  const own = affCode(db, d.code);
   const a = {
-    id: uid(), code: nextSeq(db, 'AF', 'AF-', 3), name: String(d.name).trim(), phone: d.phone || '', commune: d.commune || '',
+    id: uid(), code: own || freeAffCode(db), name: String(d.name).trim(), phone: d.phone || '', commune: d.commune || '',
     payTo: d.payTo || '', type: d.type === 'muso' ? 'muso' : 'moun', clientId: d.type === 'muso' ? d.clientId || '' : '',
     date: isDate(d.date) ? d.date : today(), notes: d.notes || '',
   };
