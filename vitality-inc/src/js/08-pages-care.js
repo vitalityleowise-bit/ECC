@@ -2,6 +2,11 @@
 'use strict';
 
 /* ================= POU FÈ ================= */
+/* Chemen dirèk sou paj Akèy la: afilye yo ak komisyon pou peye */
+function affCard() {
+  const due = DB.vsm.commissions.filter((k) => k.status === 'pou peye'); const n = DB.vsm.affiliates.length;
+  return '<button class="card aff-card mb" data-go="affiliates">' + ic('aff') + '<span class="tx"><b>Afilyasyon</b><small>' + (n ? n + ' afilye · ' + (due.length ? 'komisyon pou peye: ' + money(due.reduce((t, k) => t + k.amount, 0)) : 'pa gen komisyon pou peye') : 'Ajoute moun ki ka voye MUSO ba ou') + '</small></span><span aria-hidden="true">→</span></button>';
+}
 function todoCard() {
   const l = todo(DB, today()); if (!l.length) return countAll(DB) ? '<div class="note blue mb todo-ok">' + ic('check') + 'Tout bagay ajou. Pa gen anyen pou fè jodi a.</div>' : '';
   const show = PAGES.dash.all ? l : l.slice(0, 5);

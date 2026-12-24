@@ -1,14 +1,14 @@
 {
   "name": "vitality-inc",
   "productName": "VITALITY-INC",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Jesyon ak kontabilite VITALITY INC.",
   "author": "VITALITY INC.",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win dir --x64 && node set-icon.js"
+    "dist": "electron-builder --win portable --x64"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -19,6 +19,8 @@
     "appId": "com.vitalityinc.app",
     "directories": { "output": "release" },
     "files": ["main.js", "preload.js", "icon.ico", "app/**"],
-    "win": { "icon": "icon.ico", "signAndEditExecutable": false }
+    "afterPack": "./set-icon.js",
+    "win": { "icon": "icon.ico", "signAndEditExecutable": false },
+    "portable": { "artifactName": "VITALITY-INC-${version}.exe" }
   }
 }

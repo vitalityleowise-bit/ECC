@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 VERSION=$(node -p "require('./electron/package.json').version")
 APK="release/VITALITY-INC-$VERSION.apk"
-ZIP="release/VITALITY-INC-$VERSION-Windows.zip"
-if [ -e "$ZIP" ]; then echo "$ZIP deja la. Deplase l oswa chanje vèsyon an."; exit 1; fi
+EXE="release/VITALITY-INC-$VERSION.exe"
+if [ -e "$EXE" ]; then echo "$EXE deja la. Deplase l oswa chanje vèsyon an."; exit 1; fi
 
 node build.js
 mkdir -p release android/app/src/main/assets electron/app
@@ -18,7 +18,6 @@ export VITALITY_KEYSTORE_PASS
 (cd android && "${GRADLE:-gradle}" --no-daemon -q assembleRelease)
 cp android/app/build/outputs/apk/release/app-release.apk "$APK"
 
-(cd electron && npx electron-builder --win dir --x64 && node set-icon.js)
-ln -sfn ../electron/release/win-unpacked "release/VITALITY-INC-Windows"
-(cd release && zip -qr "../$ZIP" VITALITY-INC-Windows)
+(cd electron && npx electron-builder --win portable --x64)
+cp "electron/release/VITALITY-INC-$VERSION.exe" "$EXE"
 ls -la release
