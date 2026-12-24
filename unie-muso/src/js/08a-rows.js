@@ -160,10 +160,24 @@ function annuaireOf(m) {
   return { code: m.code, nom: m.nom || '', prenom: m.prenom || '', statut: m.statut || 'Actif', date_adhesion: m.date_adhesion || '', is_comite: !!m.is_comite, comite_poste: m.comite_poste || '' };
 }
 function settingsShared() { const s = clone(SETTINGS); LOCAL_SETTINGS.forEach((k) => delete s[k]); return s; }
+/* Un membre sans code bloque l'envoi et des pages entières. Il est retiré de la liste (copie gardée) ; s'il est connu
+   du serveur, healState le redemande ; s'il n'existe que sur cet appareil, il reçoit un code. */
+const LOST_KEY = 'uniemuso-fich-san-kod';
+function fixMemberCodes(d) {
+  const lost = d.members.filter((m) => !m || !m.code); if (!lost.length) return;
+  d.members = d.members.filter((m) => m && m.code); store.set(LOST_KEY, lost.concat(store.get(LOST_KEY, [])).slice(0, 20));
+  let base = {}; try { base = (JSON.parse(store.raw(STATE4_KEY) || '{}').base || {}).members || {}; } catch (_e) { /* */ }
+  const have = new Set(d.members.map((m) => m.code)); const gone = Object.keys(base).filter((c) => !have.has(c));
+  const real = lost.filter((m) => m && m.nom && !d.members.some((x) => x.nom === m.nom && x.prenom === m.prenom));
+  if (gone.length && !(gone.length === 1 && real.length === 1)) return;
+  real.forEach((m) => {
+    let n = d.members.reduce((mx, x) => Math.max(mx, parseInt(String(x.code).replace(/\D/g, ''), 10) || 0), 0); m.code = gone[0] || 'M' + String(++n).padStart(3, '0'); d.members.push(m);
+  });
+}
 function rawRows(t2, st) {
   const base = (st.base && st.base[t2]) || {};
-  if (t2 === 'members') return DB.members.filter((m) => !m._ann && (!isBlankMember(m) || base[m.code])).map((m) => ({ id: m.code, d: m, code: m.code, pub: false }));
-  if (t2 === 'annuaire') return DB.members.filter((m) => !isBlankMember(m) || base[m.code]).map((m) => ({ id: m.code, d: annuaireOf(m), code: m.code, pub: !!m.is_comite }));
+  if (t2 === 'members') return DB.members.filter((m) => m.code && !m._ann && (!isBlankMember(m) || base[m.code])).map((m) => ({ id: m.code, d: m, code: m.code, pub: false }));
+  if (t2 === 'annuaire') return DB.members.filter((m) => m.code && (!isBlankMember(m) || base[m.code])).map((m) => ({ id: m.code, d: annuaireOf(m), code: m.code, pub: !!m.is_comite }));
   if (t2 === 'cfg') return [['rules', RULES], ['grille', GRILLE], ['docs', DOCS], ['settings', settingsShared()]].map((x) => ({ id: x[0], d: x[1], code: '', pub: false }));
   if (t2 === 'notes') {
     const out = [];
@@ -266,6 +280,8 @@ function applyRows(t2, docs, opt) {
       return;
     }
     const h = rowHash(t2, x.d); base[x.id] = h;
+    // Fiche membre incomplète sur le serveur : ce qui manque est gardé d'ici, puis renvoyé (base ne le connaît pas)
+    if (t2 === 'members' && L) { const keep = {}; rowKeys(t2, L.d).forEach((k) => { if (x.d[k] === undefined) keep[k] = L.d[k]; }); if (Object.keys(keep).length) x = Object.assign({}, x, { d: Object.assign(keep, x.d) }); }
     if (!L) { if (wr && dels[x.id]) return; delete dels[x.id]; put.set(x.id, x.d); return; }
     const lh = rowHash(t2, L.d); if (sameHash(lh, h) && sameHash(h, lh)) return;
     // Deux personnes ont inscrit un nouveau membre au même moment : celui d'ici prend le code suivant
@@ -320,7 +336,7 @@ function setRows(t2, put, drop, opt) {
     drop.forEach((id) => { DB.members = DB.members.filter((m) => m.code !== id); });
     put.forEach((d, id) => {
       const i = DB.members.findIndex((m) => m.code === id); const old = i >= 0 ? DB.members[i] : {};
-      const n = Object.assign({}, d, { portal_password: old.portal_password || '' }); if (old.lang) n.lang = old.lang;
+      const n = Object.assign({}, d, { code: id, portal_password: old.portal_password || '' }); if (old.lang) n.lang = old.lang;
       if (i >= 0) DB.members[i] = n; else DB.members.push(n);
     });
     normalizeDB(DB); return;

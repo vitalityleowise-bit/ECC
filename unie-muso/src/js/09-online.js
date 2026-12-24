@@ -536,15 +536,15 @@ function rowData(t2, d) {
   return plain(o);
 }
 async function pushRows(bulk) {
-  const st = syncState(); let work = []; let denied = null;
+  const st = syncState(); let work = []; let denied = null; const refus = new Set();
   for (const t2 of ROW_NAMES) {
     if (!mayWrite(t2)) continue;
     await liftFiles(t2);
     const base = st.base[t2] = st.base[t2] || {};
-    if (t2 === 'members' && !bulk) for (const r of dirtyRows(t2)) if (base[r.id] === undefined) await pushNewMember(st, r);
+    if (t2 === 'members' && !bulk) for (const r of dirtyRows(t2)) if (base[r.id] === undefined) try { await pushNewMember(st, r); } catch (e) { if (!/permission-denied|invalid-argument/.test(e.code || '')) throw e; denied = e; refus.add(r.id); }
     dirtyRows(t2).forEach((r) => {
-      const b = base[r.id]; const h = rowHash(t2, r.d); let d = rowData(t2, r.d); const part = !!(ROW_TABLES[t2].fields && b);
-      if (part) { const c = {}; Object.keys(h).forEach((k) => { if (h[k] !== b[k]) c[k] = d[k]; }); d = c; }
+      if (refus.has(r.id) && t2 === 'members') return; const b = base[r.id]; const h = rowHash(t2, r.d); let d = rowData(t2, r.d); const part = !!(ROW_TABLES[t2].fields && b);
+      if (part) { const c = {}; Object.keys(h).forEach((k) => { if (h[k] !== b[k]) c[k] = d[k]; }); d = c; if (t2 === 'members') d.code = r.id; }
       work.push({ t2, id: r.id, h, part, v: { d, code: r.code, pub: r.pub, del: false } });
     });
     Object.keys(st.del[t2] || {}).forEach((id) => work.push({ t2, id, part: true, del: true, v: { del: true } }));
@@ -935,7 +935,7 @@ async function onlineFirstLogin(id, pwd) {
 }
 
 /* ---------- Paramètres > En ligne ---------- */
-function weakPasswords() { return DB.members.filter((m) => m.statut !== 'Inactif' && m.portal_password && (m.portal_password.toLowerCase() === m.code.toLowerCase() || m.portal_password.length < 4)); }
+function weakPasswords() { return DB.members.filter((m) => m.statut !== 'Inactif' && m.portal_password && (m.portal_password.toLowerCase() === String(m.code).toLowerCase() || m.portal_password.length < 4)); }
 /* Mot de passe admin changé : aussi sur son compte en ligne */
 async function changeAdminOnlinePassword(newPwd) {
   if (!ONLINE.who || !ONLINE.auth.currentUser || SESSION.id !== 'admin') return false;

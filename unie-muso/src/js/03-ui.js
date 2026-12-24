@@ -146,7 +146,7 @@ function tryLogin(id, pwd, fail, wait) {
       if (ok && key && key === 'admin') { USERS[key].pwd = pwd; saveUsers(); SESSION = { type: 'user', id: key }; afterLogin(); return; }
       if (ok && memberLogin(id, pwd)) { afterLogin(); return; }
       // Firebase a accepté ce mot de passe : c'est le bon (changé par le trésorier, pas encore reçu ici)
-      const m = ok && DB.members.find((x) => x.code.toLowerCase() === id.toLowerCase() && x.statut !== 'Inactif');
+      const m = ok && DB.members.find((x) => String(x.code).toLowerCase() === id.toLowerCase() && x.statut !== 'Inactif');
       if (m) { m.portal_password = pwd; store.set(KEYS.db, DB); if (memberLogin(id, pwd)) { afterLogin(); return; } }
       fail(ONLINE.loginMsg || t('login_err'), !!ONLINE.loginMsg);
     });
@@ -155,7 +155,7 @@ function tryLogin(id, pwd, fail, wait) {
   fail(t('login_err'), false);
 }
 function memberLogin(id, pwd) {
-  const m = DB.members.find((x) => x.code.toLowerCase() === id.toLowerCase());
+  const m = DB.members.find((x) => String(x.code).toLowerCase() === id.toLowerCase());
   if (!m || !m.portal_password || m.portal_password !== pwd) return false;
   if (m.statut === 'Inactif') return false;
   SESSION = { type: 'member', code: m.code };
