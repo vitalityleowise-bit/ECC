@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche complément A</title>
+<style>
+:root{--navy:#13294B;--sub:#4A5D80;--pale:#EEF2F8;--line:#DCE6F5;--gold:#D4A73A;--goldd:#8A6418;--goldbg:#FBF3DF;--ok:#1F7A4D;--okbg:#E6F4EC;--bad:#A3322A;--badbg:#FBEAE8;--card:#fff;--code:#F3F5F9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}}
+:root[data-theme="dark"]{--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:22px}
+.kicker{font-weight:700;color:var(--goldd);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:6px 0}
+h2{font-size:23px;margin:34px 0 12px}
+h3{font-size:18px;margin:0 0 6px}
+.meta{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.lvl{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:6px;background:var(--goldbg);color:var(--goldd)}
+code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--ok)}
+.sol{background:var(--okbg);border-radius:8px;padding:10px 14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}
+td:first-child{color:var(--bad);font-weight:600;width:34%}
+.wrap{overflow-x:auto}
+ul.check{list-style:none;padding:0}ul.check li::before{content:"☐ ";color:var(--goldd)}
+.note{font-size:14px;color:var(--sub)}
+@media print{details{display:block}details>*{display:block}summary{display:none}.sol::before{content:"Correction — ";font-weight:700}body{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Module M0 · Complément A · À voir avant la leçon 03</div>
+  <h1>Comment fonctionne le web : les mots à connaître</h1>
+  <div class="meta">Vidéo : 11 min · Pratique : 40 min · Fichiers : <code>exemples-complement-A.zip</code> · Toutes les données sont fictives. Gardez <code>lexique.html</code> ouvert à côté.</div>
+</header>
+
+<h2>Objectifs</h2>
+<ul class="check">
+  <li>Faire la différence entre <b>Internet</b> et le <b>Web</b>.</li>
+  <li>Expliquer le rôle du <b>client</b> et du <b>serveur</b> (requête, réponse).</li>
+  <li>Expliquer ce que sont une <b>adresse IP</b> et le <b>DNS</b>.</li>
+  <li>Découper une <b>URL</b> : protocole, sous-domaine, domaine, extension, chemin, paramètre.</li>
+  <li>Connaître <b>HTTP / HTTPS</b>, <b>GET / POST</b> et les codes <b>200, 301, 404, 500</b>.</li>
+  <li>Distinguer nom de domaine, hébergement et site ; statique / dynamique ; front-end / back-end.</li>
+</ul>
+
+<h2>Exercices</h2>
+<p class="note">Faites-les dans l’ordre. Essayez seul d’abord, et ouvrez la correction ensuite.</p>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.1 Le jeu des définitions</h3>
+  <p>Associez chaque mot à sa définition :<br><b>Mots :</b> Internet · Web · Client · Serveur · Adresse IP · DNS · Hébergement · HTTPS<br><b>Définitions :</b> a) l’annuaire qui transforme un nom en numéro · b) le réseau mondial · c) l’espace sur un serveur où le site est en ligne · d) le navigateur qui demande · e) les pages reliées par des liens · f) le numéro unique d’un appareil · g) l’ordinateur qui garde et envoie le site · h) la langue du web, chiffrée.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Internet → <b>b</b> · Web → <b>e</b> · Client → <b>d</b> · Serveur → <b>g</b> · Adresse IP → <b>f</b> · DNS → <b>a</b> · Hébergement → <b>c</b> · HTTPS → <b>h</b>. Une erreur ? Relisez le mot dans <code>lexique.html</code> et réécrivez sa définition avec vos mots.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.2 Découper une URL</h3>
+  <p>Découpez cette adresse en 6 parties et nommez-les :<br><code>https://www.muso-exemple.ht/reunions/2026.html?mois=3</code></p>
+  <details><summary>Voir la correction</summary><div class="sol"><code>https://</code> protocole (sécurisé) · <code>www.</code> sous-domaine · <code>muso-exemple</code> nom de domaine · <code>.ht</code> extension de domaine (Haïti) · <code>/reunions/2026.html</code> chemin (dossier <code>reunions</code>, fichier <code>2026.html</code>) · <code>?mois=3</code> paramètre (on demande le mois de mars).</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.1 Raconter le voyage d’une page</h3>
+  <p>Sans regarder la vidéo, écrivez dans <code>notes.txt</code> les 5 étapes qui se passent quand vous tapez <code>muso-exemple.ht</code>. Utilisez les mots : DNS, adresse IP, requête, serveur, code 200, navigateur.</p>
+  <details><summary>Voir la correction</summary><div class="sol">1) Je tape l’adresse dans le <b>navigateur</b> (le client). 2) Le <b>DNS</b> traduit le nom en <b>adresse IP</b>. 3) Le navigateur envoie une <b>requête</b> HTTPS (GET) au <b>serveur</b>. 4) Le serveur répond <b>200</b> et envoie les fichiers HTML, CSS, JS et images. 5) Le navigateur lit les fichiers et dessine la page. Tout ça prend en général moins d’une seconde.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.2 Quel code ? Quelle famille ?</h3>
+  <p>A. Quel code le serveur renvoie-t-il ? 1) La page existe et s’affiche. 2) Vous avez mal tapé le nom de la page. 3) Le serveur est en panne. 4) Le site a changé d’adresse.<br>B. Statique ou dynamique ? Front-end ou back-end ? 5) La page de présentation d’une MUSO. 6) Le solde personnel d’un membre après connexion. 7) La couleur des boutons. 8) La vérification du mot de passe.</p>
+  <details><summary>Voir la correction</summary><div class="sol">A. 1) <b>200</b> · 2) <b>404</b> · 3) <b>500</b> · 4) <b>301</b>.<br>B. 5) site <b>statique</b> (la même page pour tous) · 6) <b>dynamique</b> (chaque membre voit son solde, venant d’une base de données) · 7) <b>front-end</b> (ce qu’on voit, en CSS) · 8) <b>back-end</b> (en coulisses, côté serveur).</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.1 Voir le client et le serveur de vos yeux</h3>
+  <p>Avec <code>exemples-complement-A.zip</code> (sans internet) : suivez <code>LISEZMOI.txt</code>. Lancez Live Server sur <code>accueil.html</code>, ouvrez <kbd>F12</kbd> → Réseau, rechargez. Puis demandez une page qui n’existe pas. Répondez : qui est le client ? Qui est le serveur ? Quels codes voyez-vous ? Que veut dire <code>127.0.0.1:5500</code> ?</p>
+  <details><summary>Voir la correction</summary><div class="sol">Le <b>client</b> est votre navigateur. Le <b>serveur</b> est Live Server, qui tourne sur <b>votre propre ordinateur</b> : <code>127.0.0.1</code> veut dire « mon ordinateur », et <code>5500</code> est le <b>port</b> (la porte) de Live Server. <code>accueil.html</code> arrive avec le code <b>200</b>. La page inexistante donne <b>404</b> : Live Server affiche « Cannot GET /page-qui-nexiste-pas.html ». Avec internet, faites pareil sur un vrai site : la seule différence, c’est que le serveur est loin, et que le DNS doit d’abord trouver son adresse IP.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.2 Expliquer à quelqu’un (en créole)</h3>
+  <p>Expliquez à un proche, <b>en créole</b> et en 5 phrases maximum, ce qui se passe quand on ouvre un site. Utilisez au moins une image de la vie de tous les jours (restaurant, contacts du téléphone, routes…). Enregistrez-vous en audio sur le téléphone, puis réécoutez.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Exemple : <i>« Lè ou tape non yon sit, telefòn ou se kliyan an. Li mande DNS la nimewo sèvè a, menm jan ou chèche “Manman” nan kontak ou. Apre sa, li voye yon demann bay sèvè a, yon òdinatè ki toujou limen. Sèvè a voye fichye paj la ba li, tankou yon sèvè nan restoran ki pote plat la. Navigatè a li fichye yo epi li montre paj la. »</i> Si vous arrivez à l’expliquer simplement, c’est que vous avez compris.</div></details>
+</div>
+
+<h2>Ça ne marche pas ?</h2>
+<p class="note">Les confusions et les erreurs les plus fréquentes, avec leur solution.</p>
+<div class="card wrap">
+<table>
+  <thead><tr><th>Ce que vous voyez ou pensez</th><th>Explication / Solution</th></tr></thead>
+  <tbody>
+    <tr><td>« Internet et le Web, c’est pareil. »</td><td>Non. Internet = le réseau (les routes). Le Web = les pages (les tap-taps). WhatsApp utilise Internet, mais ce n’est pas le Web.</td></tr>
+    <tr><td>« <code>.ht</code> et <code>.html</code>, c’est la même extension. »</td><td><code>.ht</code> est l’<b>extension d’un nom de domaine</b> (Haïti). <code>.html</code> est l’<b>extension d’un fichier</b> (une page web). Ce sont deux choses différentes.</td></tr>
+    <tr><td>« Le serveur, c’est une personne. »</td><td>Non : c’est un <b>ordinateur</b> (ou un programme), allumé jour et nuit. Avec Live Server, c’est même <b>votre</b> ordinateur.</td></tr>
+    <tr><td>« Ce site est inaccessible » / <code>DNS_PROBE_FINISHED_NXDOMAIN</code></td><td>Le DNS n’a pas trouvé le nom. Vérifiez l’orthographe de l’adresse et votre connexion. Ce n’est <b>pas</b> une erreur 404 : on n’a même pas trouvé le serveur.</td></tr>
+    <tr><td><code>ERR_INTERNET_DISCONNECTED</code> / « Aucune connexion Internet »</td><td>Pas de réseau. Vérifiez Wi-Fi ou données mobiles. Live Server (127.0.0.1) fonctionne quand même, car il est sur votre ordinateur.</td></tr>
+    <tr><td>Erreur 404 sur votre propre page</td><td>Le fichier demandé n’existe pas à ce chemin. Vérifiez le nom exact, les majuscules et l’extension (leçon 01).</td></tr>
+    <tr><td>« Votre connexion n’est pas privée » / cadenas barré</td><td>Le chiffrement HTTPS a un problème. Ne tapez <b>aucun</b> mot de passe ni code sur cette page. Revenez en arrière.</td></tr>
+    <tr><td>« Un mot de passe sur une page <code>http://</code>, c’est grave ? »</td><td>Oui : en HTTP, les données voyagent comme une carte postale. N’entrez des informations privées que sur une page <code>https://</code> avec le cadenas.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Avant de passer à la suite</h2>
+<ul class="check">
+  <li>Je sais expliquer chaque mot du résumé avec mes propres mots.</li>
+  <li>J’ai réussi le jeu des définitions sans erreur.</li>
+  <li>J’ai vu un code 200 et un code 404 dans l’onglet Réseau.</li>
+  <li>J’ai noté la séance dans <code>CARNET-DE-PROGRESSION.xlsx</code>.</li>
+</ul>
+<p class="note">Ensuite : leçon 03 · Le navigateur et ses outils (F12).</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexique du cours</title>
+<style>
+:root{--navy:#13294B;--sub:#4A5D80;--pale:#EEF2F8;--line:#DCE6F5;--gold:#D4A73A;--goldd:#8A6418;--goldbg:#FBF3DF;--card:#fff;--code:#F3F5F9;--kr:#1F7A4D;--krbg:#E6F4EC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--card:#172238;--code:#1E2B45;--kr:#7FD3A6;--krbg:#14291E}}
+:root[data-theme="dark"]{--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--card:#172238;--code:#1E2B45;--kr:#7FD3A6;--krbg:#14291E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:16px}
+.kicker{font-weight:700;color:var(--goldd);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(26px,5vw,36px);margin:6px 0}
+.meta{color:var(--sub);font-size:14px}
+.tools{position:sticky;top:0;background:var(--pale);padding:10px 0;z-index:2;display:flex;flex-wrap:wrap;gap:8px}
+input[type=search]{flex:1 1 260px;font:16px system-ui,sans-serif;padding:11px 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--navy)}
+.chip{font:600 14px system-ui,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--navy);border-radius:20px;padding:7px 12px;cursor:pointer}
+.chip.on{background:#13294B;color:#fff;border-color:#13294B}
+h2{font-size:21px;margin:26px 0 8px}
+.t{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}
+.t h3{margin:0;font-size:18px}
+.t h3 small{font-weight:600;color:var(--sub);font-size:13px;margin-left:6px}
+.t p{margin:4px 0}
+.img{color:var(--sub);font-style:italic}
+.kr{background:var(--krbg);color:var(--kr);border-radius:8px;padding:4px 10px;display:inline-block;margin-top:4px;font-size:15px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.src{font-size:12px;color:var(--goldd);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+#none{display:none;color:var(--sub)}
+.note{font-size:14px;color:var(--sub)}
+@media print{.tools{display:none}.t{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Cours de programmation · Lexique</div>
+  <h1>Les mots du cours, expliqués simplement</h1>
+  <div class="meta">Chaque mot avec une définition simple, une image de la vie de tous les jours, et une explication courte <b>an kreyòl</b>. Fonctionne sans internet. Tapez un mot dans la recherche.</div>
+</header>
+<div class="tools">
+  <input type="search" id="q" placeholder="Chercher un mot : serveur, balise, DNS…" aria-label="Chercher un mot">
+  <div id="chips"></div>
+</div>
+<p id="none">Aucun mot trouvé. Écrivez-le dans votre journal et demandez-le-moi à la prochaine séance.</p>
+<div id="list"></div>
+<p class="note">Les explications en créole sont volontairement courtes. Si une phrase n’est pas claire, dites-le-moi : je l’améliorerai.</p>
+</main>
+<script>
+// [catégorie, mot, définition, image du quotidien, kreyòl, où on le voit]
+const T = [
+['Ordinateur et fichiers','Processeur','Le « cerveau » de l’ordinateur : il fait tous les calculs, très vite.','Le trésorier qui fait les comptes.','Sèvo òdinatè a : se li ki fè tout kalkil yo.','Leçon 01'],
+['Ordinateur et fichiers','Mémoire vive (RAM)','La mémoire de travail, rapide, qui s’efface quand on éteint.','La table de travail : on y pose ce qu’on utilise maintenant.','Memwa travay la : li efase lè ou etenn òdinatè a.','Leçon 01'],
+['Ordinateur et fichiers','Disque (stockage)','L’endroit qui garde vos fichiers, même éteint.','L’armoire où l’on range les dossiers.','Kote fichye yo rete anrejistre, menm lè òdinatè a etenn.','Leçon 01'],
+['Ordinateur et fichiers','Système d’exploitation','Le programme principal qui organise tout : Windows, Android, macOS, Linux.','Le chef de bureau.','Gwo pwogram ki òganize tout bagay : Windows, Android…','Leçon 01'],
+['Ordinateur et fichiers','Fichier','Un document enregistré : une page web, une photo, un tableau, un texte.','Une feuille dans une chemise.','Yon dokiman ki anrejistre : foto, tèks, paj wèb…','Leçon 01'],
+['Ordinateur et fichiers','Dossier','Un contenant qui range des fichiers et d’autres dossiers.','Une chemise cartonnée.','Yon chemiz pou ranje fichye ak lòt dosye.','Leçon 01'],
+['Ordinateur et fichiers','Arborescence','L’ensemble des dossiers rangés les uns dans les autres.','Un arbre : tronc, branches, feuilles.','Fason dosye yo ranje youn anndan lòt, tankou yon pye bwa.','Leçon 01'],
+['Ordinateur et fichiers','Extension (de fichier)','Les lettres après le dernier point du nom : <code>.html</code>, <code>.txt</code>, <code>.jpg</code>. Elles disent le type du fichier.','Le nom de famille du fichier.','Lèt ki apre dènye pwen an : yo di ki kalite fichye li ye.','Leçon 01'],
+['Ordinateur et fichiers','Chemin','L’adresse complète d’un fichier, de dossier en dossier : <code>C:\\Users\\Eleve\\Desktop\\notes.txt</code>.','L’adresse d’une maison.','Adrès konplè yon fichye, depi disk la rive sou fichye a.','Leçon 01'],
+['Ordinateur et fichiers','Explorateur de fichiers','Le programme qui montre vos dossiers et fichiers (Windows + E).','Le meuble à tiroirs.','Pwogram ki montre dosye ak fichye ou yo.','Leçon 01'],
+['Ordinateur et fichiers','Enregistrer (Ctrl + S)','Écrire votre travail sur le disque pour ne pas le perdre.','Ranger la feuille dans l’armoire.','Sove travay ou sou disk la pou li pa pèdi.','Leçon 01'],
+['Ordinateur et fichiers','Copier / Couper / Coller','Copier = faire un double. Couper puis coller = déplacer.','Photocopier / déménager.','Kopye = fè yon doub. Koupe = deplase.','Leçon 01'],
+['Ordinateur et fichiers','Corbeille','L’endroit où vont les fichiers supprimés ; on peut encore les récupérer.','La poubelle avant le passage du camion.','Kote fichye ou efase yo ale ; ou ka toujou rekipere yo.','Leçon 01'],
+['Ordinateur et fichiers','Raccourci clavier','Une combinaison de touches pour aller plus vite : Ctrl + C, Ctrl + Z…','Un chemin plus court.','De oswa twa touch ansanm pou fè yon bagay pi vit.','Leçons 01–02'],
+['Ordinateur et fichiers','Ko, Mo, Go','Unités de taille : 1 Mo ≈ 1 000 Ko, 1 Go ≈ 1 000 Mo.','Gramme, kilo, tonne.','Inite pou mezire gwosè fichye.','Leçon 01'],
+['Ordinateur et fichiers','Archive .zip','Un fichier qui contient d’autres fichiers, compressés.','Un sac bien fermé avec plusieurs choses dedans.','Yon fichye ki gen plizyè lòt fichye anndan l, sere.','Leçon 01'],
+['Ordinateur et fichiers','Sauvegarde','Une copie de vos fichiers ailleurs (clé USB, en ligne).','Un double des clés de la maison.','Yon kopi fichye ou yo yon lòt kote (kle USB, sou entènèt).','Leçon 01'],
+
+['Le web','Internet','Le réseau mondial d’appareils reliés (câbles, fibre, Wi-Fi, satellites).','Les routes du pays.','Gwo rezo ki konekte òdinatè ak telefòn nan lemonn antye.','Complément A'],
+['Le web','Web','L’ensemble des pages et sites reliés par des liens, vus dans un navigateur.','Les tap-taps qui transportent des pages sur les routes.','Tout paj ak sit ki konekte ak lyen, ou wè nan navigatè a.','Complément A'],
+['Le web','Navigateur','Le logiciel qui demande les pages et les dessine : Chrome, Edge, Firefox, Safari.','Le musicien qui joue la partition (le code).','Pwogram ki mande paj yo epi ki montre yo : Chrome, Firefox…','Complément A · Leçon 03'],
+['Le web','Site web / page web','Une page = un document du web. Un site = plusieurs pages reliées.','Une page = une feuille ; un site = le cahier.','Paj = yon dokiman sou wèb. Sit = plizyè paj ansanm.','Complément A'],
+['Le web','Lien (hyperlien)','Un texte ou une image sur lequel on clique pour aller ailleurs.','Une porte vers une autre pièce.','Yon bagay ou klike pou ale sou yon lòt paj.','Complément A'],
+['Le web','Client','Le programme qui demande (sur le web : le navigateur).','Le client au restaurant qui commande.','Pwogram ki mande (navigatè a).','Complément A'],
+['Le web','Serveur','Un ordinateur allumé jour et nuit qui garde un site et l’envoie à qui le demande.','Le serveur qui apporte le plat.','Yon òdinatè ki toujou limen, ki kenbe sit la epi voye l bay moun ki mande l.','Complément A'],
+['Le web','Requête / Réponse','Requête = la demande du client. Réponse = ce que le serveur renvoie.','La commande / le plat servi.','Demann kliyan an / repons sèvè a.','Complément A'],
+['Le web','Adresse IP','Le numéro unique d’un appareil sur Internet : <code>203.0.113.25</code>.','Un numéro de téléphone.','Nimewo inik chak aparèy sou entènèt.','Complément A'],
+['Le web','127.0.0.1 (localhost)','L’adresse spéciale qui veut dire « mon propre ordinateur ».','« Chez moi ».','Adrès espesyal ki vle di : pwòp òdinatè pa m.','Leçons 02–03'],
+['Le web','Port','Le numéro de « porte » d’un programme sur un ordinateur : <code>:5500</code> pour Live Server.','Le numéro d’appartement dans un immeuble.','Nimewo pòt yon pwogram sou òdinatè a.','Leçon 03'],
+['Le web','DNS','Domain Name System : l’annuaire qui transforme un nom (<code>muso-exemple.ht</code>) en adresse IP.','Les contacts du téléphone : « Maman » → le numéro.','Anyè entènèt la : li chanje non sit la an nimewo IP.','Complément A'],
+['Le web','Nom de domaine','Le nom choisi et loué chaque année pour un site : <code>muso-exemple.ht</code>.','L’adresse de la maison.','Non ou chwazi pou sit la, ou lwe l chak ane.','Complément A'],
+['Le web','Extension de domaine','La fin du nom de domaine : <code>.com</code>, <code>.org</code>, <code>.ht</code> (Haïti). Différent de l’extension d’un fichier.','Le pays sur une adresse postale.','Fen non domèn nan : .com, .org, .ht.','Complément A'],
+['Le web','URL','L’adresse complète d’une page : protocole, domaine, chemin, paramètres.','L’adresse postale complète.','Adrès konplè yon paj sou wèb.','Complément A · Leçon 03'],
+['Le web','Protocole','Un ensemble de règles pour communiquer.','La langue et la politesse qu’on utilise.','Règ pou de aparèy ka pale ansanm.','Complément A'],
+['Le web','HTTP','HyperText Transfer Protocol : la langue commune du navigateur et du serveur.','Une carte postale : lisible par tous en chemin.','Lang navigatè a ak sèvè a sèvi pou pale.','Complément A'],
+['Le web','HTTPS (chiffré)','HTTP sécurisé : les échanges sont codés. Le navigateur montre un cadenas.','Une lettre dans une enveloppe scellée.','HTTP ki an sekirite : pèsonn pa ka li sa k ap pase. Gade kadna a.','Complément A'],
+['Le web','GET / POST','GET = demander une page. POST = envoyer des données (formulaire).','Demander le menu / remettre sa commande écrite.','GET = mande yon paj. POST = voye enfòmasyon.','Complément A'],
+['Le web','Codes 200 / 301 / 404 / 500','200 OK · 301 déplacée · 404 introuvable · 500 erreur du serveur.','Plat servi · magasin déménagé · pas au menu · cuisine en panne.','200 tout bon · 404 pa jwenn · 500 sèvè a gen pwoblèm.','Complément A · Leçon 03'],
+['Le web','Hébergement','L’espace sur un serveur où l’on dépose les fichiers du site pour qu’il soit en ligne.','Le terrain où l’on construit la maison.','Plas sou yon sèvè kote ou mete fichye sit la pou l sou entènèt.','Complément A'],
+['Le web','Site statique / dynamique','Statique : fichiers déjà prêts, pareils pour tous. Dynamique : pages construites à la demande.','Menu imprimé / tableau des plats du jour.','Estatik : menm bagay pou tout moun. Dinamik : chak moun wè pa l.','Complément A'],
+['Le web','Base de données','Un grand classeur numérique où l’on range des informations de façon organisée.','Le registre de la MUSO.','Yon gwo kaye nimerik pou ranje enfòmasyon byen òganize.','Complément A'],
+['Le web','Front-end / Back-end','Front : ce que le visiteur voit (HTML, CSS, JS). Back : les coulisses (comptes, base de données).','La salle du restaurant / la cuisine.','Front : sa moun wè. Back : sa k ap fèt dèyè rido a.','Complément A'],
+
+['Les outils','Éditeur de code','Un programme pour écrire du code, qui colore et aide (VS Code).','L’atelier du menuisier.','Pwogram pou ekri kòd, li ede w ak koulè ak sijesyon.','Leçon 02'],
+['Les outils','Extension (VS Code)','Un petit module ajouté à VS Code : Live Server, Prettier…','Un accessoire ajouté à un outil.','Ti pwogram ou ajoute nan VS Code.','Leçon 02'],
+['Les outils','Emmet','L’outil intégré à VS Code qui écrit du code à partir d’abréviations : <code>!</code> + Tab, <code>ul>li*3</code> + Tab.','Les abréviations SMS (« bjr »).','Zouti ki ekri kòd pou ou lè ou tape yon abrevyasyon.','Leçon 02'],
+['Les outils','Live Server','L’extension qui affiche la page et la recharge à chaque enregistrement.','Un miroir : vous bougez, le reflet bouge.','Li montre paj la epi li mete l ajou chak fwa ou sove.','Leçon 02'],
+['Les outils','Prettier','L’extension qui range et aligne le code automatiquement.','Ranger sa chambre.','Li ranje kòd la pou li pwòp.','Leçon 02'],
+['Les outils','Indentation','Les espaces au début des lignes, pour montrer ce qui est à l’intérieur de quoi.','Les alinéas d’un cahier bien tenu.','Espas nan kòmansman liy yo pou kòd la fasil pou li.','Leçon 02 · HTML'],
+['Les outils','Terminal','Une fenêtre où l’on tape des commandes au lieu de cliquer.','Parler directement au chef au lieu de remplir un formulaire.','Fenèt kote ou tape kòmand olye ou klike.','Leçon 02 · Module M6'],
+['Les outils','Outils de développement (F12)','Le panneau caché du navigateur pour inspecter une page.','Le capot d’une voiture.','Panno kache nan navigatè a pou gade anndan yon paj.','Leçon 03'],
+['Les outils','Console','L’onglet des outils F12 qui affiche messages et erreurs, et calcule.','Le tableau de bord avec les voyants.','Kote mesaj ak erè parèt ; li ka fè kalkil tou.','Leçons 03–04'],
+['Les outils','Cache','Une copie gardée par le navigateur pour aller plus vite (parfois une vieille version).','Les restes d’hier dans le réfrigérateur.','Kopi navigatè a kenbe pou l ale pi vit.','Leçon 03'],
+['Les outils','Stockage local / cookie','Petites données qu’un site garde dans votre navigateur.','Un post-it collé sur le frigo.','Ti enfòmasyon yon sit kenbe nan navigatè w.','Leçon 03'],
+['Les outils','Code source (Ctrl + U)','Le texte HTML d’une page tel que le serveur l’a envoyé.','La recette d’un plat.','Tèks HTML paj la, jan sèvè a voye l.','Leçon 03'],
+['Les outils','Git / GitHub','Git garde l’historique du code. GitHub le sauvegarde et le partage en ligne.','Google Drive pour le code, avec retour en arrière illimité.','Git kenbe istwa kòd la. GitHub sove l sou entènèt.','Module M6'],
+
+['Le HTML','HTML','HyperText Markup Language : le langage qui décrit la STRUCTURE d’une page. Ce n’est pas un langage de programmation.','Les murs de la maison.','Lang ki di kijan paj la òganize : tit, paragraf, lis.','Leçons 05–06 · Complément B'],
+['Le HTML','CSS','Cascading Style Sheets : le langage de l’APPARENCE (couleurs, tailles, mise en page).','La peinture et la décoration.','Lang pou bèl aparans : koulè, gwosè, plas.','Module M2'],
+['Le HTML','JavaScript','Le langage du COMPORTEMENT : calculs, clics, réactions.','L’électricité : on appuie, la lumière s’allume.','Lang ki fè paj la reyaji : kalkil, klik.','Module M3'],
+['Le HTML','Balise','Un mot entre <code>&lt;</code> et <code>&gt;</code> : <code>&lt;p&gt;</code> (ouvrante), <code>&lt;/p&gt;</code> (fermante).','L’étiquette « Fragile » sur un carton.','Yon mo ant &lt; ak &gt; ki di sa yon bagay ye.','Complément B'],
+['Le HTML','Élément','Balise ouvrante + contenu + balise fermante.','Un sandwich : pain, garniture, pain.','Baliz ouvè + sa ki anndan + baliz fèmen.','Complément B'],
+['Le HTML','Attribut','Une information en plus dans la balise ouvrante : <code>nom="valeur"</code>, ex. <code>lang="fr"</code>.','Une case remplie sur une fiche : Nom = Marie.','Yon enfòmasyon anplis : non="valè".','Complément B'],
+['Le HTML','Élément vide','Un élément sans contenu ni fermeture : <code>&lt;br&gt;</code>, <code>&lt;hr&gt;</code>, <code>&lt;img&gt;</code>, <code>&lt;meta&gt;</code>.','Un panneau seul, sans rien à entourer.','Eleman ki pa gen anndan ni baliz fèmen.','Complément B'],
+['Le HTML','Parent / Enfant / Frère','Parent : contient un autre élément. Enfant : est contenu. Frères : même parent.','Un arbre généalogique.','Paran gen pitit anndan l ; pitit ki gen menm paran se frè.','Complément B'],
+['Le HTML','DOM','L’arbre des éléments de la page, tel que le navigateur le voit (onglet Éléments).','L’arbre généalogique de la page.','Pye bwa eleman paj la jan navigatè a wè l.','Complément B · Module M4'],
+['Le HTML','DOCTYPE','La première ligne : « ceci est une page HTML moderne ».','Le tampon officiel en haut d’un document.','Premye liy lan : li di se yon paj HTML modèn.','Leçons 05–06'],
+['Le HTML','head / body','head : infos invisibles (titre de l’onglet, encodage). body : tout le contenu visible.','L’étiquette du colis / ce qu’il y a dans le carton.','head : enfòmasyon moun pa wè. body : tout sa moun wè.','Complément B'],
+['Le HTML','Encodage UTF-8 (charset)','La table qui dit comment écrire chaque lettre, accents compris (é, è, à, ç).','Un alphabet commun.','Tab ki di kijan pou ekri chak lèt, ak aksan yo.','Complément B'],
+['Le HTML','viewport','La ligne qui adapte la page à l’écran du téléphone.','Les lunettes à la bonne taille.','Liy ki fè paj la byen parèt sou telefòn.','Leçon 02 · Complément B'],
+['Le HTML','h1 à h6','Six niveaux de titres ; un seul h1 par page.','Le nom du journal, puis les rubriques, puis les articles.','Sis nivo tit ; yon sèl h1 pa paj.','Leçons 05–06'],
+['Le HTML','p, br, hr','p : un paragraphe. br : retour à la ligne. hr : ligne de séparation.','Un bloc de texte / aller à la ligne / un trait au crayon.','p = paragraf, br = ale nan liy, hr = liy separasyon.','Complément B'],
+['Le HTML','strong / em','strong : important (gras). em : accentué (italique).','Le panneau « Danger » / la voix qui monte.','strong = enpòtan, em = mete aksan sou yon mo.','Complément B'],
+['Le HTML','ul, ol, li','ul : liste à puces. ol : liste numérotée. li : un élément de liste.','Liste du marché / recette en étapes.','ul = lis ak pwen, ol = lis ak nimewo, li = yon eleman.','Complément B'],
+['Le HTML','Commentaire','<code>&lt;!-- note --&gt;</code> : une note pour le programmeur, invisible dans la page (mais lisible avec Ctrl + U).','Une note au crayon dans la marge.','Nòt pou pwogramè a ; paj la pa montre l.','Leçon 02 · Complément B'],
+['Le HTML','class, href, src, alt','class : nom pour le style. href : destination d’un lien. src : fichier d’une image. alt : description de l’image.','Des étiquettes précises sur chaque objet.','Atribi ki bay plis enfòmasyon sou eleman an.','Complément B'],
+
+['Erreurs et JavaScript','Bug / erreur','Un défaut dans le code qui fait que le programme ne marche pas comme prévu.','Une panne.','Yon pwoblèm nan kòd la.','Leçon 04'],
+['Erreurs et JavaScript','Déboguer','Chercher et corriger une erreur.','Réparer la panne.','Chèche epi korije yon erè.','Leçon 04'],
+['Erreurs et JavaScript','SyntaxError','Erreur de grammaire : le code est mal écrit (parenthèse oubliée…).','Une phrase sans point.','Erè gramè : kòd la mal ekri.','Leçon 04'],
+['Erreurs et JavaScript','ReferenceError','Le programme parle d’un nom qu’il ne connaît pas (« is not defined »).','Appeler quelqu’un qui n’existe pas.','Pwogram nan pa konnen non sa a.','Leçon 04'],
+['Erreurs et JavaScript','TypeError / null','On essaie d’utiliser quelque chose qui est vide (null).','Ouvrir un tiroir qui n’existe pas.','Ou eseye sèvi ak yon bagay ki vid.','Leçon 04'],
+['Erreurs et JavaScript','Variable','Une boîte avec un nom, qui garde une valeur : <code>const total = 6000;</code>','Une boîte étiquetée « Total ».','Yon bwat ki gen non, li kenbe yon valè.','Leçon 04 · Module M3'],
+['Erreurs et JavaScript','console.log','L’instruction qui affiche un message dans la console.','Écrire au tableau pour vérifier.','Enstriksyon ki montre yon mesaj nan konsòl la.','Leçons 03–04'],
+['Erreurs et JavaScript','Casse (majuscules)','Pour l’ordinateur, <code>Total</code> et <code>total</code> sont deux noms différents.','Deux personnes différentes.','Majiskil ak miniskil pa menm bagay pou òdinatè a.','Leçon 04'],
+['Erreurs et JavaScript','MDN','La documentation de référence du web, en français : developer.mozilla.org.','Le dictionnaire du programmeur.','Diksyonè pwogramè wèb la.','Leçon 04'],
+];
+const cats = [...new Set(T.map((t) => t[0]))];
+let cat = '';
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/<[^>]+>/g, '');
+const chips = document.getElementById('chips');
+chips.innerHTML = ['Tout', ...cats].map((c, i) => `<button class="chip ${i ? '' : 'on'}" data-c="${i ? c : ''}">${c}</button>`).join(' ');
+chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.c; chips.querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+const q = document.getElementById('q');
+q.addEventListener('input', draw);
+function draw() {
+  const s = norm(q.value.trim());
+  let html = '', n = 0;
+  for (const c of cats) {
+    if (cat && cat !== c) continue;
+    const rows = T.filter((t) => t[0] === c && (!s || norm(t.slice(1).join(' ')).includes(s)));
+    if (!rows.length) continue;
+    n += rows.length;
+    html += `<h2>${c}</h2>` + rows.map((t) => `<div class="t"><h3>${t[1]}</h3><p>${t[2]}</p><p class="img">Image : ${t[3]}</p><span class="kr"><b>An kreyòl :</b> ${t[4]}</span><div class="src">${t[5]}</div></div>`).join('');
+  }
+  document.getElementById('list').innerHTML = html;
+  document.getElementById('none').style.display = n ? 'none' : 'block';
+}
+draw();
+</script>
+</body>
+</html>

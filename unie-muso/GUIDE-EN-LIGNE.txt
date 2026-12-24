@@ -1,0 +1,100 @@
+UNIE-MUSO — Mettre l'application en ligne (synchronisation automatique)
+=======================================================================
+
+Le projet Firebase « unie-muso » est déjà créé. Voici les 6 étapes, dans l'ordre.
+
+ÉTAPE 1 — Vérifier la connexion par e-mail (une seule fois)
+  Firebase > Sécurité > Authentication > onglet « Méthode de connexion » :
+  « Adresse e-mail/Mot de passe » doit être « Activé ».
+
+ÉTAPE 2 — Installer les règles de sécurité (une seule fois)
+  1. Firebase > Bases de données et stockage > Firestore > onglet « Règles ».
+  2. Effacer tout le texte qui s'y trouve.
+  3. Coller TOUT le contenu du fichier « firestore.rules » (fourni avec ce guide).
+  4. Cliquer « Publier ».
+  Ces règles décident qui voit quoi. Un simple membre ne reçoit que SES cotisations,
+  SES prêts, SES messages et le résumé du mois (sans aucun nom). Le comité voit les
+  comptes. Le trésorier et les personnes autorisées modifient. La présidente et le ou
+  la secrétaire programment les réunions et pointent les présences.
+
+ÉTAPE 3 — Changer le mot de passe « admin » (obligatoire)
+  Ouvrir la nouvelle version de l'application, se connecter avec le compte du trésorier.
+  Paramètres > Comptes de gestion > admin > Modifier : choisir un mot de passe
+  personnel (au moins 8 caractères, avec des chiffres). Tant que le mot de passe est
+  « admin », l'application refuse d'aller en ligne (trop facile à deviner).
+
+ÉTAPE 4 — Donner un mot de passe personnel à chaque membre (fortement conseillé)
+  Paramètres > Accès portail des membres > « Définir » pour chaque membre.
+  Un mot de passe égal au code (m001, m002…) est facile à deviner : en ligne,
+  quelqu'un pourrait se connecter à la place du membre.
+
+ÉTAPE 5 — Première synchronisation (avec Internet)
+  1. Toujours connecté avec le compte du trésorier, avec Internet : en haut de l'écran le voyant
+     passe à « ● En ligne ». Toutes les données sont envoyées au serveur.
+  2. Paramètres > En ligne > « Créer / mettre à jour les comptes des membres ».
+     Garder l'application ouverte jusqu'au message « N compte(s) créé(s) ».
+  À refaire après chaque changement de mot de passe, de poste au comité ou de la
+  personne autorisée à modifier.
+
+ÉTAPE 6 — Les membres
+  Chaque membre installe la nouvelle version (APK, fichier HTML ou, plus tard, le lien
+  en ligne) et se connecte avec son code (ex. M004) et son mot de passe.
+  Dès qu'il a Internet, il reçoit les données à jour ; ses messages, demandes de prêt
+  et suggestions arrivent au comité.
+
+VOYANT EN HAUT DE L'ÉCRAN
+  ● En ligne            tout est synchronisé
+  ⟳ Synchronisation…    envoi ou réception en cours
+  ○ Hors ligne          pas d'Internet : tout continue de marcher ; les changements
+                        partent automatiquement au retour d'Internet
+  ! Problème en ligne   toucher le voyant pour lire l'explication
+
+  « N à envoyer » : N changements sont sur cet appareil et PAS encore sur le serveur.
+  L'application n'écrit « En ligne » que lorsque le serveur a tout reçu.
+
+PASSER DE LA VERSION 3.x À LA VERSION 4.3.9 (une seule fois, dans cet ordre)
+  1. Trésorier ET personne autorisée : ouvrir l'ancienne version avec Internet, comparer
+     les cotisations du mois avec le carnet, puis Sauvegarde > export COMPLET.
+  2. Firebase > Firestore > Règles : remplacer par le nouveau « firestore.rules » > Publier.
+     Dès ce moment les anciennes versions ne synchronisent plus (normal).
+  3. Trésorier : installer la 4.3.9 PAR-DESSUS l'ancienne (ne pas désinstaller), se
+     connecter avec le compte du trésorier avec Internet, attendre « En ligne ».
+  4. La personne autorisée, puis le comité, puis les membres : même chose.
+     Si une fenêtre « Lignes à vérifier » s'ouvre, comparer avec le carnet avant de
+     répondre : ces lignes n'étaient jamais arrivées sur le serveur.
+  5. Supprimer dans les groupes WhatsApp les anciens fichiers .unimiso « membres » : ils
+     contenaient les données et les mots de passe de tous. Puis changer les mots de passe.
+  L'ancienne copie des données reste sur le serveur, visible par le trésorier seulement.
+
+MISES À JOUR SUIVANTES (à partir de la 4.2.0) : plus rien à réinstaller
+  1. Le trésorier ouvre le fichier MIZAJOU-UNIE-MUSO-x.x.x.unimiso avec l'application
+     (ou Paramètres > En ligne > « Ouvrir un fichier de mise à jour »).
+  2. La nouvelle version s'ouvre d'abord sur SON appareil : il la vérifie.
+  3. Paramètres > En ligne > « Envoyer la version … à tout le monde ».
+  Chaque téléphone et PC la reçoit seul avec Internet. L'application refuse tout fichier
+  sans la signature de l'éditeur, et revient à l'ancienne version si la nouvelle ne démarre pas.
+  Exception : un changement de la partie Android/Windows elle-même (nouvelle permission,
+  capteur) demande encore une installation.
+
+LIEN POUR IPHONE (une seule fois, sur un PC Windows)
+  1. Extraire UNIE-MUSO-iPhone.zip, puis double-cliquer sur METE-LYEN-AN.bat.
+  2. Dans le navigateur, choisir le Gmail du trésorier et autoriser Firebase.
+  3. L'adresse s'affiche après « Hosting URL ». L'envoyer aux membres qui ont un iPhone.
+  4. Le membre l'ouvre dans Safari : Partager > Sur l'écran d'accueil, puis il se connecte.
+  Gratuit (formule Spark). Les mises à jour suivantes arrivent seules, comme sur Android.
+  Pas d'empreinte ni de notification application fermée sur iPhone.
+
+NOTIFICATIONS APPLICATION FERMÉE (Android)
+  Le téléphone vérifie le serveur toutes les 15 minutes environ, sauf entre 22 h et 6 h.
+  Réglage : Mon profil > Notifications. Si elles n'arrivent pas : bouton « Réglage de la
+  batterie », puis « Ne pas optimiser » pour UNIE-MUSO.
+
+À SAVOIR
+  - Plusieurs personnes peuvent saisir en même temps : chaque cotisation, prêt et
+    remboursement est enregistré à part, avec le nom de la personne et l'heure.
+  - Si un membre a déjà une cotisation ce mois-ci, l'application demande confirmation.
+    Deux saisies identiques faites par deux personnes sont marquées « à vérifier ».
+  - Si deux personnes modifient la MÊME ligne en même temps, la dernière reçue reste.
+  - Reçus scannés et ordres du jour : gardés sur le serveur, ouverts avec Internet.
+  - Personnes autorisées à modifier : Paramètres > Comptes de gestion.
+  - Nom de la mutuelle : Paramètres > Général.

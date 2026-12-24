@@ -1,0 +1,156 @@
+rules_version = '2';
+// Règles de sécurité (version 4.3.8) — à coller dans Firebase : Firestore Database > Règles > Publier.
+// Le serveur vérifie lui-même qui peut lire et écrire chaque fiche, même si quelqu'un modifie l'application.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    // Le trésorier : compte « admin » de l'application
+    function isAdmin() { return signedIn() && request.auth.token.email == 'admin@uniemuso.app'; }
+    function roleDoc() { return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data; }
+    function hasRole() { return signedIn() && exists(/databases/$(database)/documents/roles/$(request.auth.uid)); }
+    // Membre de la mutuelle reconnu (un compte créé par le trésorier)
+    function isMember() { return isAdmin() || hasRole(); }
+    function myCode() { return roleDoc().code; }
+    // Personnes autorisées à modifier : le trésorier et celles qu'il a choisies
+    function isEditor() { return isAdmin() || (hasRole() && roleDoc().role == 'editeur'); }
+    function isComite() { return isEditor() || (hasRole() && roleDoc().role in ['comite', 'editeur']); }
+    // La présidente et le secrétaire : réunions et présences
+    function isPlanner() { return hasRole() && roleDoc().get('plan', false) == true; }
+    // Un texte écrit par un membre, s'il est présent, reste une chaîne de moins de 2000 caractères
+    function texteOk(d, champ) { return !(champ in d) || (d[champ] is string && d[champ].size() < 2000); }
+
+    // Rôles : écrits seulement par le trésorier ; chacun lit le sien
+    match /roles/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    // Format des données du serveur
+    match /meta/{doc} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+    // Ancienne organisation (versions 3.x) : gardée comme archive, trésorier UNIQUEMENT
+    match /db/{part} {
+      allow read, write: if isAdmin();
+    }
+
+    // Une fiche par cotisation, prêt, remboursement, pointage, membre…
+    match /data/{table}/rows/{id} {
+      // Chaque écriture porte le nom de son auteur et l'heure du serveur
+      function signed() { return request.resource.data.at == request.time && (isAdmin() || request.resource.data.by == myCode()); }
+      function champsReserves() { return ['is_comite', 'comite_poste', 'comite_see_demandes', 'comite_see_compta', 'comite_see_reports', 'uid']; }
+      // Comité, poste et compte d'un membre : trésorier seulement
+      function membreOk() {
+        return resource == null ? request.resource.data.d.get('is_comite', false) == false && request.resource.data.d.get('uid', '') == ''
+          : !request.resource.data.d.diff(resource.data.d).affectedKeys().hasAny(champsReserves());
+      }
+      function cotisationOk() {
+        return request.resource.data.del == true
+          || (request.resource.data.d.verte is number && request.resource.data.d.verte >= 0 && request.resource.data.d.rouge is number && request.resource.data.d.rouge >= 0
+            && request.resource.data.d.code == request.resource.data.code);
+      }
+      // Un membre garde toujours son code et n'est jamais supprimé (même par le trésorier : on le passe « Inactif »)
+      function membreEntier() { return table != 'members' || (request.resource.data.get('del', false) == false && request.resource.data.d.get('code', '') == id); }
+      function editeurOk() {
+        return table in ['members', 'annuaire', 'notes', 'resume', 'cotisations', 'amendes_paid', 'inscriptions', 'prets', 'paiements', 'absences', 'reunions', 'depenses', 'transferts', 'dons']
+            && (table != 'members' || membreOk()) && (table != 'cotisations' || cotisationOk())
+          || (table == 'cfg' && id == 'rules');
+      }
+      // Un simple membre ne lit que SES fiches, le résumé du mois, les réglages et ce qui est ouvert à tous
+      allow read: if isEditor()
+        || (hasRole() && table in ['cfg', 'resume'])
+        || (hasRole() && table in ['annuaire', 'reunions'] && resource.data.pub == true)
+        || (hasRole() && table in ['members', 'cotisations', 'amendes_paid', 'inscriptions', 'prets', 'paiements', 'absences'] && resource.data.code == myCode())
+        || (table != 'members' && isComite());
+      allow create, update: if signed() && membreEntier()
+        && (isAdmin() || (isEditor() && editeurOk()) || (isPlanner() && table in ['reunions', 'absences']));
+      // Une suppression laisse une trace (qui, quand) : personne n'efface vraiment, sauf le trésorier
+      allow delete: if isAdmin() && table != 'members';
+    }
+    // Reçus scannés, ordres du jour, photos des fiches et des dépôts.
+    // La photo d'une fiche porte le code du membre : lui et les personnes autorisées la voient, pas le reste du comité.
+    match /files/{id} {
+      allow read: if isEditor() || (isMember() && (resource.data.pub == true || resource.data.get('code', '') == myCode()))
+        || (isComite() && resource.data.get('code', '') == '');
+      allow create: if hasRole() && request.resource.data.code == myCode() && request.resource.data.by == myCode() && request.resource.data.pub == false
+        && request.resource.data.at == request.time && request.resource.data.data is string && request.resource.data.data.size() <= 700000;
+      allow create, update: if (isEditor() || isPlanner()) && request.resource.data.at == request.time && (isAdmin() || request.resource.data.by == myCode());
+      allow delete: if isAdmin();
+    }
+
+    // Messages au comité : le membre voit les siens ; le comité voit et répond à tout
+    match /messages/{id} {
+      allow read: if isComite() || (isMember() && resource.data.from_code == myCode());
+      allow create: if isMember() && (isAdmin() || request.resource.data.from_code == myCode())
+        && texteOk(request.resource.data, 'texte') && texteOk(request.resource.data, 'sujet');
+      // L'auteur marque seulement les réponses comme lues ; le comité répond, sans changer le message
+      allow update: if isAdmin()
+        || (isComite() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'replies_seen']))
+        || (isMember() && resource.data.from_code == myCode() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies_seen']));
+      allow delete: if isEditor();
+    }
+    // Suggestions : le membre envoie et voit les siennes ; le comité voit et répond
+    match /suggestions/{id} {
+      allow read: if isComite() || (isMember() && resource.data.from_code == myCode());
+      allow create: if isMember() && (isAdmin() || request.resource.data.from_code == myCode())
+        && texteOk(request.resource.data, 'texte');
+      allow update, delete: if isComite();
+    }
+    // Annonces : publiées par le comité, lues par tous les membres (chacun peut marquer « lu »)
+    match /annonces/{id} {
+      allow read: if isMember();
+      allow create, delete: if isComite();
+      allow update: if isComite() || (isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']));
+    }
+    // Demandes de prêt : le membre dépose la sienne ; chaque membre du comité donne SA note ;
+    // personne ne note ni ne décide sa propre demande
+    match /demandes/{id} {
+      function notes(d) { return d.get('evaluation', {}).get('notes_comite', {}); }
+      allow read: if isComite() || (isMember() && resource.data.code_membre == myCode());
+      allow create: if isAdmin() || (isMember() && (isComite() || request.resource.data.code_membre == myCode())
+        && request.resource.data.statut == 'En attente' && notes(request.resource.data).size() == 0
+        && texteOk(request.resource.data, 'motif'));
+      allow update: if isAdmin() || (isComite() && resource.data.code_membre != myCode()
+        && request.resource.data.code_membre == resource.data.code_membre
+        && notes(request.resource.data).diff(notes(resource.data)).affectedKeys().hasOnly([myCode()]));
+      allow delete: if isEditor();
+    }
+    // Fiches de dépôt : le membre envoie la sienne et ne la change plus ; une personne autorisée décide une seule fois,
+    // jamais pour sa propre fiche (sauf le trésorier, qui répond des comptes)
+    match /fiches/{id} {
+      allow read: if isEditor() || (isMember() && resource.data.code == myCode());
+      allow create: if hasRole() && request.resource.data.code == myCode() && request.resource.data.st == 'tann'
+        && request.resource.data.a is number && request.resource.data.a > 0 && !('p' in request.resource.data) && !('dby' in request.resource.data);
+      allow update: if isEditor() && resource.data.st == 'tann' && request.resource.data.st in ['ok', 'non']
+        && (isAdmin() || (resource.data.code != myCode() && request.resource.data.dby == myCode()))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'rz', 'p', 'dby', 'dat', 'th']);
+      allow delete: if isAdmin();
+    }
+    // Dépôts des espèces à la banque : faits par une personne autorisée, vérifiés par chaque membre du comité en son nom
+    match /depots/{id} {
+      function votes(d) { return d.get('vu', {}); }
+      allow read: if isComite();
+      allow create: if isEditor() && (isAdmin() || request.resource.data.by == myCode()) && votes(request.resource.data).size() == 0
+        && request.resource.data.a is number && request.resource.data.a > 0 && request.resource.data.a <= request.resource.data.du;
+      allow update: if isComite() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vu', 'seen', 'st'])
+        && (isEditor() || request.resource.data.st == resource.data.st)
+        && (votes(request.resource.data) == votes(resource.data)
+          || (!isAdmin() && resource.data.by != myCode() && votes(request.resource.data).diff(votes(resource.data)).affectedKeys().hasOnly([myCode()])));
+      allow delete: if isAdmin();
+    }
+    // Mises à jour de l'application : envoyées par le trésorier ; chaque appareil vérifie lui-même la signature
+    match /maj/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+    // Mots de passe des membres (pour les appareils du trésorier) : trésorier UNIQUEMENT
+    match /secrets/{doc} {
+      allow read, write: if isAdmin();
+    }
+    // Préférences personnelles (langue)
+    match /prefs/{code} {
+      allow read, write: if isMember() && (isEditor() || code == myCode());
+    }
+  }
+}

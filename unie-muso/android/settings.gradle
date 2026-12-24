@@ -1,0 +1,5 @@
+// Maven Central, avec d'abord la copie officielle de Google : l'adresse d'origine limite parfois les téléchargements (429)
+pluginManagement { repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }; mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }; mavenCentral() } }
+rootProject.name = 'UNIE-MUSO'
+include ':app'

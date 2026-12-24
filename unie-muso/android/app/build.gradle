@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ht.uniemuso.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'ht.uniemuso.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 35
+        versionName '4.3.9'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('UNIE_KEYSTORE') ?: 'uniemuso.keystore')
+            storePassword System.getenv('UNIE_KEYSTORE_PASS') ?: ''
+            keyAlias 'uniemuso'
+            keyPassword System.getenv('UNIE_KEYSTORE_PASS') ?: ''
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    // Une seule version des bibliothèques Kotlin (sinon : classes en double)
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.biometric:biometric:1.1.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

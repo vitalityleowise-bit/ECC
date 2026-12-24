@@ -1,0 +1,271 @@
+UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
+=====================================================================================
+Version actuelle : 4.3.9 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
+
+COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
+------------------------------------------------
+1. Ouvrir une nouvelle session Claude Code sur le dépôt GitHub (branche ci-dessous).
+2. Écrire : « Lis unie-muso/REPRENDRE.txt et unie-muso/CAHIER-DES-CHARGES.txt, puis continue. »
+3. Envoyer aussi (ces fichiers ne sont PAS sur GitHub, ils sont privés) :
+   - la DERNIÈRE sauvegarde complète (.unimiso) exportée depuis l'application ;
+   - UNIE-MUSO-cle-APK.zip (clé de signature Android + mot de passe) — sans elle, le
+     nouvel APK ne pourra pas remplacer l'ancien sur les téléphones (il faudrait
+     désinstaller, donc exporter les données avant) ;
+   - le bloc de configuration Firebase (Console Firebase > Paramètres du projet >
+     Vos applications > Configuration) — la clé « apiKey » n'est pas un mot de passe.
+4. Dire en une phrase ce qu'il faut changer. Le cahier des charges contient la liste
+   de ce qui est fait et de ce qui reste.
+
+DÉPÔT
+-----
+- Dépôt : vitalityleowise-bit/ECC — dossier unie-muso/
+- Branche de travail : ccr-a6101d9b-7z0lv4
+- Le dépôt est PUBLIC : ne jamais y mettre de noms de membres, de montants réels,
+  de sauvegardes, la configuration Firebase ni la clé Android.
+  Contrôle avant chaque commit :
+    git grep -i "AIzaSy" -- unie-muso      (doit ne rien afficher)
+  + vérifier qu'aucun nom de membre n'apparaît dans les fichiers modifiés.
+
+ORGANISATION DES FICHIERS
+-------------------------
+src/index.html          gabarit (emplacements __FONTS__ __CSS__ __LOGO__ __VENDOR__ __JS__)
+src/styles.css          styles (marine #1A3A6B, orange #E8650A, pas de vert, rouge #C62828)
+src/js/00-docs-data.js  textes des statuts et du règlement intérieur
+src/js/01-core.js       données, règles par défaut (amendes, exercice 1er avril), réglages
+src/js/02-calc.js       calculs : présences, quorum, cotisations, prêts, grille de crédit,
+                        plan comptable, journal, balance / bilan / résultats (financials)
+src/js/03-ui.js         langues FR/KR, menus (PAGE_DEFS + rôles), connexion, impression
+src/js/04-backup.js     export / import, dossier natif Documents/UNIE-MUSO
+src/js/05..08-*.js      pages (tableau de bord, membres, cotisations, prêts, dépenses,
+                        comptabilité, rapport mensuel + résumé, espace membre, réunions,
+                        dons, messagerie, suggestions, annonces, paramètres)
+src/js/06b-credit.js    demandes de prêt et grille de notation
+src/js/08a-rows.js      fiches : une par cotisation, prêt, remboursement… (numéro, auteur, heure,
+                        fusion, droits de lecture et d'écriture par rôle)
+src/js/08b-files.js     reçus et ordres du jour gardés sur le serveur, pas sur les téléphones
+src/js/09-online.js     version en ligne (Firebase Auth + Firestore, synchro automatique)
+src/js/10-design.js     carte de membre (recto verso, ruban, rouge si retard), profil, liste des membres
+src/js/11-scanner.js    scanner de fiche dans l'appareil (coins, redressement, contraste)
+src/js/12-slips.js      fiches de dépôt des membres : envoi, vérification, répartition, moyens de paiement
+src/js/13-deposits.js   espèces en main du trésorier et dépôts à la banque vérifiés par le comité
+src/js/14-documents.js  documents et PDF sur l'appareil (jsPDF)
+src/js/15-creole.js, 15b-creole-pages.js  dictionnaires créoles et traduction des pages (krText, toCreole)
+src/js/16-notices.js    annonces automatiques (prêt approuvé, réunion) et rappels 7, 3, 1, 0 jours
+src/js/17-fingerprint.js  empreinte digitale (écrans) ; Android : Fingerprint.java
+src/js/99-boot.js       démarrage
+src/private/            PRIVÉ, ignoré par Git : seed.json (données du trésorier),
+                        rules.json, settings.json, users.json (nom et code du
+                        trésorier), firebase.json, keystore-pass.txt
+firebase/firestore.rules  règles de sécurité (version 4.2 : À PUBLIER avant d'installer la 4.2.0)
+vendor/jspdf/           jsPDF 2.5.2 + AutoTable 3.8.4 (MIT), toujours embarqués
+vendor/firebase/        SDK Firebase compat 10.14.1 embarqué (hors ligne)
+assets/                 logo, icônes, police Plus Jakarta Sans
+electron/               application Windows (Electron 33)
+android/                application Android (WebView + pont natif « UnieNative »)
+windows/                INSTALLER.bat, DESINSTALLER.bat, LISEZ-MOI.txt
+dist/, release/         fichiers produits (ignorés par Git)
+
+Si src/private/ est absent (nouvelle machine) :
+- seed.json : se refait à partir de la dernière sauvegarde .unimiso (partie « data ») ;
+  sans lui, l'application démarre avec des données de démonstration.
+- firebase.json : { "apiKey": ..., "authDomain": ..., "projectId": ..., "storageBucket": ...,
+  "messagingSenderId": ..., "appId": ... } copié de la console Firebase.
+- rules.json / settings.json : facultatifs (règles et réglages aussi dans la sauvegarde).
+
+CONSTRUIRE
+----------
+HTML (un seul fichier autonome, ~1,1 Mo) :
+    cd unie-muso && node build.js            -> dist/UNIE-MUSO.html
+
+APK Android (SDK : platform 34, build-tools 34 ; Gradle 8.14 ; JDK 17) :
+    cp dist/UNIE-MUSO.html android/app/src/main/assets/
+    cd android
+    (mettre uniemuso.keystore dans android/ et le mot de passe dans src/private/keystore-pass.txt)
+    export UNIE_KEYSTORE=$PWD/uniemuso.keystore UNIE_KEYSTORE_PASS=$(cat ../src/private/keystore-pass.txt)
+    gradle --no-daemon assembleRelease       -> app/build/outputs/apk/release/app-release.apk
+    Avant chaque nouvel APK : augmenter versionCode / versionName dans android/app/build.gradle.
+    (Installer le SDK demande l'accès réseau à dl.google.com.)
+
+Windows :
+    cp dist/UNIE-MUSO.html electron/app/
+    cd electron && npm install && npx electron-builder --win dir --x64 && node set-icon.js
+    Puis : release/win/UNIE-MUSO/ = contenu de electron/release/win-unpacked + DESINSTALLER.bat,
+    à côté : INSTALLER.bat + LISEZ-MOI.txt, le tout zippé en UNIE-MUSO-Windows.zip.
+    Version à changer dans : electron/package.json, electron/set-icon.js, windows/INSTALLER.bat.
+    (L'installateur NSIS ne se construit pas ici : Wine plante. D'où INSTALLER.bat.)
+
+MISE À JOUR SANS RÉINSTALLER (depuis la 4.2.0)
+    Changer APP_VERSION (src/js/01-core.js), node build.js, puis :
+    node make-update.js "texte français" "tèks kreyòl"   -> release/MIZAJOU-UNIE-MUSO-x.x.x.unimiso
+    Clé privée : src/private/maj-prive.pem (hors de Git, à garder avec la clé de l'APK ; perdue = il faut
+    un nouvel APK avec une nouvelle clé). Clé publique : écrite dans Updater.java
+    et electron/updater.js. Si la page a besoin d'une nouvelle fonction native : augmenter SHELL dans ces
+    deux fichiers et COQUE dans make-update.js, et distribuer un nouvel APK / Windows.
+
+ORDRE DU JOUR EN WORD (.docx)
+    src/js/08c-word.js lit le fichier dans la page (zip + XML, texte échappé) : titres, listes, tableaux,
+    images, en-tête. L'ancien .doc est refusé avec l'explication. Seuls présidente et secrétaire l'ajoutent.
+
+COPIE DE LA SEMAINE
+    src/js/22-backup.js : rappel sur le compte admin tous les 7 jours (SETTINGS.bk, partagé entre ses
+    appareils). Fichier sans mot de passe ni photo. La date n'est notée qu'après « Oui, il y est ».
+
+SON DES NOTIFICATIONS
+    src/js/23-sound.js calcule la mélodie (originale) ; node make-sound.js écrit la même dans
+    android/app/src/main/res/raw/. Si elle change : relancer make-sound.js et donner un nouveau nom au canal
+    (MainActivity.CHANNEL), sinon les téléphones gardent l'ancien son. L'APK 4.3.4 est nécessaire pour le son
+    quand l'application est fermée ; la mise à jour .unimiso suffit pour le son application ouverte.
+
+FERMETURE AUTOMATIQUE
+    src/js/24-lock.js : après 5 minutes sans toucher (2, 5, 15 ou 30 au choix, par appareil), mot de passe ou
+    empreinte. La session et les envois continuent derrière l'écran ; redémarrer n'ouvre pas l'application.
+
+AMENDES
+    src/js/25-fines.js : détail par motif (cotisation, retard, absence). Elles ne comptent que pour un mois avec
+    feuille de présence et quorum ; sinon un bandeau liste ces mois au trésorier. « Pas de réunion » : SETTINGS.nomeet.
+
+MEMBRE SANS CODE
+    Une fiche membre incomplète sur le serveur (sans « code ») bloquait l'envoi et la page Paramètres > En ligne.
+    08a-rows.js : le code vient du nom de la fiche, les champs manquants sont gardés d'ici et renvoyés ; fixMemberCodes
+    nettoie un appareil déjà touché (copie sous uniemuso-fich-san-kod).
+
+CONTRÔLE DES DONNÉES
+    src/js/26-check.js (page Sauvegarde) : lecture seule, compare chaque fiche avec le serveur. Un membre absent d'un appareil
+    n'est jamais une suppression (NEVER_DEL) ; un document ajouté à la main sur Firebase est ignoré (isForeignRow).
+    Règles 4.3.8 : un membre sans code ou supprimé est refusé par le serveur (l'application marche aussi avec les règles 4.2).
+
+ACCÈS
+    src/js/27-access.js : 5 essais puis attente (1 à 15 min), mots de passe faciles refusés, « admin » d'origine refusé
+    sur un appareil déjà mis en ligne. Identifiant du trésorier : src/private/login.json (jamais dans le dépôt) ; build.js n'écrit
+    que son SHA-256 ; « admin » reste le nom interne et n'est plus accepté à l'écran de connexion. build.js s'arrête si deux fonctions portent le même nom.
+
+PENSÉE DU MATIN
+    src/js/28-thoughts.js : 70 textes (7 thèmes, un par jour de la semaine), alarmes du téléphone sans Internet.
+    12 alarmes au plus par téléphone : réunions d'abord (7), pensées ensuite ; la liste se refait à chaque ouverture.
+
+LIEN INTERNET (iPhone)
+    node build.js --web   -> release/web (index.html sans aucun réglage de la mutuelle, sw.js, manifest,
+    firebase.json, METE-LYEN-AN.bat). Zippé en UNIE-MUSO-iPhone.zip ; le trésorier lance le .bat.
+    src/js/21-web.js : signature vérifiée par WebCrypto, page gardée dans Cache Storage, servie par sw.js.
+    JAMAIS mettre dist/UNIE-MUSO.html sur Internet : il contient le numéro de compte et des noms.
+
+NOUVELLES, APPLICATION FERMÉE (Android)
+    19-watch.js écrit quoi lire et les textes ; Watch.java lit (REST Firestore) ; WatchJob.java programme
+    (JobScheduler, 15 min) et garde le jeton chiffré (Android Keystore). Coquille native : SHELL = 2.
+
+ASSISTANT
+    20-assistant.js : mots (ASK_WORDS) et réponses (ASK). Pas d'IA, aucun service extérieur.
+
+TESTS
+-----
+- Les tests automatiques (Playwright) mettent window.UNIE_NO_ONLINE = true : ils ne
+  touchent JAMAIS le vrai projet Firebase.
+- La synchro en ligne se teste avec l'émulateur Firebase (window.UNIE_EMULATOR,
+  projet « demo-… », ports 9099 et 8080). Ne jamais créer de comptes dans le vrai projet.
+
+POINTS TECHNIQUES IMPORTANTS
+----------------------------
+- Stockage : localStorage (clés uniemuso-*) + copie native dans Documents/UNIE-MUSO
+  (téléphone et PC). Si le stockage du navigateur est vide, restoreFromNative() recharge
+  le fichier natif.
+- Depuis la 3.6 : l'APK sert la page sur https://appassets.androidplatform.net/assets/
+  et Windows sur app://unie-muso/ (adresses sécurisées exigées par Firebase).
+  Au premier lancement de la 3.6, les données reviennent du dossier Documents/UNIE-MUSO.
+- APK 3.6.1 : ajout de la permission INTERNET (absente avant : le téléphone affichait
+  « Connexion Internet instable »). Nouvel essai en ligne toutes les 20 s et au retour
+  dans l'application ; le code d'erreur Firebase est affiché dans le message.
+- 3.6.3 : notifications système (téléphone, PC) pour ce qui arrive du serveur
+  (notifyRemoteChanges dans 09-online.js) : annonce -> tous ; message, suggestion,
+  demande de prêt -> comité ; réponse, décision de prêt -> le membre concerné.
+  Jamais pour ses propres écrits, ni pour l'historique sur un appareil neuf.
+  Limite : l'application doit être ouverte ou en arrière-plan (sur PC elle reste
+  dans la zone de notification). Application fermée sur le téléphone = pas de
+  notification : il faudrait Firebase Cloud Messaging + Cloud Functions (formule Blaze).
+- 3.6.4 : envoi plus rapide depuis le PC. pushAll envoie d'abord messages / annonces /
+  demandes (pushCollab) puis les grandes listes (pushShared) ; un envoi demandé pendant un
+  autre n'est plus perdu (ONLINE.pushAgain). Au retour au premier plan après plus de 20 s,
+  la connexion Firestore est rouverte (disableNetwork puis enableNetwork).
+- 3.7.0 (service Android de notifications application fermée, sans carte) a été RETIRÉE
+  à la demande du trésorier : la 3.7.1 reprend exactement la 3.6.4 (numéro plus haut pour
+  que les téléphones l'acceptent en mise à jour). Le code de la 3.7.0 reste dans l'historique
+  Git (commit « notifications with the app closed… »). Le trésorier cherche une carte pour
+  la formule Blaze (notifications instantanées par Firebase Cloud Messaging).
+- 3.7.2 : mots de passe des comptes en ligne. Firebase exige l'ANCIEN mot de passe pour en poser
+  un nouveau : l'appareil du trésorier garde (localement, uniemuso-sync-v1 : pwds / oldPwds) le mot
+  de passe posé sur chaque compte et les anciens ; signInMemberAccount essaie le nouveau, puis
+  ceux-là, puis le code du membre, et remplace. Changement par la fiche membre aussi pris en compte.
+  Si rien ne marche : supprimer l'utilisateur dans Firebase > Authentication puis recréer.
+  Connexion d'un membre : si Firebase accepte le mot de passe, il devient le mot de passe local.
+  « Dernière connexion des membres » (Paramètres > En ligne) : prefs/{code}.last_seen + app.
+  fmtDT affiche maintenant l'heure LOCALE (avant : UTC, 5 h d'avance en Haïti).
+- 3.7.3 : le trésorier peut travailler depuis son téléphone. Le mot de passe « admin » est propre à
+  chaque appareil (USERS, non synchronisé) ; si Firebase accepte le mot de passe saisi, il devient
+  celui de l'appareil. Conflits : un envoi remplace la liste entière (la modification la plus
+  récente gagne) -> travailler sur un appareil à la fois, attendre « tout est synchronisé ».
+- 3.7.5 : auth/too-many-requests (Firebase bloque l'appareil, et toute la connexion partagée).
+  goOnline ne réessaie plus seul après un mot de passe refusé (ONLINE.badPwd, remis à zéro à la
+  déconnexion), attend 30 min après un blocage (ONLINE.blockedUntil), réessaie 20 s seulement pour
+  un problème réseau. Mise à jour des comptes : 3 anciens mots de passe max, 0,7 s entre essais,
+  arrêt immédiat si Firebase bloque.
+- 3.7.6 : changement de mot de passe sans manipulation. Côté trésorier : file st.pendingPwd,
+  traitée immédiatement si en ligne, sinon automatiquement au retour en ligne (processPendingPwds).
+  Côté membre : mot de passe refusé -> fenêtre « Nouveau mot de passe » (askNewPassword, 3 essais
+  max), sans déconnexion ; aussi en touchant « ! Problème en ligne ».
+- 3.8.0/3.8.1 : nouveau design (carte de membre pastel bleu/rouge, menu flottant bleu pâle,
+  bouton « Messages », accueil bleu pâle, Paramètres > Présentation de Mon profil).
+  MOTS DE PASSE (refonte 3.8.1) : un compte Firebase PAR mot de passe de membre :
+  <code>-<sha256(UNIE-MUSO|CODE|mdp) 12 hex>@uniemuso.app (memberEmail). Plus jamais besoin de
+  l'ancien mot de passe ; ensureMemberAccount crée le compte, pose le rôle, retire le rôle de l'ancien
+  compte. Aucun mot de passe par défaut ; build.js vide portal_password du fichier installé ;
+  bouton « Effacer tous les mots de passe des membres » (Accès portail). Membre sans rôle
+  (permission-denied) -> fenêtre « Mot de passe » (accessRemoved). Admin : admin@uniemuso.app inchangé.
+- 3.8.2 : appareil jamais synchronisé -> il REÇOIT d'abord le serveur (get de « db » avant pushAll ;
+  onRemoteDb : le serveur gagne pour une liste jamais reçue). Mot de passe admin différent du compte
+  en ligne (email-already-in-use) -> fenêtre « Mot de passe » qui l'aligne. APP_VERSION à jour.
+- Rôles : admin (trésorier), éditeur (un membre du comité choisi dans Paramètres,
+  Présidente par défaut), comité, membre. Seuls admin et éditeur modifient.
+- En ligne : comptes « code@uniemuso.app », admin « admin@uniemuso.app » ; refus de passer
+  en ligne tant que le mot de passe admin est « admin ». Données partagées en morceaux
+  dans la collection « db » ; messages, suggestions, annonces, demandes : un document chacun.
+- Comptabilité : plan comptable du trésorier (classes 1, 2, 3, 4, 5, 7, 6). Contrôlé
+  identique au classeur Excel au 29/10/2026 (balance 265 450 / 265 450, bilan 241 900).
+- Interface : toujours « membre » (jamais « sociétaire »), police 13 px, pas d'emoji
+  (sauf 📥 sur la bannière d'import), pas de fond crème ni de terracotta.
+
+- 4.1.0 : empreinte digitale Android. Clé AES-256/GCM dans Android Keystore
+  (setUserAuthenticationRequired, setInvalidatedByBiometricEnrollment), BiometricPrompt BIOMETRIC_STRONG
+  avec CryptoObject : le mot de passe est chiffré, seule l'empreinte débloque la clé. Un seul compte par
+  téléphone. Retirée si une empreinte est ajoutée ou si le mot de passe change ; empreinte active =
+  la session n'est plus rouverte seule au démarrage. NON essayé sur un vrai téléphone.
+  Le numéro de compte bancaire est seulement dans src/private/settings.json (clé « pay »), jamais dans Git.
+  Collections nouvelles : fiches (membre concerné + personnes autorisées, PAS la secrétaire), depots (comité).
+- La copie visible Documents/UNIE-MUSO ne contient plus de mot de passe (copie complète : privée).
+
+RESTE À FAIRE (détail dans CAHIER-DES-CHARGES.txt)
+--------------------------------------------------
+- DÉCONNEXION en quittant l'app (section O du cahier) : demandée par le trésorier, EN ATTENTE.
+  Session non conservée à la fermeture, délai d'inactivité en arrière-plan, fenêtre PC fermée = déconnexion.
+  + « Se souvenir de mon mot de passe » (stockage protégé, empreinte digitale en option).
+- SÉCURITÉ (section N du cahier) : 1a/1b/1c faits en 3.8.3 (mots de passe hors de la liste
+  « members », secrets/pwds pour le trésorier, build sans données, règles texteOk). Ne PAS
+  appliquer email_verified ni App Check tels quels (bloqueraient l'app). Obfuscation : plus tard.
+- Messagerie automatique : remerciement, montant dû, rappels de réunion et d'impayés,
+  accusé de demande de prêt, anniversaires (section B).
+- Convocations avec confirmation et relances répétées (section C).
+- Fiche de dépôt photographiée par le membre, enregistrée à la main par le trésorier (H).
+- Lien iPhone : héberger une version sans données (Safari > écran d'accueil) (D).
+- Masquer les mots de passe des membres aux autres membres en version en ligne.
+- Android : ouvrir directement un ordre du jour PDF.
+- Traduction kreyòl complète (aujourd'hui : menus et éléments principaux).
+- Signature de code Windows (« éditeur inconnu ») : certificat payant ou Microsoft Store.
+- Questions en attente pour le trésorier : effacer l'historique Git qui contient encore
+  d'anciens noms ; fin d'exercice le 31 mars (retenu) ou le 30 mars.
+- À faire par le trésorier : motif des anciennes amendes, détail des dépenses reprises,
+  étapes 3 à 6 de GUIDE-EN-LIGNE.txt (mot de passe admin, mots de passe membres,
+  passage en ligne, création des comptes).
+
+AUTRES GUIDES
+-------------
+CAHIER-DES-CHARGES.txt   demandes faites / à faire (sections A à K)
+GUIDE-FIREBASE.txt       création du projet Firebase
+GUIDE-EN-LIGNE.txt       mise en ligne pas à pas

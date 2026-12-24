@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche leçon 01</title>
+<style>
+:root{--navy:#13294B;--sub:#4A5D80;--pale:#EEF2F8;--line:#DCE6F5;--gold:#D4A73A;--goldd:#8A6418;--goldbg:#FBF3DF;--ok:#1F7A4D;--okbg:#E6F4EC;--bad:#A3322A;--badbg:#FBEAE8;--card:#fff;--code:#F3F5F9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}}
+:root[data-theme="dark"]{--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:22px}
+.kicker{font-weight:700;color:var(--goldd);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:6px 0}
+h2{font-size:23px;margin:34px 0 12px}
+h3{font-size:18px;margin:0 0 6px}
+.meta{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.lvl{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:6px;background:var(--goldbg);color:var(--goldd)}
+code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--ok)}
+.sol{background:var(--okbg);border-radius:8px;padding:10px 14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}
+td:first-child{color:var(--bad);font-weight:600;width:34%}
+.wrap{overflow-x:auto}
+ul.check{list-style:none;padding:0}ul.check li::before{content:"☐ ";color:var(--goldd)}
+.note{font-size:14px;color:var(--sub)}
+@media print{details{display:block}details>*{display:block}summary{display:none}.sol::before{content:"Correction — ";font-weight:700}body{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Module M0 · Bien démarrer · Leçon 01</div>
+  <h1>L’ordinateur, les fichiers et les dossiers</h1>
+  <div class="meta">Vidéo : 10 min · Pratique : 45 min · Fichiers : <code>exemples-lecon-01.zip</code> · Toutes les données sont fictives.</div>
+</header>
+
+<h2>Objectifs</h2>
+<ul class="check">
+  <li>Dire le rôle du processeur, de la mémoire vive, du disque et du système.</li>
+  <li>Faire la différence entre un fichier et un dossier, et lire une arborescence.</li>
+  <li>Afficher les extensions et reconnaître <code>.txt .html .css .js .jpg .xlsx .pdf .exe .apk</code>.</li>
+  <li>Lire et copier le chemin d’un fichier.</li>
+  <li>Nommer un fichier comme un programmeur : minuscules, tirets, pas d’accent ni d’espace.</li>
+  <li>Créer, renommer (<kbd>F2</kbd>), copier, déplacer et supprimer sans perdre son travail.</li>
+</ul>
+
+<h2>Exercices</h2>
+<p class="note">Faites-les dans l’ordre. Essayez seul d’abord, et ouvrez la correction ensuite.</p>
+
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.1 Préparer l’explorateur</h3>
+  <p>Ouvrez l’explorateur de fichiers avec <kbd>Windows</kbd> + <kbd>E</kbd>. Affichez les extensions de noms de fichiers.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Windows 11 : <b>Affichage → Afficher → Extensions de noms de fichiers</b>. Windows 10 : onglet <b>Affichage</b>, puis cochez <b>Extensions de noms de fichiers</b>. Pour vérifier, ouvrez le dossier <code>exemples</code> : vous devez voir <code>.txt</code> à la fin des noms.</div></details>
+</div>
+
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.2 Créer votre dossier de formation</h3>
+  <p>Sur le Bureau, créez cette arborescence :</p>
+<pre>formation-code/
+├── m0-bien-demarrer/
+│   └── notes.txt
+├── m1-html/
+├── m2-css/
+└── m3-javascript/</pre>
+  <p>Dans <code>notes.txt</code>, écrivez trois choses apprises aujourd’hui, puis enregistrez avec <kbd>Ctrl</kbd> + <kbd>S</kbd>.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Clic droit sur le Bureau → <b>Nouveau → Dossier</b> (ou <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>N</kbd>), nommez-le <code>formation-code</code>. Faites de même dans ce dossier pour les 4 sous-dossiers. Dans <code>m0-bien-demarrer</code> : clic droit → <b>Nouveau → Document texte</b> → <code>notes.txt</code>. Attention : ne tapez pas <code>notes.txt.txt</code>. Si les extensions sont visibles, tapez seulement <code>notes</code> avant le <code>.txt</code> déjà présent.</div></details>
+</div>
+
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.3 Associer chaque extension à son type</h3>
+  <p><code>.html</code> · <code>.jpg</code> · <code>.xlsx</code> · <code>.js</code> · <code>.apk</code> · <code>.pdf</code></p>
+  <details><summary>Voir la correction</summary><div class="sol"><code>.html</code> page web · <code>.jpg</code> image · <code>.xlsx</code> tableau Excel · <code>.js</code> programme JavaScript · <code>.apk</code> application Android · <code>.pdf</code> document à imprimer.</div></details>
+</div>
+
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.1 Lire des chemins</h3>
+  <p>Décompressez <code>exemples-lecon-01.zip</code> dans <code>formation-code\m0-bien-demarrer</code>. Écrivez dans <code>notes.txt</code> le chemin complet du fichier <code>reunion-2026-02-12.txt</code>. Copiez-le depuis la barre d’adresse, ne l’inventez pas.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Avec un utilisateur nommé <code>Eleve</code>, cela donne :<br><code>C:\Users\Eleve\Desktop\formation-code\m0-bien-demarrer\exemples\MUSO-Espoir\reunions\reunion-2026-02-12.txt</code><br>Votre nom d’utilisateur peut être différent. La barre d’adresse affiche souvent « Bureau », mais le vrai nom du dossier est <code>Desktop</code>. Si OneDrive est actif, le chemin peut passer par <code>OneDrive\Desktop</code>.</div></details>
+</div>
+
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.2 Bon nom ou mauvais nom ?</h3>
+  <p>Pour chaque nom, dites s’il respecte les règles. Sinon, corrigez-le.<br>
+  <code>carte-membre.html</code> · <code>Liste Membres.txt</code> · <code>réunion.txt</code> · <code>cotisations-2026-03.csv</code> · <code>prêt?.txt</code> · <code>15-03-2026.txt</code></p>
+  <details><summary>Voir la correction</summary><div class="sol">
+  <code>carte-membre.html</code> ✔ correct.<br>
+  <code>Liste Membres.txt</code> ✘ (majuscules, espace) → <code>liste-membres.txt</code><br>
+  <code>réunion.txt</code> ✘ (accent) → <code>reunion.txt</code><br>
+  <code>cotisations-2026-03.csv</code> ✔ correct.<br>
+  <code>prêt?.txt</code> ✘ (accent, <code>?</code> interdit par Windows) → <code>pret.txt</code><br>
+  <code>15-03-2026.txt</code> ✘ (la date n’est pas à l’envers, le tri ne marche pas) → <code>2026-03-15.txt</code></div></details>
+</div>
+
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.3 Copier ou déplacer ?</h3>
+  <p>Copiez <code>liste-membres.txt</code> dans <code>m1-html</code> avec <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd>. Ensuite, déplacez <code>m1-html\liste-membres.txt</code> dans <code>m2-css</code> avec <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd>. Combien d’exemplaires existe-t-il à la fin, et où ? Pour finir, supprimez la copie de <code>m2-css</code>, puis récupérez-la dans la Corbeille.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Il y a <b>2 exemplaires</b> : l’original dans <code>exemples\MUSO-Espoir</code> et la copie dans <code>m2-css</code>. <code>m1-html</code> est vide, car couper déplace le fichier. Corbeille : clic droit sur le fichier → <b>Restaurer</b>. Il revient à son ancien emplacement.</div></details>
+</div>
+
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.1 Ranger le dossier <code>a-ranger</code></h3>
+  <p>Le dossier <code>exemples\a-ranger</code> contient 7 fichiers mal nommés. Votre mission :</p>
+  <ol>
+    <li>Créez les sous-dossiers <code>reunions</code>, <code>membres</code>, <code>cotisations</code>, <code>site</code> et <code>divers</code>.</li>
+    <li>Renommez chaque fichier avec <kbd>F2</kbd> en respectant les 5 règles d’or. Mettez les dates au format <code>AAAA-MM-JJ</code>.</li>
+    <li>Rangez chaque fichier dans le bon sous-dossier.</li>
+    <li><b>Piège :</b> un des fichiers est une page web qui ne s’ouvre pas dans le navigateur. Trouvez lequel, et réparez-le.</li>
+  </ol>
+  <details><summary>Voir la correction</summary><div class="sol">
+<pre>a-ranger/
+├── reunions/
+│   ├── reunion-2026-03-15.txt      ← « réunion du 15 mars 2026.txt »
+│   └── reunion-2026-04-09.txt      ← « Reunion 09-04-2026.txt »
+├── membres/
+│   └── liste-membres.txt           ← « Liste Membres FINAL (2).txt »
+├── cotisations/
+│   └── cotisations-2026-03.csv     ← « Cotisations Mars.CSV »
+├── site/
+│   ├── index.html                  ← « index.html.txt » (le piège)
+│   └── carte-membre.html           ← « Carte Membre.HTML »
+└── divers/
+    └── notes-importantes.txt       ← « notes#important.txt »</pre>
+  Le piège, c’est <code>index.html.txt</code>. Son vrai type est <code>.txt</code> : il s’ouvre donc dans le Bloc-notes. Retirez <code>.txt</code> à la fin avec <kbd>F2</kbd> et confirmez le changement d’extension. Double-cliquez ensuite : la page s’affiche « MUSO Espoir » dans le navigateur.<br>
+  Les mots « FINAL » et « (2) » n’apportent rien : un seul fichier, bien nommé, suffit.</div></details>
+</div>
+
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.2 Sauvegarde</h3>
+  <p>Compressez votre dossier <code>formation-code</code> en <code>.zip</code>. Nommez l’archive avec la date du jour, par exemple <code>formation-code-2026-12-02.zip</code>. Copiez-la ensuite sur une clé USB ou dans Google Drive.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Clic droit sur <code>formation-code</code> → <b>Compresser dans un fichier ZIP</b> (Windows 11) ou <b>Envoyer vers → Dossier compressé</b> (Windows 10). Renommez l’archive avec <kbd>F2</kbd>. Grâce à la date à l’envers, vos sauvegardes successives se rangent dans l’ordre.</div></details>
+</div>
+
+<h2>Ça ne marche pas ?</h2>
+<p class="note">Les erreurs les plus fréquentes de cette leçon, avec leur solution.</p>
+<div class="card wrap">
+<table>
+  <thead><tr><th>Ce que vous voyez</th><th>Pourquoi / Comment corriger</th></tr></thead>
+  <tbody>
+    <tr><td>Je ne vois pas <code>.txt</code> ou <code>.html</code> à la fin des noms.</td><td>Les extensions sont cachées. Affichez-les (exercice 1.1).</td></tr>
+    <tr><td>Ma page <code>.html</code> s’ouvre dans le Bloc-notes au lieu du navigateur.</td><td>Son vrai nom est sûrement <code>page.html.txt</code>. Affichez les extensions, puis retirez <code>.txt</code> avec <kbd>F2</kbd>.</td></tr>
+    <tr><td>Message « Si vous modifiez l’extension, le fichier risque d’être inutilisable ».</td><td>C’est normal quand vous corrigez une extension volontairement : cliquez <b>Oui</b>. Si vous ne vouliez pas changer l’extension, cliquez <b>Non</b>.</td></tr>
+    <tr><td>« Un nom de fichier ne peut pas contenir les caractères suivants… »</td><td>Windows interdit <code>\ / : * ? " &lt; &gt; |</code>. Remplacez-les par un tiret ou supprimez-les.</td></tr>
+    <tr><td>« Le fichier est ouvert dans un autre programme » quand je renomme ou supprime.</td><td>Fermez le fichier (Bloc-notes, Excel, navigateur…), puis recommencez.</td></tr>
+    <tr><td>J’ai supprimé un fichier par erreur.</td><td>Faites tout de suite <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Sinon, ouvrez la <b>Corbeille</b> → clic droit → <b>Restaurer</b>. Attention, <kbd>Maj</kbd>+<kbd>Suppr</kbd> supprime sans passer par la Corbeille.</td></tr>
+    <tr><td>J’ai fait coller, mais le fichier n’est pas là.</td><td>Vous avez collé dans un autre dossier. Regardez la barre d’adresse, ou faites <kbd>Ctrl</kbd>+<kbd>Z</kbd> puis recommencez dans le bon dossier.</td></tr>
+    <tr><td>Je ne retrouve plus mon fichier.</td><td>Utilisez la case <b>Rechercher</b> de l’explorateur, depuis <b>Ce PC</b>. Ou regardez <b>Accès rapide / Accueil</b> (fichiers récents) et le dossier <b>Téléchargements</b>.</td></tr>
+    <tr><td>Mon chemin contient <code>OneDrive</code>.</td><td>Ce n’est pas une erreur : le Bureau est synchronisé avec OneDrive. Le chemin est juste plus long.</td></tr>
+    <tr><td>Le zip s’ouvre, mais je ne peux pas modifier les fichiers.</td><td>Vous êtes à l’intérieur de l’archive. Faites clic droit sur le <code>.zip</code> → <b>Extraire tout</b>, puis travaillez dans le dossier extrait.</td></tr>
+    <tr><td>Sur Android, je ne trouve pas le fichier reçu.</td><td>Application <b>Fichiers</b> → <b>Téléchargements</b>. Pour WhatsApp : <code>Android/media/com.whatsapp/WhatsApp/Media</code>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Avant de passer à la leçon 02</h2>
+<ul class="check">
+  <li>Mon dossier <code>formation-code</code> existe et respecte les règles de nommage.</li>
+  <li>Les extensions sont visibles sur mon ordinateur.</li>
+  <li>J’ai réussi au moins le niveau 2 sans regarder la correction.</li>
+  <li>J’ai noté la séance dans <code>CARNET-DE-PROGRESSION.xlsx</code> : date, durée, niveau atteint, difficultés.</li>
+</ul>
+<p class="note">Prochaine leçon : 02 · Installer et maîtriser VS Code. Le quiz M0 (/20) arrive après la leçon 04.</p>
+</main>
+</body>
+</html>
