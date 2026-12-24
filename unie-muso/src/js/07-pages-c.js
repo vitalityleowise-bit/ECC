@@ -485,7 +485,7 @@ PAGES.sauvegarde = function () {
     (native ? '<div class="banner soft"><span class="bt">Dossier des données</span><span class="num">' + esc(folder) + '</span><span class="muted">— enregistrement automatique à chaque modification + copie quotidienne dans « sauvegardes »</span>' +
       (UnieNative.openFolder ? '<div class="right"><button class="btn btn-sm" data-act="openFolder">Ouvrir le dossier</button></div>' : '') + '</div>'
       : '<div class="banner import"><span>Version navigateur : les données restent dans ce navigateur. Exportez régulièrement une sauvegarde, ou utilisez l’application Android / Windows qui enregistre automatiquement dans un dossier.</span></div>') +
-    '<div class="grid-2">' + backupPanel() +
+    '<div class="grid-2">' + backupPanel() + checkPanel() +
       panel('Partager avec les membres', '<p style="margin-top:0">Fichier <b>.unimiso</b> à envoyer sur WhatsApp : règles, documents et résumés du mois. Chaque membre reçoit ses propres données en se connectant avec son code.</p>' +
         '<p class="muted">Ce fichier ne contient <b>aucun</b> mot de passe et <b>aucune</b> information sur un membre.</p>' +
         '<button class="btn btn-accent" data-act="shareMembers">Partager (WhatsApp…)</button> <button class="btn" data-act="saveMembers">Enregistrer le fichier</button>') +
@@ -600,7 +600,7 @@ ACTIONS.setPwd = (code) => openModal({
   title: 'Mot de passe — ' + code + ' ' + nameOf(code), submit: t('save'),
   body: field('Mot de passe', input('pwd', getMember(code).portal_password || '', 'autocapitalize="off" autocorrect="off" autocomplete="off"'), '', 'Visible ici pour que vous puissiez le donner au membre. Laisser vide pour bloquer son accès. Le compte en ligne se met à jour tout seul.'),
   onSubmit: (v) => {
-    const m = getMember(code); const old = m.portal_password; m.portal_password = v.pwd; saveDB(); toast('Mot de passe enregistré.', 'ok'); render();
+    const m = getMember(code); const old = m.portal_password; if (!pwdAccept(v.pwd, old, m)) return false; m.portal_password = v.pwd; saveDB(); toast('Mot de passe enregistré.', 'ok'); render();
     // Même changement sur le compte en ligne du membre
     if (old !== v.pwd && typeof memberPasswordChanged === 'function') memberPasswordChanged(code, old, v.pwd);
   },
@@ -625,7 +625,7 @@ ACTIONS.userEdit = (id) => {
       if (!k || !v.pwd) { toast('Identifiant et mot de passe obligatoires.', 'err'); return false; }
       if (!id && (USERS[k] || getMember(k.toUpperCase()))) { toast('Cet identifiant existe déjà.', 'err'); return false; }
       if (id === SESSION.id && v.role !== 'admin' && Object.keys(USERS).filter((x) => USERS[x].role === 'admin').length <= 1) { toast('Il faut garder au moins un administrateur.', 'err'); return false; }
-      const oldPwd = USERS[k] && USERS[k].pwd;
+      const oldPwd = USERS[k] && USERS[k].pwd; if (!pwdAccept(v.pwd, oldPwd, getMember(v.member_code))) return false;
       USERS[k] = { pwd: v.pwd, role: v.role, fullname: v.fullname, position: v.position, member_code: v.member_code }; saveUsers();
       if (k === 'admin' && oldPwd !== v.pwd && typeof changeAdminOnlinePassword === 'function' && ONLINE.who) {
         changeAdminOnlinePassword(v.pwd).then((ok) => toast(ok ? 'Mot de passe aussi changé en ligne.' : 'Mot de passe en ligne non changé : reconnectez-vous puis recommencez.', ok ? 'ok' : 'warn'));

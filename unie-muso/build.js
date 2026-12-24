@@ -10,6 +10,13 @@ fs.mkdirSync(out, { recursive: true });
 
 const css = fs.readFileSync(path.join(src, 'styles.css'), 'utf8');
 const jsFiles = fs.readdirSync(path.join(src, 'js')).filter((f) => f.endsWith('.js')).sort();
+/* Tous les fichiers partagent le même espace : deux fonctions de même nom, et la seconde remplace la première sans rien dire. */
+const seen = {};
+jsFiles.forEach((f) => fs.readFileSync(path.join(src, 'js', f), 'utf8').split('\n').forEach((line) => {
+  const m = /^(?:async )?function\*? ([\w$]+)|^(ACTIONS\.\w+) =(?!=)/.exec(line); if (!m) return; const name = m[1] || m[2];
+  if (seen[name]) { console.error('Construction arrêtée : « ' + name + ' » existe dans ' + seen[name] + ' et dans ' + f + '.'); process.exit(1); }
+  seen[name] = f;
+}));
 const logoPath = path.join(root, 'assets', 'logo.jpg');
 const logo = fs.existsSync(logoPath) ? 'data:image/jpeg;base64,' + fs.readFileSync(logoPath).toString('base64') : '';
 

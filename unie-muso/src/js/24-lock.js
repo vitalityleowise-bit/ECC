@@ -3,7 +3,7 @@
    ou l'empreinte. La session reste ouverte derrière l'écran : les envois et les notifications continuent,
    et un formulaire commencé n'est pas perdu.
    ========================================================================= */
-const LOCK = { on: false, at: Date.now(), kept: 0, bad: 0, until: 0 };
+const LOCK = { on: false, at: Date.now(), kept: 0 };
 const LOCK_KEY = 'uniemuso-femen'; const LOCK_SEEN = 'uniemuso-denye-touche'; const LOCK_MIN = 'uniemuso-femen-apre'; const LOCK_CHOICES = [2, 5, 15, 30];
 function lockMinutes() { const n = +store.raw(LOCK_MIN); return LOCK_CHOICES.includes(n) ? n : 5; }
 function lockTouch() {
@@ -13,7 +13,7 @@ function lockTouch() {
 /* Heure reculée sur le téléphone : on ferme aussi */
 function lockDue(now) { const d = now - LOCK.at; return d >= lockMinutes() * 60000 || d < -60000; }
 function lockCheck() { if (SESSION && !LOCK.on && lockDue(Date.now())) lockShow(); else if (!SESSION && LOCK.on) lockHide(); }
-function lockHide() { LOCK.on = false; LOCK.bad = 0; LOCK.at = LOCK.kept = Date.now(); store.rawSet(LOCK_KEY, ''); store.rawSet(LOCK_SEEN, String(LOCK.at)); document.body.classList.remove('femen'); const e = document.getElementById('femen'); if (e) e.remove(); }
+function lockHide() { LOCK.on = false; LOCK.at = LOCK.kept = Date.now(); store.rawSet(LOCK_KEY, ''); store.rawSet(LOCK_SEEN, String(LOCK.at)); document.body.classList.remove('femen'); const e = document.getElementById('femen'); if (e) e.remove(); }
 function lockShow() {
   if (!SESSION || document.getElementById('femen')) return; LOCK.on = true; store.rawSet(LOCK_KEY, '1'); if (document.activeElement) document.activeElement.blur();
   const m = currentMember(); const f = fingerState(); const byFinger = f.lecteur === 'ok' && fingerLocks(SESSION);
@@ -35,9 +35,9 @@ function lockShow() {
 function lockSay(x) { const e = document.getElementById('lk-err'); if (e) e.textContent = x; }
 function lockOpen() { lockHide(); if (SESSION && !document.getElementById('modal') && !uiBusy()) render(); }
 function lockTry(pwd) {
-  const wait = Math.ceil((LOCK.until - Date.now()) / 1000); if (wait > 0) { lockSay(L2('Trop d’essais. Attendez ' + wait + ' secondes.', 'Ou eseye twòp fwa. Tann ' + wait + ' segonn.')); return; }
-  const good = fingerSecret(); if (good && pwd === good) { lockOpen(); return; }
-  LOCK.bad++; if (LOCK.bad % 5 === 0) LOCK.until = Date.now() + 60000; const p = document.getElementById('lk-pwd'); if (p) p.value = '';
+  const wait = tryWait(); if (wait) { lockSay(tryMsg(wait)); return; }
+  const good = fingerSecret(); if (good && pwd === good) { tryClear(); lockOpen(); return; }
+  tryBad(); const p = document.getElementById('lk-pwd'); if (p) p.value = '';
   lockSay(L2('Mot de passe incorrect. S’il a été changé, touchez « changer de compte », puis connectez-vous.', 'Modpas la pa bon. Si yo te chanje l, peze « chanje kont », epi konekte.'));
 }
 /* Réponse du lecteur d'empreinte pendant la fermeture */

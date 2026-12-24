@@ -138,7 +138,7 @@ function saveSyncState() { return store.set(STATE4_KEY, syncState()); }
 function healState(st) {
   if (!st.scope) return;
   ROW_NAMES.forEach((t2) => {
-    const base = st.base[t2]; if (!base) return;
+    if (NEVER_DEL.includes(t2)) delete st.del[t2]; const base = st.base[t2]; if (!base) return;
     const have = new Set(rawRows(t2, st).map((r) => r.id)); const del = st.del[t2] || {};
     Object.keys(base).forEach((id) => { if (!have.has(id) && !del[id]) { delete base[id]; st.at[t2] = 0; } });
   });
@@ -164,8 +164,9 @@ function settingsShared() { const s = clone(SETTINGS); LOCAL_SETTINGS.forEach((k
    du serveur, healState le redemande ; s'il n'existe que sur cet appareil, il reçoit un code. */
 const LOST_KEY = 'uniemuso-fich-san-kod';
 function fixMemberCodes(d) {
-  const lost = d.members.filter((m) => !m || !m.code); if (!lost.length) return;
-  d.members = d.members.filter((m) => m && m.code); store.set(LOST_KEY, lost.concat(store.get(LOST_KEY, [])).slice(0, 20));
+  const bad = (m) => !m || !m.code || (/^[A-Za-z0-9]{20}$/.test(m.code) && !m.nom);
+  const lost = d.members.filter(bad); if (!lost.length) return;
+  d.members = d.members.filter((m) => !bad(m)); store.set(LOST_KEY, lost.concat(store.get(LOST_KEY, [])).slice(0, 20));
   let base = {}; try { base = (JSON.parse(store.raw(STATE4_KEY) || '{}').base || {}).members || {}; } catch (_e) { /* */ }
   const have = new Set(d.members.map((m) => m.code)); const gone = Object.keys(base).filter((c) => !have.has(c));
   const real = lost.filter((m) => m && m.nom && !d.members.some((x) => x.nom === m.nom && x.prenom === m.prenom));
@@ -210,10 +211,22 @@ function dirtyRows(t2) {
   return localRows(t2).filter((r) => mayWriteRow(t2, r.id) && rowDirty(t2, r, base[r.id]));
 }
 /* Suppressions : notées au moment où la personne supprime, jamais devinées plus tard */
+/* Aucun écran ne supprime un membre. Un membre absent d'ici (mémoire abîmée) n'est donc jamais une suppression : il est redemandé. */
+const NEVER_DEL = ['members', 'annuaire'];
+function refetchMembers(ids) {
+  if (!ids.length || !ONLINE.who || !isFull()) return; const me = ONLINE.me;
+  Promise.all(ids.map((id) => rowCol('members').doc(id).get({ source: 'server' }))).then((l) => receive(() => (ONLINE.me === me ? applyRows('members', l.filter((d) => d.exists).map(rowDoc), {}) : false))).catch(() => {});
+}
+/* Document ajouté à la main sur le site Firebase : sans heure d'écriture, ou numéro automatique sans nom. Ce n'est pas une fiche. */
+function isForeignRow(t2, x) { return !x.at || (!x.del && (!Object.keys(x.d).length || (t2 === 'reunions' && !x.d.date))) || (t2 === 'members' && /^[A-Za-z0-9]{20}$/.test(x.id) && !x.d.nom); }
 function noteDeletes() {
   const st = syncState(); if (!st.scope || st.scope !== scopeKey()) return;
   ROW_NAMES.forEach((t2) => {
     const base = st.base[t2]; if (!base || !mayWrite(t2)) return;
+    if (NEVER_DEL.includes(t2)) {
+      delete st.del[t2]; const here = new Set(DB.members.map((m) => m.code)); const gone = Object.keys(base).filter((id) => !here.has(id)); gone.forEach((id) => delete base[id]);
+      if (t2 === 'members' && gone.length) { st.at.members = 0; refetchMembers(gone); } return;
+    }
     const have = new Set(localRows(t2).map((r) => r.id)); const del = st.del[t2] = st.del[t2] || {};
     Object.keys(base).forEach((id) => { if (!have.has(id)) del[id] = 1; });
     Object.keys(del).forEach((id) => { if (have.has(id)) delete del[id]; });
@@ -269,8 +282,11 @@ function applyRows(t2, docs, opt) {
   const base = st.base[t2] = st.base[t2] || {}; const dels = st.del[t2] = st.del[t2] || {};
   const loc = new Map(localRows(t2).map((r) => [r.id, r]));
   const wr = !opt.first && mayWrite(t2); const put = new Map(); const drop = new Set();
+  docs = docs.filter((x) => !isForeignRow(t2, x));
   docs.forEach((x) => {
     const L = loc.get(x.id); const b = base[x.id];
+    // Membre marqué supprimé par une ancienne version : il est gardé, et une personne autorisée le renvoie
+    if (x.del && t2 === 'members' && (L || x.d.nom)) { delete dels[x.id]; delete base[x.id]; if (!L) put.set(x.id, x.d); return; }
     if (x.del) {
       delete dels[x.id]; delete base[x.id];
       if (!L) return;

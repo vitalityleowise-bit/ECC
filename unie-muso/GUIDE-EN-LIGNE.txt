@@ -52,12 +52,12 @@ VOYANT EN HAUT DE L'ÉCRAN
   « N à envoyer » : N changements sont sur cet appareil et PAS encore sur le serveur.
   L'application n'écrit « En ligne » que lorsque le serveur a tout reçu.
 
-PASSER DE LA VERSION 3.x À LA VERSION 4.3.7 (une seule fois, dans cet ordre)
+PASSER DE LA VERSION 3.x À LA VERSION 4.3.8 (une seule fois, dans cet ordre)
   1. Trésorier ET personne autorisée : ouvrir l'ancienne version avec Internet, comparer
      les cotisations du mois avec le carnet, puis Sauvegarde > export COMPLET.
   2. Firebase > Firestore > Règles : remplacer par le nouveau « firestore.rules » > Publier.
      Dès ce moment les anciennes versions ne synchronisent plus (normal).
-  3. Trésorier : installer la 4.3.7 PAR-DESSUS l'ancienne (ne pas désinstaller), se
+  3. Trésorier : installer la 4.3.8 PAR-DESSUS l'ancienne (ne pas désinstaller), se
      connecter en « admin » avec Internet, attendre « En ligne ».
   4. La personne autorisée, puis le comité, puis les membres : même chose.
      Si une fenêtre « Lignes à vérifier » s'ouvre, comparer avec le carnet avant de

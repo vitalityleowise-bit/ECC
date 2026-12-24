@@ -135,9 +135,11 @@ function onLogin(e) {
   tryLogin(id, pwd, (msg) => { err.textContent = msg; }, (msg) => { err.textContent = msg; });
 }
 /* fail(message, pasInternet) ; wait(message) pendant la recherche en ligne */
-function tryLogin(id, pwd, fail, wait) {
+function tryLogin(id, pwd, fail0, wait) {
+  const hold = tryWait(); if (hold) { fail0(tryMsg(hold), true); return; }
+  const fail = (msg, net) => { if (!net) { tryBad(); const s = tryWait(); if (s) { fail0(tryMsg(s), true); return; } } fail0(msg, net); };
   const key = Object.keys(USERS).find((k) => k.toLowerCase() === id.toLowerCase());
-  if (key && USERS[key].pwd === pwd) { SESSION = { type: 'user', id: key }; afterLogin(); return; }
+  if (key && USERS[key].pwd === pwd && !firstPwdClosed(key)) { SESSION = { type: 'user', id: key }; afterLogin(); return; }
   if (memberLogin(id, pwd)) { afterLogin(); return; }
   if (typeof onlineFirstLogin === 'function' && onlineAvailable() && navigator.onLine) {
     wait(L2('Recherche du compte en ligne…', 'N ap chèche kont lan sou Entènèt…'));
@@ -162,7 +164,7 @@ function memberLogin(id, pwd) {
   return true;
 }
 function afterLogin() {
-  lockHide();
+  lockHide(); tryClear();
   store.rawSet(KEYS.session, JSON.stringify(SESSION));
   const role = currentRole();
   STATE.page = role === 'membre' || role === 'comite' ? 'moncompte' : 'dashboard';

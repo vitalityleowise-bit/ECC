@@ -186,7 +186,7 @@ function openMemberEdit(code) {
       const code2 = (d.code || '').trim().toUpperCase();
       if (!m && getMember(code2)) { toast('Ce code existe déjà.', 'err'); return false; }
       const target = m || Object.assign(clone(seedMember(code2, '', '')), { portal_password: '' });
-      const oldPwd = target.portal_password;
+      const oldPwd = target.portal_password; if (!pwdAccept(d.portal_password, oldPwd, Object.assign({}, target, { nom: d.nom, prenom: d.prenom, telephone: d.telephone }))) return false;
       Object.assign(target, {
         nom: d.nom.trim().toUpperCase(), prenom: d.prenom.trim(), statut: d.statut, telephone: d.telephone.trim(), email: d.email.trim(),
         adresse: d.adresse.trim(), nif: d.nif.trim(), date_adhesion: fmtD(d.date_adhesion), date_naissance: fmtD(d.date_naissance),

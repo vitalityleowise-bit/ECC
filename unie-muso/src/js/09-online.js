@@ -544,7 +544,7 @@ async function pushRows(bulk) {
     if (t2 === 'members' && !bulk) for (const r of dirtyRows(t2)) if (base[r.id] === undefined) try { await pushNewMember(st, r); } catch (e) { if (!/permission-denied|invalid-argument/.test(e.code || '')) throw e; denied = e; refus.add(r.id); }
     dirtyRows(t2).forEach((r) => {
       if (refus.has(r.id) && t2 === 'members') return; const b = base[r.id]; const h = rowHash(t2, r.d); let d = rowData(t2, r.d); const part = !!(ROW_TABLES[t2].fields && b);
-      if (part) { const c = {}; Object.keys(h).forEach((k) => { if (h[k] !== b[k]) c[k] = d[k]; }); d = c; if (t2 === 'members') d.code = r.id; }
+      if (part) { const c = {}; Object.keys(h).forEach((k) => { if (h[k] !== b[k]) c[k] = d[k]; }); d = c; if (t2 === 'members') d.code = r.id; else if (t2 === 'reunions') d.date = r.d.date; }
       work.push({ t2, id: r.id, h, part, v: { d, code: r.code, pub: r.pub, del: false } });
     });
     Object.keys(st.del[t2] || {}).forEach((id) => work.push({ t2, id, part: true, del: true, v: { del: true } }));
@@ -935,7 +935,7 @@ async function onlineFirstLogin(id, pwd) {
 }
 
 /* ---------- Paramètres > En ligne ---------- */
-function weakPasswords() { return DB.members.filter((m) => m.statut !== 'Inactif' && m.portal_password && (m.portal_password.toLowerCase() === String(m.code).toLowerCase() || m.portal_password.length < 4)); }
+function weakPasswords() { return DB.members.filter((m) => m.statut !== 'Inactif' && m.portal_password && pwdWeak(m.portal_password, m)); }
 /* Mot de passe admin changé : aussi sur son compte en ligne */
 async function changeAdminOnlinePassword(newPwd) {
   if (!ONLINE.who || !ONLINE.auth.currentUser || SESSION.id !== 'admin') return false;
@@ -945,7 +945,7 @@ function onlineSettingsHTML() {
   if (!FB_CONF) return '<section class="panel"><div class="panel-body">Version en ligne non configurée dans ce fichier.</div></section>';
   const weak = weakPasswords();
   const warn = (USERS.admin && USERS.admin.pwd === 'admin' ? '<div class="banner import"><span><b>Mot de passe admin par défaut.</b> Changez-le dans « Comptes de gestion » avant d’aller en ligne.</span></div>' : '') +
-    (weak.length ? '<div class="banner import"><span><b>' + weak.length + ' membre(s) avec un mot de passe facile à deviner</b> (leur code) : ' + esc(weak.map((m) => m.code).join(', ')) + '. Donnez à chacun un mot de passe personnel (onglet « Accès portail des membres »), puis cliquez « Créer / mettre à jour les comptes ».</span></div>' : '');
+    (weak.length ? '<div class="banner import"><span><b>' + weak.length + ' membre(s) avec un mot de passe facile à deviner</b> : ' + esc(weak.map((m) => m.code).join(', ')) + '. Donnez à chacun un mot de passe personnel (onglet « Accès portail des membres »), puis cliquez « Créer / mettre à jour les comptes ».</span></div>' : '');
   const withUid = DB.members.filter((m) => m.uid).length; const actifs = DB.members.filter((m) => m.statut !== 'Inactif' && m.portal_password).length;
   const pending = asMe(() => pendingCount(true), 0);
   return warn + '<section class="panel"><div class="panel-head"><h2>Version en ligne</h2><div class="right">' + netStatusHTML().replace('id="net-status"', '') + '</div></div><div class="panel-body">' +

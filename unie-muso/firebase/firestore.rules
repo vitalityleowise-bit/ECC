@@ -1,5 +1,5 @@
 rules_version = '2';
-// Règles de sécurité (version 4.2) — à coller dans Firebase : Firestore Database > Règles > Publier.
+// Règles de sécurité (version 4.3.8) — à coller dans Firebase : Firestore Database > Règles > Publier.
 // Le serveur vérifie lui-même qui peut lire et écrire chaque fiche, même si quelqu'un modifie l'application.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -50,6 +50,8 @@ service cloud.firestore {
           || (request.resource.data.d.verte is number && request.resource.data.d.verte >= 0 && request.resource.data.d.rouge is number && request.resource.data.d.rouge >= 0
             && request.resource.data.d.code == request.resource.data.code);
       }
+      // Un membre garde toujours son code et n'est jamais supprimé (même par le trésorier : on le passe « Inactif »)
+      function membreEntier() { return table != 'members' || (request.resource.data.get('del', false) == false && request.resource.data.d.get('code', '') == id); }
       function editeurOk() {
         return table in ['members', 'annuaire', 'notes', 'resume', 'cotisations', 'amendes_paid', 'inscriptions', 'prets', 'paiements', 'absences', 'reunions', 'depenses', 'transferts', 'dons']
             && (table != 'members' || membreOk()) && (table != 'cotisations' || cotisationOk())
@@ -61,10 +63,10 @@ service cloud.firestore {
         || (hasRole() && table in ['annuaire', 'reunions'] && resource.data.pub == true)
         || (hasRole() && table in ['members', 'cotisations', 'amendes_paid', 'inscriptions', 'prets', 'paiements', 'absences'] && resource.data.code == myCode())
         || (table != 'members' && isComite());
-      allow create, update: if signed()
+      allow create, update: if signed() && membreEntier()
         && (isAdmin() || (isEditor() && editeurOk()) || (isPlanner() && table in ['reunions', 'absences']));
       // Une suppression laisse une trace (qui, quand) : personne n'efface vraiment, sauf le trésorier
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && table != 'members';
     }
     // Reçus scannés, ordres du jour, photos des fiches et des dépôts.
     // La photo d'une fiche porte le code du membre : lui et les personnes autorisées la voient, pas le reste du comité.

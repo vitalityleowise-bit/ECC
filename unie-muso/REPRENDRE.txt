@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.3.7 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.3.8 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -128,6 +128,15 @@ MEMBRE SANS CODE
     Une fiche membre incomplète sur le serveur (sans « code ») bloquait l'envoi et la page Paramètres > En ligne.
     08a-rows.js : le code vient du nom de la fiche, les champs manquants sont gardés d'ici et renvoyés ; fixMemberCodes
     nettoie un appareil déjà touché (copie sous uniemuso-fich-san-kod).
+
+CONTRÔLE DES DONNÉES
+    src/js/26-check.js (page Sauvegarde) : lecture seule, compare chaque fiche avec le serveur. Un membre absent d'un appareil
+    n'est jamais une suppression (NEVER_DEL) ; un document ajouté à la main sur Firebase est ignoré (isForeignRow).
+    Règles 4.3.8 : un membre sans code ou supprimé est refusé par le serveur (l'application marche aussi avec les règles 4.2).
+
+ACCÈS
+    src/js/27-access.js : 5 essais puis attente (1 à 15 min), mots de passe faciles refusés, « admin » d'origine refusé
+    sur un appareil déjà mis en ligne. build.js s'arrête si deux fonctions portent le même nom.
 
 LIEN INTERNET (iPhone)
     node build.js --web   -> release/web (index.html sans aucun réglage de la mutuelle, sw.js, manifest,
