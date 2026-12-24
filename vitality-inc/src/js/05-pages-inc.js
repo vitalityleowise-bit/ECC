@@ -24,7 +24,7 @@ function bindPeriod(root) {
 function periodText() { const f = filt(); return (f.from ? dfmt(f.from) : 'kòmansman') + ' → ' + (f.to ? dfmt(f.to) : dfmt(today())); }
 function bookTitle() { return entityName(DB, BOOKC); }
 function printReport(title, inner) {
-  printDoc('<div class="doc">' + docHead(title, esc(bookTitle()) + '<br>' + esc(periodText()), { book: BOOKC }) + inner + '<div class="foot">' + esc(bookTitle()) + ' · Rapò pwodui ' + dfmt(today()) + '</div></div>');
+  printDoc('<div class="doc">' + docHead(title, esc(bookTitle()) + '<br>' + esc(periodText()), { book: BOOKC }) + inner + '<div class="foot">' + esc(bookTitle()) + ' · Rapò fèt ' + dfmt(today()) + '</div></div>', title + ' ' + bookTitle(), bookTitle());
 }
 function kpi(l, v, s, cls) { return '<div class="card kpi ' + (cls || '') + '"><div class="l">' + esc(l) + '</div><div class="v num">' + v + '</div><div class="s">' + s + '</div></div>'; }
 
@@ -41,7 +41,7 @@ PAGES.dash = {
     E.slice(1).forEach((s) => { const mr = monthlyRevenue(DB.books[s.code], keys); series.forEach((r) => { r.by[s.code] = mr[r.m]; }); });
     const groupCash = r2(st.reduce((t, x) => t + x.cash, 0));
     el.innerHTML = (H.entries.length || DB.services.some((s) => DB.books[s.code].entries.length) ? '' : welcome()) +
-      '<div class="grid g4 mb">' +
+      todoCard() + '<div class="grid g4 mb">' +
       kpi('Lajan ' + DB.settings.company, money(hq.cash), 'Kès, MonCash, NatCash, bank INC', 'gold') +
       kpi('Kontribisyon sèvis yo', money(contrib), 'Revni INC ' + f.label + ': ' + money(hq.is.rev)) +
       kpi('Rezilta INC ' + f.label, money(hq.is.res), 'Revni − chaj INC', hq.is.res < 0 ? 'red' : 'blue') +
@@ -53,7 +53,8 @@ PAGES.dash = {
       '<div class="card add-svc" style="border-style:dashed;display:grid;place-items:center;min-height:200px"><button class="btn gold" data-q="add">' + ic('plus') + 'Ajoute yon sèvis</button></div></div>' +
       '<div class="grid g2"><div class="card"><div class="card-h"><h3>Revni sèvis yo pa mwa</h3><div class="sp"></div><span class="muted">12 dènye mwa</span></div><div class="card-b">' + barChart(series, DB.services) + '</div></div>' +
       '<div class="card"><div class="card-h"><h3>Kote lajan an ye</h3></div>' + table([{ h: 'Antite', f: (r) => svcTag(r.x.code) + ' ' + esc(r.x.name) }].concat(TREASURY.map((n) => ({ h: METHODS[n], r: 1, f: (r) => money(balance(DB.books[r.x.code], n), false) }))).concat([{ h: 'Total', r: 1, f: (r) => '<b>' + money(r.cash, false) + '</b>' }]), st, { foot: ['Tout gwoup la'].concat(TREASURY.map((n) => money(st.reduce((t, r) => t + balance(DB.books[r.x.code], n), 0), false))).concat([money(groupCash, false)]) }) + '</div></div>';
-    const Q = { ic: () => formInterco(), pay: () => formPayment(), add: () => formService(), set: () => go('settings'), cap: () => { BOOKC = HQ; formOwner('in'); }, cl: () => formClient() };
+    const Q = { ic: () => formInterco(), pay: () => formPayment(), add: () => formService(), set: () => { PAGES.settings.tab = 'vsm'; go('settings'); }, cap: () => { BOOKC = HQ; formOwner('in'); }, cl: () => formClient() };
+    bindTodo(el);
     $$('[data-q]', el.parentNode.parentNode).forEach((b) => b.addEventListener('click', () => Q[b.dataset.q]()));
   },
 };
@@ -310,7 +311,7 @@ PAGES.bs = {
     el.innerHTML = accBar() + '<div class="filters"><label>Nan dat<input class="in" type="date" id="bsd" value="' + to + '"></label></div><div class="note ' + (bs.ok ? 'blue' : '') + ' mb">' + (bs.ok ? '✓ Bilan an ekilibre: Aktif = Pasif.' : 'Atansyon: bilan an pa ekilibre.') + '</div><div class="grid g2">' + left + right + '</div>';
     $('#bsd').addEventListener('change', (e) => { PAGES.bs.to = e.target.value; render(); });
     $$('tr[data-no]', el).forEach((tr) => tr.addEventListener('click', () => go('ledger', tr.dataset.no)));
-    $('[data-a]', top).addEventListener('click', () => printDoc('<div class="doc">' + docHead('BILAN', esc(bookTitle()) + '<br>Nan dat ' + dfmt(to), { book: BOOKC }) + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">' + left + right + '</div><div class="foot">' + esc(bookTitle()) + '</div></div>'));
+    $('[data-a]', top).addEventListener('click', () => printDoc('<div class="doc">' + docHead('BILAN', esc(bookTitle()) + '<br>Nan dat ' + dfmt(to), { book: BOOKC }) + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">' + left + right + '</div><div class="foot">' + esc(bookTitle()) + '</div></div>', 'BILAN ' + bookTitle() + ' ' + to, bookTitle()));
   },
 };
 

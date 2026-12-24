@@ -7,10 +7,10 @@ const assert = require('assert');
 
 function load() {
   const dir = path.join(__dirname, '..', 'src', 'js');
-  const ctx = { console, Date, Math, JSON };
+  const ctx = { console, Date, Math, JSON, URL };
   vm.createContext(ctx);
-  ['00-config.js', '01-ledger.js', '02-muso.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8') + '\n;globalThis.__x = 1;', ctx, { filename: f }));
-  vm.runInContext('globalThis.API = { newDb, addService, post, reverse, balance, trialBalance, ledger, incomeStatement, balanceSheet, fiscalYear, planFor, addClient, addAffiliate, installInvoice, createInvoice, monthlyRun, recordPayment, cancelPayment, cancelInvoice, payCommission, recordExpense, recordIncome, ownerMove, transfer, interco, cashTotal, dueOn, clientDue };', ctx);
+  ['00-config.js', '01-ledger.js', '02-muso.js', '02b-care.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8') + '\n;globalThis.__x = 1;', ctx, { filename: f }));
+  vm.runInContext('globalThis.API = { newDb, addService, post, reverse, balance, trialBalance, ledger, incomeStatement, balanceSheet, fiscalYear, planFor, addClient, addAffiliate, installInvoice, createInvoice, monthlyRun, recordPayment, cancelPayment, cancelInvoice, payCommission, recordExpense, recordIncome, ownerMove, transfer, interco, cashTotal, dueOn, clientDue, migrateDb, updateClient, addTicket, noteTicket, setTech, olderVersion, checkMusoFile, addPaper, todo, reminders, affiliate, client };', ctx);
   return ctx.API;
 }
 
@@ -169,6 +169,37 @@ test('TCA lè li aktive', (A) => {
   const c = A.addClient(db, { name: 'MUSO T', members: 10 });
   const inv = A.createInvoice(db, { clientId: c.id, date: '2027-02-01', kind: 'refe', items: [{ label: 'Refè kont', price: 10000 }] });
   assert.strictEqual(inv.net, 11000); assert.strictEqual(A.balance(db.books.VSM, '4457'), 1000); assert.strictEqual(A.balance(db.books.VSM, '7063'), 10000);
+});
+
+test('tikè sipò: solisyon obligatwa pou rezoud', (A) => {
+  const db = A.newDb(); const c = A.addClient(db, { name: 'MUSO T', members: 10 }); const t = A.addTicket(db, { clientId: c.id, title: 'Pa ka konekte', kind: 'koneksyon', date: '2026-12-01' });
+  assert.strictEqual(t.no, 'S-0001'); assert.throws(() => A.noteTicket(db, t.id, { status: 'rezoud' }), /rezoud/);
+  A.noteTicket(db, t.id, { status: 'rezoud', txt: 'Nouvo modpas', date: '2026-12-02' }); assert.strictEqual(t.closed, '2026-12-02'); assert.throws(() => A.addTicket(db, { title: 'x' }), /MUSO/);
+});
+test('dosye teknik: https sèlman, pa gen modpas nan lyen, pèmisyon gen yon non', (A) => {
+  const db = A.newDb(); const c = A.addClient(db, { name: 'MUSO T', members: 10 });
+  assert.throws(() => A.setTech(db, c.id, { url: 'javascript:alert(1)' }), /https/); assert.throws(() => A.setTech(db, c.id, { url: 'https://a:b@x.app' }), /modpas/); assert.throws(() => A.setTech(db, c.id, { url: 'x.web.app', access: 'wi' }), /pèmisyon/);
+  A.setTech(db, c.id, { url: 'x.web.app', access: 'wi', accessBy: 'Trezorye', version: '4.3.9' }); assert.strictEqual(c.tech.url, 'https://x.web.app/');
+  assert.ok(A.olderVersion('4.3.9', '4.3.10')); assert.ok(!A.olderVersion('4.3.10', '4.3.9')); assert.ok(!A.olderVersion('4.3.9', '4.3.9')); assert.ok(!A.olderVersion('abc', '4.3.9'));
+});
+test('lis pou fè ak rapèl: reta, tikè, papye, moun pou rele', (A) => {
+  const db = A.newDb(); assert.strictEqual(A.todo(db, '2026-12-20').length, 0);
+  const c = A.addClient(db, { name: 'MUSO T', members: 10, follow: '2027-01-05', startDate: '2026-11-01', freeMonths: 0 }); A.installInvoice(db, c.id, '2026-11-20'); A.addPaper(db, { name: 'Patant', exp: '2027-01-10' }); A.addTicket(db, { clientId: c.id, title: 'Ijans', urgent: true, date: '2026-12-19' });
+  const l = A.todo(db, '2026-12-20'); assert.deepStrictEqual(Array.from(l, (x) => x.level).join(), '3,3,2,2,2'); assert.ok(l.some((x) => /15 jou/.test(x.sub)));
+  const r = A.reminders(db, '2026-12-20', 8); assert.ok(r.length <= 12 && r.length > 3); assert.ok(r.every((x) => !/MUSO T|HTG|\d{4}/.test(x.body))); assert.ok(r.some((x) => x.date === '2027-01-05' && /rele/.test(x.body)));
+});
+test('kontwòl sovgad yon MUSO jwenn erè yo san li pa chanje anyen', (A) => {
+  const o = { app: 'X', version: '4.3.9', exported_at: '2026-12-20T10:00:00Z', data: { members: [{ code: 'M001', nom: 'A', prenom: 'B' }, { code: 'M001', nom: 'C' }, { nom: 'D' }], cotisations: [{ code: 'M001', date: '26/11/2026', verte: 1000, rouge: 50 }, { code: 'M001', date: '26/11/2026', verte: 1000, rouge: 50 }, { code: 'M099', date: '', verte: -5 }], prets: [] } };
+  const r = A.checkMusoFile(JSON.stringify(o), '2026-12-24'); assert.strictEqual(r.rows[1][2], 2100); assert.strictEqual(r.bad.length, 6, Array.from(r.bad).join('|'));
+  assert.throws(() => A.checkMusoFile('{"kind":"mizajou"}', '2026-12-24'), /mizajou/); assert.throws(() => A.checkMusoFile('abc', '2026-12-24'), /li/);
+});
+test('done vèsyon 1.0 pase nan 2.0: anyen pa pèdi, telefòn fakti yo swiv', (A) => {
+  const db = A.newDb(); const c = A.addClient(db, { name: 'MUSO T', members: 10 }); A.installInvoice(db, c.id, '2026-12-01'); const o = JSON.parse(JSON.stringify(db)); delete o.company; delete o.vsm.tickets; delete o.settings.vsm.contact; delete o.settings.lockMin; o.settings.phone = '4000 0000'; o.pin = 'x';
+  const m = A.migrateDb(o); assert.strictEqual(m.books.VSM.entries.length, 1); assert.strictEqual(m.settings.vsm.contact.phone, '4000 0000'); assert.ok(m.vsm.tickets && m.company.papers && m.settings.lockMin === 5 && !('pin' in m)); assert.throws(() => A.migrateDb({}), /VITALITY/);
+});
+test('yon MUSO pa ka touche yon mwa gratis pou tèt li', (A) => {
+  const db = A.newDb(); const c = A.addClient(db, { name: 'MUSO T', members: 10, freeMonths: 0 }); const a = A.addAffiliate(db, { name: 'MUSO T', type: 'muso', clientId: c.id }); c.affId = a.id;
+  const i = A.installInvoice(db, c.id, '2027-02-01'); A.recordPayment(db, { invoiceId: i.id, amount: i.net, method: '531', date: '2027-02-02' }); assert.strictEqual(db.vsm.commissions.length, 0); assert.strictEqual(c.freeMonths, 0);
 });
 
 console.log('\n' + pass + ' pase, ' + fail + ' echwe');

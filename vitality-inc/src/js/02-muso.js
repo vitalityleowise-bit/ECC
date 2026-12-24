@@ -24,7 +24,7 @@ function addClient(db, d) {
   const c = {
     id: uid(), code: nextSeq(db, 'CL', 'M-', 3), name: String(d.name).trim(), commune: d.commune || '', phone: d.phone || '',
     contact: d.contact || '', members, planId: d.planId || planFor(db, members).id, status: d.status || 'aktif',
-    startDate: isDate(d.startDate) ? d.startDate : today(), affId: d.affId || '', notes: d.notes || '',
+    startDate: isDate(d.startDate) ? d.startDate : today(), affId: d.affId || '', notes: d.notes || '', follow: isDate(d.follow) ? d.follow : '',
     freeMonths: d.freeMonths != null ? Number(d.freeMonths) : (vset(db).firstMonthFree ? 1 : 0),
   };
   db.vsm.clients.push(c);
@@ -32,7 +32,7 @@ function addClient(db, d) {
 }
 function updateClient(db, id, d) {
   const c = client(db, id); if (!c) throw new Error('Kliyan pa jwenn');
-  ['name', 'commune', 'phone', 'contact', 'status', 'startDate', 'notes', 'affId', 'planId'].forEach((k) => { if (d[k] != null) c[k] = d[k]; });
+  ['name', 'commune', 'phone', 'contact', 'status', 'startDate', 'notes', 'affId', 'planId', 'follow'].forEach((k) => { if (d[k] != null) c[k] = d[k]; });
   if (d.members != null) c.members = Number(d.members) || 0;
   if (d.freeMonths != null) c.freeMonths = Number(d.freeMonths) || 0;
   return c;
@@ -168,7 +168,7 @@ function cancelInvoice(db, invId, date, why) {
 function accrueCommission(db, inv, date) {
   const c = client(db, inv.clientId); if (!c || !c.affId) return null;
   if (db.vsm.commissions.some((k) => k.invoiceId === inv.id && !k.cancelled)) return null;
-  const a = affiliate(db, c.affId); if (!a) return null;
+  const a = affiliate(db, c.affId); if (!a || a.clientId === c.id) return null;
   const st = vset(db).aff; const year = date.slice(0, 4);
   const k = { id: uid(), affId: a.id, clientId: c.id, invoiceId: inv.id, date, base: inv.ht };
   if (a.type === 'muso') {

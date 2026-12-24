@@ -21,7 +21,7 @@ function newBook(code, type) {
 function newDb() {
   const db = {
     v: 2, created: today(), settings: clone(DEFAULT_SETTINGS), services: [],
-    books: { [HQ]: newBook(HQ) }, vsm: { clients: [], invoices: [], payments: [], affiliates: [], commissions: [] }, seq: {}, pin: null,
+    books: { [HQ]: newBook(HQ) }, vsm: { clients: [], invoices: [], payments: [], affiliates: [], commissions: [], tickets: [] }, company: { steps: {}, papers: [] }, seq: {},
   };
   DEFAULT_SERVICES.forEach((s) => addService(db, s));
   return db;
@@ -43,13 +43,16 @@ function addService(db, d) {
 }
 
 function migrateDb(db) {
-  if (!db || db.v !== 2 || !db.books) return newDb();
-  const fresh = newDb();
+  if (!db || db.v !== 2 || !db.books || !db.books[HQ]) throw new Error('Done sa yo pa done VITALITY INC.');
+  const fresh = newDb(); const old = (db.settings || {}).vsm || {};
   db.settings = Object.assign(clone(fresh.settings), db.settings || {});
   db.settings.vsm = Object.assign(clone(fresh.settings.vsm), db.settings.vsm || {});
+  // Vèsyon 1.0 te gen yon sèl telefòn pou tout bagay: se li ki te sou fakti MUSO yo
+  if (!old.contact) db.settings.vsm.contact.phone = db.settings.phone || '';
   db.settings.tca = Object.assign(clone(fresh.settings.tca), db.settings.tca || {});
   db.vsm = Object.assign(fresh.vsm, db.vsm || {});
-  db.seq = db.seq || {};
+  db.company = Object.assign(fresh.company, db.company || {});
+  db.seq = db.seq || {}; delete db.pin;
   return db;
 }
 

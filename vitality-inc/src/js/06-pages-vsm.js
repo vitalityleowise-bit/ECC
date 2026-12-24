@@ -7,6 +7,8 @@ function clientOpts(filter) { return [['', '— Chwazi MUSO a —']].concat(DB.v
 function affOpts() { return [['', 'Okenn (MUSO a vin pou kont li)']].concat(DB.vsm.affiliates.map((a) => [a.id, a.code + ' · ' + a.name + (a.type === 'muso' ? ' (MUSO kliyan)' : '')])); }
 function clTag(c) { return '<span class="tag ' + (c.status === 'aktif' ? 'paid' : c.status === 'prospect' ? 'part' : 'void') + '">' + CL_STATUS[c.status] + '</span>'; }
 
+function vsmName() { return (service(DB, VSM) || {}).name || 'VITALITY SERVICE MUSO'; }
+
 /* ================= APÈSI SÈVIS LA ================= */
 PAGES.vsm = {
   title: () => 'VITALITY SERVICE MUSO', crumb: () => 'Apèsi sèvis la · ane fiskal ' + fy().label,
@@ -48,6 +50,7 @@ function formClient(c) {
     { k: 'startDate', label: 'Dat kòmansman antretyen', type: 'date', val: c.startDate || today() },
     { k: 'affId', label: 'Kòd afilye ki voye l', type: 'select', opts: affOpts(), val: c.affId || '', full: 1, help: 'Kòd la dwe bay depi premye kontak la' },
     { k: 'freeMonths', label: 'Mwa gratis ki rete', type: 'number', min: 0, val: isNew ? (vset(DB).firstMonthFree ? 1 : 0) : c.freeMonths, help: 'Premye mwa gratis + rekòmandasyon' },
+    { k: 'follow', label: 'Dat pou rele l', type: 'date', val: c.follow || '', help: 'Aplikasyon an ap fè w sonje' },
     { k: 'notes', label: 'Nòt', type: 'textarea', val: c.notes, full: 1 },
   ], submit: (v) => {
     if (!v.planId) v.planId = planFor(DB, v.members).id;
@@ -87,16 +90,17 @@ PAGES.client = {
     const invs = DB.vsm.invoices.filter((i) => i.clientId === c.id).sort((a, b) => (a.date < b.date ? 1 : -1));
     const pays = DB.vsm.payments.filter((x) => x.clientId === c.id && !x.cancelled);
     const hasInstall = invs.some((i) => i.kind === 'install' && i.status !== 'anile');
-    top.innerHTML = '<button class="btn" data-a="edit">Modifye</button><button class="btn" data-a="inv">' + ic('inv') + 'Fakti</button><button class="btn pri" data-a="pay">' + ic('pay') + 'Peman</button>';
+    top.innerHTML = '<button class="btn" data-a="edit">Modifye</button><button class="btn" data-a="wa">' + ic('wa') + 'WhatsApp</button><button class="btn" data-a="rel">' + ic('doc') + 'Relve</button><button class="btn" data-a="inv">' + ic('inv') + 'Fakti</button><button class="btn pri" data-a="pay">' + ic('pay') + 'Peman</button>';
     const aff = affiliate(DB, c.affId); const asAff = DB.vsm.affiliates.find((a) => a.type === 'muso' && a.clientId === c.id);
     el.innerHTML = '<div class="grid g4 mb">' + kpi('Plan', esc(p.name || '—'), c.members + ' manm · ' + money(p.monthly || 0) + '/mwa', 'gold') + kpi('Total fakti', money(invs.filter((i) => i.status !== 'anile').reduce((t, i) => t + i.net, 0)), invs.length + ' fakti') + kpi('Total peye', money(pays.reduce((t, x) => t + x.amount, 0)), pays.length + ' peman', 'blue') + kpi('Rete pou peye', money(clientDue(DB, c.id)), c.freeMonths ? c.freeMonths + ' mwa gratis ki rete' : 'Pa gen mwa gratis', clientDue(DB, c.id) ? 'red' : '') + '</div>' +
       '<div class="grid g2 mb"><div class="card"><div class="card-h"><h3>Enfòmasyon</h3><div class="sp"></div>' + clTag(c) + '</div><div class="card-b" style="line-height:1.9">' +
-      [['Kòd', c.code], ['Komin', c.commune], ['Kontak', c.contact], ['Telefòn', c.phone], ['Kòmansman', dlong(c.startDate)], ['Afilye', aff ? aff.code + ' · ' + aff.name : '—']].map(([k, v]) => '<div><span class="muted" style="display:inline-block;width:110px">' + k + '</span><b>' + esc(v || '—') + '</b></div>').join('') + (c.notes ? '<div class="note mt">' + esc(c.notes) + '</div>' : '') + '</div></div>' +
+      [['Kòd', c.code], ['Komin', c.commune], ['Kontak', c.contact], ['Telefòn', c.phone], ['Kòmansman', dlong(c.startDate)], ['Pou rele', c.follow ? dlong(c.follow) : ''], ['Afilye', aff ? aff.code + ' · ' + aff.name : '—']].map(([k, v]) => '<div><span class="muted" style="display:inline-block;width:110px">' + k + '</span><b>' + esc(v || '—') + '</b></div>').join('') + (c.notes ? '<div class="note mt">' + esc(c.notes) + '</div>' : '') + '</div></div>' +
       '<div class="card"><div class="card-h"><h3>Rekòmandasyon</h3></div><div class="card-b">' + (asAff ? '<p style="margin:0 0 8px">Kòd MUSO sa a: <span class="pill" style="font-size:14px">' + esc(asAff.code) + '</span></p><p class="muted" style="margin:0">Chak MUSO li voye ki peye enstalasyon an = 1 mwa antretyen gratis.</p>' : '<p class="muted" style="margin:0 0 10px">MUSO sa a poko gen kòd rekòmandasyon. Ba l youn pou l ka voye lòt MUSO epi jwenn mwa gratis.</p><button class="btn gold" id="mk-aff">Kreye kòd rekòmandasyon</button>') +
       (!hasInstall ? '<div class="note mt">Pa gen fakti enstalasyon. <a href="#" id="mk-inst">Fè l kounya →</a></div>' : '') + '</div></div></div>' +
-      '<div class="card mb"><div class="card-h"><h3>Fakti</h3></div>' + table([{ h: 'No', f: (i) => '<span class="pill">' + esc(i.no) + '</span>' }, { h: 'Dat', f: (i) => dfmt(i.date) }, { h: 'Kalite', f: (i) => esc(KIND_LABEL[i.kind]) + (i.period ? ' · ' + monthLabel(i.period) : '') }, { h: 'Montan', r: 1, f: (i) => money(i.net, false) }, { h: 'Rete', r: 1, f: (i) => money(dueOn(DB, i), false) }, { h: 'Estati', f: invTag }], invs, { click: 1, empty: 'Pa gen fakti' }) + '</div>';
-    bindRows(el, invs, showInvoice);
-    const A = { edit: () => formClient(c), inv: () => formInvoice(c.id), pay: () => formPayment(c.id) };
+      '<div class="card mb" id="cl-inv"><div class="card-h"><h3>Fakti</h3></div>' + table([{ h: 'No', f: (i) => '<span class="pill">' + esc(i.no) + '</span>' }, { h: 'Dat', f: (i) => dfmt(i.date) }, { h: 'Kalite', f: (i) => esc(KIND_LABEL[i.kind]) + (i.period ? ' · ' + monthLabel(i.period) : '') }, { h: 'Montan', r: 1, f: (i) => money(i.net, false) }, { h: 'Rete', r: 1, f: (i) => money(dueOn(DB, i), false) }, { h: 'Estati', f: invTag }], invs, { click: 1, empty: 'Pa gen fakti' }) + '</div>';
+    el.insertAdjacentHTML('beforeend', clientCare(c)); bindClientCare(el, c);
+    bindRows($('#cl-inv', el), invs, showInvoice);
+    const A = { edit: () => formClient(c), wa: () => waChoice(c), rel: () => printStatement(c), inv: () => formInvoice(c.id), pay: () => formPayment(c.id) };
     $$('[data-a]', top).forEach((b) => b.addEventListener('click', () => A[b.dataset.a]()));
     const ma = $('#mk-aff'); if (ma) ma.addEventListener('click', () => { try { const a = tx(() => addAffiliate(DB, { name: c.name, type: 'muso', clientId: c.id, phone: c.phone, commune: c.commune })); toast('Kòd ' + a.code + ' kreye'); render(); } catch (e) { toast(e.message, true); } });
     const mi = $('#mk-inst'); if (mi) mi.addEventListener('click', (e) => { e.preventDefault(); try { const inv = tx(() => installInvoice(DB, c.id, today())); render(); showInvoice(inv); } catch (er) { toast(er.message, true); } });
@@ -143,7 +147,7 @@ function formMonthly() {
 function showInvoice(inv) {
   const c = client(DB, inv.clientId); const pays = DB.vsm.payments.filter((x) => x.invoiceId === inv.id && !x.cancelled);
   const com = DB.vsm.commissions.find((k) => k.invoiceId === inv.id && !k.cancelled);
-  const m = modal({ title: 'Fakti ' + inv.no, wide: 1, foot: '<button class="btn" data-x>Fèmen</button>' + (inv.status !== 'anile' && !pays.length ? '<button class="btn danger" data-b="void">Anile fakti a</button>' : '') + '<button class="btn" data-b="print">' + ic('print') + 'Enprime / PDF</button>' + (dueOn(DB, inv) > 0 ? '<button class="btn pri" data-b="pay">Resevwa peman</button>' : ''),
+  const m = modal({ title: 'Fakti ' + inv.no, wide: 1, foot: '<button class="btn" data-x>Fèmen</button>' + (inv.status !== 'anile' && !pays.length ? '<button class="btn danger" data-b="void">Anile fakti a</button>' : '') + '<button class="btn" data-b="wa">' + ic('wa') + 'Mesaj WhatsApp</button><button class="btn" data-b="print">' + ic('print') + 'PDF / enprime</button>' + (dueOn(DB, inv) > 0 ? '<button class="btn pri" data-b="pay">Resevwa peman</button>' : ''),
     body: '<div class="row mb" style="justify-content:space-between"><div><b style="font-size:16px">' + esc(c.name) + '</b><div class="muted">' + esc(c.code) + ' · ' + esc(KIND_LABEL[inv.kind]) + (inv.period ? ' · ' + monthLabel(inv.period) : '') + '</div></div>' + invTag(inv) + '</div>' +
       table([{ h: 'Deskripsyon', k: 'label' }, { h: 'Kantite', r: 1, k: 'qty' }, { h: 'Pri', r: 1, f: (i) => money(i.price, false) }, { h: 'Total', r: 1, f: (i) => money(i.qty * i.price, false) }], inv.items) +
       '<div class="sum"><span>Pri nòmal</span><b class="num">' + money(inv.gross) + '</b>' + (inv.discount ? '<span>' + esc(inv.discLabel) + '</span><b class="num">−' + money(inv.discount) + '</b>' : '') + (inv.tca ? '<span>TCA</span><b class="num">' + money(inv.tca) + '</b>' : '') + '<span class="big">Total</span><b class="big num">' + money(inv.net) + '</b><span>Deja peye</span><b class="num">' + money(paidOn(DB, inv.id)) + '</b><span>Rete</span><b class="num">' + money(dueOn(DB, inv)) + '</b></div>' +
@@ -152,7 +156,7 @@ function showInvoice(inv) {
       (inv.status === 'anile' ? '<div class="note mt">Fakti sa a anile' + (inv.cancelWhy ? ': ' + esc(inv.cancelWhy) : '') + '.</div>' : '') });
   bindRows(m.el, pays, (x) => printReceipt(x));
   const B = {
-    print: () => printInvoice(inv), pay: () => { m.close(); formPayment(c.id, inv.id); },
+    print: () => printInvoice(inv), wa: () => sendWa(c, waInvoice(inv)), pay: () => { m.close(); formPayment(c.id, inv.id); },
     void: () => { m.close(); openForm({ title: 'Anile fakti ' + inv.no, note: 'Fakti a ap rete nan lis la ak mak "Anile". Kontabilite a ap kontrepase l.', fields: [{ k: 'why', label: 'Rezon', full: 1, req: 1 }], submit: (v) => cancelInvoice(DB, inv.id, today(), v.why), msg: 'Fakti a anile' }); },
   };
   $$('[data-b]', m.el).forEach((b) => b.addEventListener('click', () => B[b.dataset.b]()));
@@ -165,7 +169,7 @@ function printInvoice(inv) {
     '<table class="tot"><tr><td>Pri nòmal</td><td class="r">' + money(inv.gross) + '</td></tr>' + (inv.discount ? '<tr><td>' + esc(inv.discLabel) + '</td><td class="r">−' + money(inv.discount) + '</td></tr>' : '') + (inv.tca ? '<tr><td>TCA ' + DB.settings.tca.rate + ' %</td><td class="r">' + money(inv.tca) + '</td></tr>' : '') +
     '<tr class="g"><td>TOTAL</td><td class="r">' + money(inv.net) + '</td></tr>' + (paid ? '<tr><td>Deja peye</td><td class="r">' + money(paid) + '</td></tr><tr><td><b>Rete pou peye</b></td><td class="r"><b>' + money(dueOn(DB, inv)) + '</b></td></tr>' : '') + '</table>' +
     (inv.status === 'peye' ? '<p style="text-align:right;margin-top:16px"><span class="stamp">PEYE</span></p>' : inv.status === 'anile' ? '<p style="text-align:right;margin-top:16px"><span class="stamp" style="border-color:#B3261E;color:#B3261E">ANILE</span></p>' : '<p style="margin-top:18px"><b>Kijan pou peye:</b> MonCash, NatCash, kach oswa vireman bank. Mete nimewo fakti a (' + esc(inv.no) + ') kòm referans.</p>') +
-    '<div class="foot">Mèsi paske nou fè VITALITY SERVICE MUSO konfyans.' + (DB.settings.phone ? ' · WhatsApp: ' + esc(DB.settings.phone) : '') + '</div></div>');
+    '<div class="foot">Mèsi paske nou fè VITALITY SERVICE MUSO konfyans.' + (vset(DB).contact.phone ? ' · WhatsApp: ' + esc(vset(DB).contact.phone) : '') + '</div></div>', 'Fakti ' + inv.no + ' ' + c.name, vsmName());
 }
 PAGES.invoices = {
   title: () => 'Fakti', crumb: () => 'VITALITY SERVICE MUSO',
@@ -211,7 +215,7 @@ function printReceipt(p) {
   printDoc('<div class="doc">' + docHead('RESI', '<b>' + esc(p.no) + '</b><br>Dat: ' + dfmt(p.date), { vsm: 1 }) +
     '<div class="to"><div><b>Resevwa nan men</b>' + esc(c.name) + '<br>' + esc([c.contact, c.commune].filter(Boolean).join(' · ')) + '</div><div><b>Pou fakti</b>' + esc(inv.no) + ' · ' + esc(KIND_LABEL[inv.kind]) + (inv.period ? ' · ' + monthLabel(inv.period) : '') + '</div></div>' +
     '<table class="tot" style="width:100%"><tr class="g"><td>Montan resevwa</td><td class="r">' + money(p.amount) + '</td></tr><tr><td>Mwayen peman</td><td class="r">' + METHODS[p.method] + (p.ref ? ' · ' + esc(p.ref) : '') + '</td></tr><tr><td>Total fakti a</td><td class="r">' + money(inv.net) + '</td></tr><tr><td>Rete pou peye</td><td class="r">' + money(dueOn(DB, inv)) + '</td></tr></table>' +
-    '<div class="sig"><div>Pou VITALITY SERVICE MUSO</div><div>Pou MUSO a</div></div><div class="foot">Mèsi!' + (DB.settings.phone ? ' · WhatsApp: ' + esc(DB.settings.phone) : '') + '</div></div>');
+    '<div class="sig"><div>Pou VITALITY SERVICE MUSO</div><div>Pou MUSO a</div></div><div class="foot">Mèsi!' + (vset(DB).contact.phone ? ' · WhatsApp: ' + esc(vset(DB).contact.phone) : '') + '</div></div>', 'Resi ' + p.no + ' ' + c.name, vsmName());
 }
 PAGES.payments = {
   title: () => 'Peman resevwa', crumb: () => 'VITALITY SERVICE MUSO',
