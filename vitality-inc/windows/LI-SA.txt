@@ -1,0 +1,14 @@
+﻿VITALITY INC. POU ÒDINATÈ (vèsyon lejè)
+
+1. Klike dwat sou zip la, chwazi « Extraire tout ».
+2. Kite 2 fichye yo ansanm nan menm dosye a: VITALITY-INC.html ak VITALITY-INC.bat.
+3. Double-klike sou VITALITY-INC.bat. Aplikasyon an louvri nan pwòp fenèt li.
+
+Si Windows di « Windows a protégé votre ordinateur »:
+klike « Informations complémentaires », epi « Exécuter quand même ».
+
+Pou pran done ki sou telefòn ou: fè yon sovgad sou telefòn nan,
+voye fichye a sou òdinatè a, epi chwazi « Mwen gen yon sovgad ».
+
+Fè yon sovgad chak semèn (Paramèt ak sovgad): vèsyon sa a pa fè l poukont li.
+Toujou louvri l ak menm fichye .bat la, sinon ou p ap wè done yo.

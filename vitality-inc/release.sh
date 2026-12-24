@@ -20,4 +20,7 @@ cp android/app/build/outputs/apk/release/app-release.apk "$APK"
 
 (cd electron && npx electron-builder --win portable --x64)
 cp "electron/release/VITALITY-INC-$VERSION.exe" "$EXE"
+# Yon zip pase kote yon .exe bloke; -PC se vèsyon lejè a (HTML + .bat, mwens pase 1 Mo)
+(cd release && zip -0q "VITALITY-INC-$VERSION-EXE.zip" "VITALITY-INC-$VERSION.exe")
+zip -jq "release/VITALITY-INC-$VERSION-PC.zip" dist/VITALITY-INC.html windows/VITALITY-INC.bat windows/LI-SA.txt
 ls -la release
