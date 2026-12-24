@@ -1,13 +1,14 @@
 plugins { id 'com.android.application' }
 android {
+    buildFeatures { buildConfig true }
     namespace 'com.vitalityinc.app'
     compileSdk 34
     defaultConfig {
         applicationId 'com.vitalityinc.app'
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName '2.0.2'
+        versionCode 4
+        versionName '2.1.0'
     }
     signingConfigs {
         release {

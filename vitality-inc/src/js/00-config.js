@@ -1,7 +1,7 @@
 /* VITALITY INC. — paramèt default, plan kontab chak antite, sèvis */
 'use strict';
 
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.1.0';
 const HQ = 'INC';
 
 /* Tip kont: A = aktif, P = pasif (dèt), K = kapital pwòp, C = chaj, R = revni */

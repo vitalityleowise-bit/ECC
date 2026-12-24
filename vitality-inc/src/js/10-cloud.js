@@ -70,7 +70,7 @@ async function cloudSync() {
       const before = JSON.stringify(shared(DB)); const rev = await cloudWrite(c, await sealVault(HEAD, RAW, shared(DB)), h, deviceName(), mine); k = now(); if (!k) return;
       k.rev = rev; k.last = new Date().toISOString(); if (JSON.stringify(shared(DB)) === before) k.dirty = false; else cloudSoon(); save(true);
     } else k.last = new Date().toISOString();
-    if (now()) now().err = '';
+    if (now()) { now().err = ''; majCheck(); }
   } catch (e) { const k = now(); if (k) { if (['FAILED_PRECONDITION', 'ABORTED', 'ALREADY_EXISTS'].includes(e.st)) cloudSoon(1500); else { k.err = e.message; if (e.relog) k.refresh = ''; if (!e.offline) cloudSoon(120000); } } } finally { CLOUD.busy = false; if (DB) cloudPaint(); }
 }
 /* Pran kopi ki anliy lan sou aparèy sa a */

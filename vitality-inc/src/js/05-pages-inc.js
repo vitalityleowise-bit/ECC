@@ -41,7 +41,7 @@ PAGES.dash = {
     E.slice(1).forEach((s) => { const mr = monthlyRevenue(DB.books[s.code], keys); series.forEach((r) => { r.by[s.code] = mr[r.m]; }); });
     const groupCash = r2(st.reduce((t, x) => t + x.cash, 0));
     el.innerHTML = (H.entries.length || DB.services.some((s) => DB.books[s.code].entries.length) ? '' : welcome()) +
-      todoCard() + affCard() + '<div class="grid g4 mb">' +
+      majCard() + todoCard() + affCard() + '<div class="grid g4 mb">' +
       kpi('Lajan ' + DB.settings.company, money(hq.cash), 'Kès, MonCash, NatCash, bank INC', 'gold') +
       kpi('Kontribisyon sèvis yo', money(contrib), 'Revni INC ' + f.label + ': ' + money(hq.is.rev)) +
       kpi('Rezilta INC ' + f.label, money(hq.is.res), 'Revni − chaj INC', hq.is.res < 0 ? 'red' : 'blue') +

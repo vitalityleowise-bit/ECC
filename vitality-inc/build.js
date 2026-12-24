@@ -37,7 +37,9 @@ const fonts = [400, 600, 700, 800].map((w) => {
   return fs.existsSync(f) ? "@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:" + w + ';font-display:swap;src:url(data:font/woff2;base64,' + fs.readFileSync(f).toString('base64') + ") format('woff2');}" : '';
 }).join('\n');
 const vendor = ['jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js'].map((f) => '<script>' + fs.readFileSync(path.join(shared, 'vendor', 'jspdf', f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/gm, '') + '</script>').join('\n');
+const version = /APP_VERSION = '([\d.]+)'/.exec(js)[1];
 const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8')
+  .split('__LOADER__').join(fs.readFileSync(path.join(src, 'loader.js'), 'utf8').replace('__VERSION__', version).replace('__MAJ_KEY__', fs.readFileSync(path.join(root, 'maj-piblik.txt'), 'utf8').trim()))
   .split('__VENDOR__').join(vendor)
   .split('__FONTS__').join(fonts)
   .split('__CSS__').join(css)

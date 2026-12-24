@@ -23,4 +23,6 @@ cp "electron/release/VITALITY-INC-$VERSION.exe" "$EXE"
 # Yon zip pase kote yon .exe bloke; -PC se vèsyon lejè a (HTML + .bat, mwens pase 1 Mo)
 (cd release && zip -0q "VITALITY-INC-$VERSION-EXE.zip" "VITALITY-INC-$VERSION.exe")
 zip -jq "release/VITALITY-INC-$VERSION-PC.zip" dist/VITALITY-INC.html windows/VITALITY-INC.bat windows/LI-SA.txt
+# Ti fichye mizajou a: pwopriyetè a louvri l nan Paramèt > Anliy ak mizajou, epi voye l sou lòt aparèy li yo
+node make-update.js "${NOTE:-}"
 ls -la release

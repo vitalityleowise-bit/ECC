@@ -15,6 +15,7 @@ function todoCard() {
     (l.length > 5 ? '<button class="more" data-todo-all>' + (PAGES.dash.all ? 'Montre mwens' : 'Wè ' + (l.length - 5) + ' lòt yo') + '</button>' : '') + '</div>';
 }
 function bindTodo(el) {
+  bindMaj(el);
   const l = todo(DB, today());
   $$('[data-todo]', el).forEach((b) => b.addEventListener('click', () => { const x = l[Number(b.dataset.todo)]; if (x.page === 'settings') PAGES.settings.tab = 'sec'; go(x.page, x.param); }));
   $$('[data-todo-wa]', el).forEach((b) => b.addEventListener('click', () => { const x = l[Number(b.dataset.todoWa)]; const c = client(DB, x.param); sendWa(c, x.wa === 'reta' ? waLate(c) : waHello(c)); }));

@@ -7,7 +7,7 @@ PAGES.settings = {
   title: () => 'Paramèt ak sovgad', crumb: () => DB.settings.company,
   render(el) {
     const tab = PAGES.settings.tab || 'co'; const s = DB.settings; const v = s.vsm;
-    const T = [['co', 'Konpayi'], ['vsm', 'Sèvis MUSO'], ['px', 'Pri MUSO'], ['af', 'Pwomosyon ak afilyasyon'], ['sec', 'Sekirite ak sovgad'], ['net', 'Anliy']];
+    const T = [['co', 'Konpayi'], ['vsm', 'Sèvis MUSO'], ['px', 'Pri MUSO'], ['af', 'Pwomosyon ak afilyasyon'], ['sec', 'Sekirite ak sovgad'], ['net', 'Anliy ak mizajou']];
     let body = '';
     if (tab === 'co') {
       body = '<div class="card"><div class="card-b"><div class="fg">' + [
@@ -40,6 +40,7 @@ PAGES.settings = {
       const c = DB.cloud;
       body = c && c.refresh ? '<div class="card"><div class="card-h"><h3>Anliy</h3><div class="sp"></div><span class="tag" id="cl-state"></span></div><div class="card-b"><div class="kv"><span>Pwojè Firebase</span><b>' + esc(c.projectId) + '</b></div><div class="kv"><span>Kont</span><b>' + esc(c.email) + '</b></div><div class="kv"><span>Dènye fwa</span><b>' + (c.last ? new Date(c.last).toLocaleString('fr-FR') : '—') + '</b></div>' +
         '<p>Done yo chifre anvan yo soti nan aparèy la. Google pa ka li yo. Sou yon lòt aparèy, enstale aplikasyon an, chwazi « Mwen gen done anliy » epi antre ak menm kont sa a.</p><div class="row"><button class="btn pri" id="cl-now">Voye / pran kounye a</button><button class="btn" id="cl-off">Dekonekte aparèy sa a</button></div></div></div>' : cloudSetup(c);
+      body = majCard() + body + majPanel();
     } else {
       const fs = fingerState(); const L = [[1, '1 minit'], [2, '2 minit'], [5, '5 minit'], [15, '15 minit']]; const H = [[-1, 'Pa fè m sonje'], [6, '6è maten'], [7, '7è maten'], [8, '8è maten'], [9, '9è maten'], [18, '6è aswè']];
       body = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Sovgad</h3></div><div class="card-b"><p style="margin:0 0 12px;line-height:1.6">Fichye sovgad la chifre: san modpas ou oswa kòd sekou a, pèsonn pa ka louvri l. <b>Fè youn chak semèn</b> epi mete l deyò aparèy sa a (Google Drive, kle USB).</p><p class="muted">' + backupHint() + (NB() ? '. Gen yon kopi otomatik tou chak jou nan dosye « ' + esc(NB().dataFolder()) + ' ».' : '') + '</p><div class="row"><button class="btn pri" id="bk">' + ic('dl') + 'Fè yon sovgad</button><label class="btn">Retabli yon sovgad<input type="file" id="rs" hidden></label></div></div></div>' +
@@ -60,14 +61,15 @@ PAGES.settings = {
     ['lockMin', 'alarmHour'].forEach((k) => { const i = $('[data-k=' + k + ']', el); if (i) i.addEventListener('change', () => { tx(() => { s[k] = Number(i.value); }); armIdle(); toast('Anrejistre'); }); });
     const rs = $('#rs', el); if (rs) rs.addEventListener('change', () => { if (rs.files[0]) importBackup(rs.files[0]); rs.value = ''; });
     act('wipe', () => openForm({ title: 'Efase tout done yo', note: 'Sa pa ka defèt. Tape <b>EFASE</b> pou konfime.', fields: [{ k: 'w', label: 'Konfimasyon', req: 1, full: 1 }], submit: (x) => { if (x.w !== 'EFASE') throw new Error('Tape EFASE an majiskil'); const c = DB.cloud; DB = newDb(); if (c) DB.cloud = c; FILTER = null; CHAT = []; }, done: () => go('dash'), msg: 'Tout done yo efase' }));
-    act('cl-now', () => { cloudPaint(); cloudSync().then(() => { if (DB) { cloudPaint(); toast(cloudState(), !!DB.cloud.err); } }); });
+    act('cl-now', () => { cloudPaint(); majCheck(true).then(() => { if (DB && STATE.page === 'settings' && !$('.ov')) render(); }); cloudSync().then(() => { if (DB) { cloudPaint(); toast(cloudState(), !!DB.cloud.err); } }); });
     act('cl-off', () => confirmBox('Dekonekte aparèy sa a?', 'Done yo rete sou aparèy sa a ak anliy. Yo p ap mete tèt yo ajou ankò ant yo de a.', 'Dekonekte', () => { delete DB.cloud; CLOUD.token = ''; save(true); render(); }));
-    if (tab === 'net') { cloudPaint(); bindCloudSetup(el); }
+    if (tab === 'net') { cloudPaint(); bindCloudSetup(el); bindMaj(el); }
   },
 };
 
 /* ---- Konekte ak Firebase prive a ---- */
 function cloudFields(c) {
+  c = c || (PRIVATE_DEFAULTS || {}).firebase; // pwojè prive a deja nan aplikasyon an: rete imèl ak modpas sèlman
   return '<div class="fg">' + fieldHtml({ k: 'cfg', label: 'Tèks firebaseConfig la', type: 'textarea', full: 1, ph: 'const firebaseConfig = { apiKey: "…", projectId: "…" }', val: c && c.projectId ? 'apiKey: "' + c.apiKey + '", projectId: "' + c.projectId + '"' : '' }) + fieldHtml({ k: 'em', label: 'Imèl kont Firebase la', type: 'email', val: (c || {}).email }) + fieldHtml({ k: 'cp', label: 'Modpas kont Firebase la', type: 'password' }) + '</div>';
 }
 function cloudSetup(c) {

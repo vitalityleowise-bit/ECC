@@ -17,6 +17,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
+
 import androidx.fragment.app.FragmentActivity;
 import androidx.webkit.WebViewAssetLoader;
 
@@ -25,7 +27,9 @@ public class MainActivity extends FragmentActivity {
     static final String CHANNEL = "vitality-rapel";
     private static final int REQ_FILE = 41;
     private static final String HOST = "https://" + WebViewAssetLoader.DEFAULT_DOMAIN + "/";
+    private static final String PAGE = HOST + "assets/VITALITY-INC.html";
     private WebView web;
+    Updater updater;
     private ValueCallback<Uri[]> fileCallback;
 
     @Override
@@ -40,11 +44,17 @@ public class MainActivity extends FragmentActivity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
+        updater = new Updater(this);
         web.addJavascriptInterface(new NativeBridge(this, web), "VitalityNative");
         final WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) { return assets.shouldInterceptRequest(req.getUrl()); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                // Mise à jour vérifiée : même adresse que la page de l'APK
+                byte[] page = updater.page();
+                if (page != null && PAGE.equals(req.getUrl().toString())) return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(page));
+                return assets.shouldInterceptRequest(req.getUrl());
+            }
             /** La fenêtre qui a accès au coffre n'affiche jamais une autre page. */
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 String url = req.getUrl().toString();
@@ -64,7 +74,7 @@ public class MainActivity extends FragmentActivity {
                 return true;
             }
         });
-        web.loadUrl(HOST + "assets/VITALITY-INC.html");
+        loadPage();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
         }
@@ -72,6 +82,9 @@ public class MainActivity extends FragmentActivity {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 8);
         }
     }
+
+    /** Ouvre la dernière page vérifiée (mise à jour, sinon celle de l'APK). */
+    void loadPage() { updater.pick(); web.loadUrl(PAGE); }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {

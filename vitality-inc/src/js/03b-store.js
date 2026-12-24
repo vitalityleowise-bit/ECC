@@ -82,7 +82,7 @@ function parseBackup(text) {
 function countEntries(db) { return Object.values(db.books || {}).reduce((t, b) => t + (b.entries || []).length, 0); }
 async function importBackup(file) {
   try {
-    const p = parseBackup(await readFileText(file)); let db = p.db || null;
+    const text = await readFileText(file); if (majFile(text)) return; const p = parseBackup(text); let db = p.db || null;
     if (p.v && p.v.head.id === HEAD.id) { try { db = await openVault(p.v, RAW); } catch (_e) { /* lòt kle */ } }
     if (db) { askReplace(db); return; }
     askText('Louvri sovgad la', 'Sovgad sa a fèt ak yon lòt modpas. Ekri modpas ou te genyen lè sa a, oswa kòd sekou li.', 'Louvri', async (pw) => {

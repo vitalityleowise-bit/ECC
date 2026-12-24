@@ -8,6 +8,8 @@ Aplikasyon jesyon ak kontabilite konpayi manman an (Android ak Windows). Yon sè
 - **Sekirite**: tout done yo chifre (AES-256-GCM). Modpas, kòd sekou, anprent (Android).
 - **Anliy** (si pwopriyetè a vle): kopi chifre a sèlman ale sou yon pwojè Firebase prive (`firebase/firestore.rules`).
 
+- **Mizajou**: `make-update.js` siyen paj la (ECDSA P-256, `private/maj-prive.pem`). Aparèy yo verifye siyati a lè l rive ak chak fwa yo louvri (`Updater.java`, `electron/updater.js`, `src/loader.js`). Apre 3 demaraj rate, orijinal la tounen.
+
 ## Konstriksyon
 
 ```bash
@@ -17,5 +19,5 @@ node build.js --test && node tests/ui-check.js     # ekran yo
 (cd electron && npm ci) && ./release.sh            # HTML, APK, Windows
 ```
 
-`private/` pa nan depo a: kle siyati Android, `defaults.json` (telefòn ki sou fakti yo), logo sèvis la.
+`private/` pa nan depo a: kle siyati Android, kle mizajou yo, `defaults.json` (telefòn ki sou fakti yo), logo sèvis la.
 San menm kle siyati a, yon nouvo APK pa ka ranplase ansyen an: sere l nan 2 kote.

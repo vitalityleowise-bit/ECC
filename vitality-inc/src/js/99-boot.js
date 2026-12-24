@@ -6,7 +6,7 @@ let IDLE_T = null; let HID_AT = 0;
 function armIdle() { clearTimeout(IDLE_T); if (DB) IDLE_T = setTimeout(lockNow, (DB.settings.lockMin || 5) * 60000); }
 ['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, armIdle, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (document.hidden) HID_AT = Date.now(); else if (DB && HID_AT && Date.now() - HID_AT > (DB.settings.lockMin || 5) * 60000) lockNow(); });
-function lockNow() { DB = null; RAW = null; HEAD = null; CHAT = []; FILTER = null; BOOKC = HQ; STATE = { page: 'dash', param: null }; CLOUD.token = ''; CLOUD.ask = false; clearTimeout(IDLE_T); clearTimeout(CLOUD.timer); $$('.ov').forEach((o) => o.remove()); const p = $('#print'); if (p) p.remove(); const t = $('#toast'); if (t) t.remove(); showOpen(); }
+function lockNow() { DB = null; RAW = null; HEAD = null; CHAT = []; FILTER = null; BOOKC = HQ; STATE = { page: 'dash', param: null }; CLOUD.token = ''; CLOUD.ask = false; clearTimeout(IDLE_T); clearTimeout(CLOUD.timer); $$('.ov').forEach((o) => o.remove()); const p = $('#print'); if (p) p.remove(); const t = $('#toast'); if (t) t.remove(); if (MAJ.ready && !SAVE_BAD) { lockBox('<p>Nouvo vèsyon an ap louvri…</p>'); SAVING.then(() => (SAVE_BAD ? showOpen() : majApi().updateRestart())); return; } showOpen(); }
 const showLock = lockNow;
 
 /* ---- Esè: 5, apre sa 1 → 15 minit ---- */
@@ -64,7 +64,7 @@ function showOldPin(old) {
   $('#lk-b').addEventListener('click', showWelcome); lockForm(async () => { const w = tryWait(); if (w) throw new Error('Tann ' + w + ' minit.'); if (await hashPin($('#p1').value.trim()) !== old.pin) { tryBad(); throw new Error('Kòd la pa bon.'); } showCreate(old); });
 }
 function bindRestore() {
-  $('#rs').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const p = parseBackup(await readFileText(f)); if (p.db) { showCreate(p.db); return; } showRestore(p.v); } catch (er) { lockErr(er.message); } });
+  $('#rs').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const text = await readFileText(f); if (majFile(text)) return; const p = parseBackup(text); if (p.db) { showCreate(p.db); return; } showRestore(p.v); } catch (er) { lockErr(er.message); } });
 }
 /* Yon sovgad oswa yon kopi anliy: li gen pwòp modpas li deja */
 function showRestore(v, cloud) {
@@ -110,5 +110,5 @@ window.onVitalityBack = () => {
   if (!DB) { const b = $('#lk-b'); if (b) { b.click(); return '1'; } return ''; }
   if (STATE.page === 'dash') return ''; go({ client: 'clients', ticket: 'support', svc: 'services' }[STATE.page] || 'dash'); return '1';
 };
-function boot() { showOpen(); }
+function boot() { showOpen(); majStarted(); }
 document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();

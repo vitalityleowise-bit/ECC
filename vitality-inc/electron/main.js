@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, shell, Notification, Tray, Menu, nativeImag
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const updater = require('./updater');
 
 const NAME = 'VITALITY INC';
 const PAGE = 'app://vitality/VITALITY-INC.html';
@@ -26,13 +27,14 @@ const dataFile = () => path.join(folder(), 'done.vitality');
 const alarmFile = () => path.join(app.getPath('userData'), 'rapel.json');
 
 function show() { if (!win) { createWindow(); return; } if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+function loadPage() { updater.pick(); win.loadURL(PAGE); }
 function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 860, minWidth: 380, minHeight: 500, title: 'VITALITY INC.', backgroundColor: '#081A33', icon: ICON, autoHideMenuBar: true, show: !START_HIDDEN,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   win.setMenuBarVisibility(false);
-  win.loadURL(PAGE);
+  loadPage();
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (url !== PAGE) e.preventDefault(); });
   win.on('close', (e) => {
@@ -64,6 +66,12 @@ on('savePdf', (n, b64) => {
 on('dataFolder', () => folder());
 on('openUrl', (u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); return true; });
 on('scheduleAlarms', (j) => { const l = JSON.parse(j); fs.writeFileSync(alarmFile(), JSON.stringify(l)); schedule(); return l.length; });
+on('updateState', () => updater.state());
+on('updateCheck', (...a) => updater.check(...a));
+on('updateInstall', (...a) => updater.install(...a));
+on('updateCurrent', () => updater.current());
+on('updateOk', () => { updater.ok(); return true; });
+on('updateRestart', () => { setTimeout(() => { if (win) loadPage(); }, 50); return true; });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -71,7 +79,7 @@ else {
   app.setAppUserModelId('com.vitalityinc.app');
   app.whenReady().then(() => {
     const root = path.join(__dirname, 'app');
-    protocol.handle('app', (req) => { const f = path.normalize(path.join(root, decodeURIComponent(new URL(req.url).pathname))); return f.startsWith(root + path.sep) ? net.fetch(pathToFileURL(f).toString()) : new Response('', { status: 403 }); });
+    protocol.handle('app', (req) => { const page = req.url === PAGE && updater.page(); if (page) return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } }); const f = path.normalize(path.join(root, decodeURIComponent(new URL(req.url).pathname))); return f.startsWith(root + path.sep) ? net.fetch(pathToFileURL(f).toString()) : new Response('', { status: 403 }); });
     session.defaultSession.setPermissionRequestHandler((_w, p, cb) => cb(p === 'clipboard-sanitized-write'));
     session.defaultSession.setSpellCheckerEnabled(false);
     createWindow(); createTray(); schedule(); setInterval(schedule, 6 * 3600000);
