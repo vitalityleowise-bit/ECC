@@ -104,7 +104,7 @@ PAGES.moncompte = function () {
     (last && last.st === 'non' ? '<div class="avi">' + ic('warn') + '<span>' + L2('Votre fiche de ', 'Yo refize fich ') + money(last.a) + L2(' a été refusée : ', ' ou a: ') + esc(slipReason(last)) + '</span></div>' : '') +
     '<div class="pv-tile pay kout"><div class="kt1"><div><span>' + (tot ? L2('À payer avant le ', 'Pou peye anvan ') + dayMonth(nextMeeting()) : wait.length ? L2('Fiche envoyée', 'Fich ou a voye deja') : L2('Rien à payer', 'Ou pa dwe anyen')) + '</span><b>' + money(tot || sum(wait, (x) => x.a)) + '</b></div>' +
       (canSee('voyefich') ? '<button class="btn btn-accent" data-go="voyefich">' + ic('up') + L2('Envoyer ma fiche', 'Voye fich mwen') + '</button>' : '') + '</div>' +
-      (lines.length > 1 || sent.length ? '<div class="kt3">' + lines.map((x) => '<span>' + x[1] + ' ' + (sent.includes(x[0]) ? slipBadge('tann') : '<i>' + fmt(x[2]) + '</i>') + '</span>').join('') + '</div>' : '') + '</div>' +
+      (lines.length > 1 || sent.length || (lines[0] && lines[0][0] !== 'kot') ? '<div class="kt3">' + lines.map((x) => '<span>' + x[1] + ' ' + (sent.includes(x[0]) ? slipBadge('tann') : '<i>' + fmt(x[2]) + '</i>') + '</span>').join('') + '</div>' : '') + '</div>' +
     (ag && fmtD(ag.date) === fmtD(nextMeeting()) && ag.type !== 'comite' ? '' : '<div class="pv-tile"><span>' + t('next_meeting') + '</span><b>' + esc(longDate(nextMeeting())) + ', ' + meetingTimeText() + '</b></div>') + agendaTile(ag) +
     (toGrade.length ? '<section class="panel pad"><h2>' + L2('Demandes de prêt à noter', 'Demann prè pou bay nòt') + '</h2>' + toGrade.map((d) => {
       const n = d.evaluation && d.evaluation.notes_comite ? d.evaluation.notes_comite[m.code] : undefined;
