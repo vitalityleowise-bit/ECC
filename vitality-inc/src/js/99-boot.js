@@ -84,7 +84,7 @@ function showCode(code, next) {
   $('#cp').addEventListener('click', () => { copyText(code); $('#cp').textContent = 'Kopye'; }); lockForm(async () => { if (cleanRecovery($('#cc').value) !== code.slice(-4)) throw new Error('4 karaktè yo pa bon. Gade kòd ou ekri a.'); await next(); });
 }
 function showJoin() {
-  lockBox('<form id="lk"><p>Kole menm firebaseConfig la, epi antre ak kont Firebase prive w.</p>' + ERR + cloudFields(null) + '<button class="btn pri" type="submit">Chèche done yo</button></form><button class="lnk" id="lk-b">Tounen</button>');
+  lockBox('<form id="lk"><p>' + (ownFirebase() ? 'Mete menm imèl ak modpas Firebase ou te mete sou lòt aparèy la.' : 'Kole menm firebaseConfig la, epi antre ak kont Firebase prive w.') + '</p>' + ERR + cloudFields(null) + '<button class="btn pri" type="submit">Chèche done yo</button></form><button class="lnk" id="lk-b">Tounen</button>');
   $('#lk-b').addEventListener('click', showWelcome); lockForm(async () => { const x = formVals($('#lk')); const c = parseFirebase(x.cfg); c.email = x.em; await cloudLogin(c, x.cp); const h = await cloudHead(c); if (!h) throw new Error('Pa gen done anliy sou kont sa a.'); const v = await cloudRead(c, h); c.rev = h.rev; c.dirty = false; c.last = new Date().toISOString(); showRestore(v, c); });
 }
 

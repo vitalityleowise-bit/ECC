@@ -23,11 +23,14 @@ jsFiles.forEach((f) => fs.readFileSync(path.join(src, 'js', f), 'utf8').split('\
 const png = (f) => (fs.existsSync(f) ? 'data:image/png;base64,' + fs.readFileSync(f).toString('base64') : '');
 // Fichye prive (pa nan depo a): logo VITALITY SERVICE MUSO ak telefòn ki sou fakti yo
 const defaults = path.join(root, 'private', 'defaults.json');
+const priv = fs.existsSync(defaults) ? JSON.parse(fs.readFileSync(defaults, 'utf8')) : null;
+// Tès yo pa janm dwe rive sou vrè pwojè a
+if (test && priv && priv.firebase) priv.firebase = { apiKey: 'AIzaSyFakeFakeFakeFake1234', projectId: 'demo-vit' };
 const js = ['/* VITALITY INC. — aplikasyon otonòm */',
   'const EMBEDDED_LOGO = ' + JSON.stringify(png(path.join(root, 'private', 'logo-vsm.png'))) + ';',
   'const EMBEDDED_INC = ' + JSON.stringify(png(path.join(root, 'assets', 'logo-inc.png'))) + ';',
   'const MARK_LIGHT = ' + JSON.stringify(svg('light')) + ';', 'const MARK_DARK = ' + JSON.stringify(svg('dark')) + ';',
-  'const PRIVATE_DEFAULTS = ' + (fs.existsSync(defaults) ? JSON.stringify(JSON.parse(fs.readFileSync(defaults, 'utf8'))) : 'null') + ';']
+  'const PRIVATE_DEFAULTS = ' + JSON.stringify(priv) + ';']
   .concat(jsFiles.map((f) => '/* ---- ' + f + ' ---- */\n' + fs.readFileSync(path.join(src, 'js', f), 'utf8')))
   .concat(test ? ['window.T = (code) => eval(code);'] : []).join('\n');
 // Polis Plus Jakarta Sans (lisans OFL) ak jsPDF (MIT), menm fichye ak UNIE-MUSO

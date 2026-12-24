@@ -68,12 +68,15 @@ PAGES.settings = {
 };
 
 /* ---- Konekte ak Firebase prive a ---- */
+const ownFirebase = () => (PRIVATE_DEFAULTS || {}).firebase || null;
 function cloudFields(c) {
-  c = c || (PRIVATE_DEFAULTS || {}).firebase; // pwojè prive a deja nan aplikasyon an: rete imèl ak modpas sèlman
-  return '<div class="fg">' + fieldHtml({ k: 'cfg', label: 'Tèks firebaseConfig la', type: 'textarea', full: 1, ph: 'const firebaseConfig = { apiKey: "…", projectId: "…" }', val: c && c.projectId ? 'apiKey: "' + c.apiKey + '", projectId: "' + c.projectId + '"' : '' }) + fieldHtml({ k: 'em', label: 'Imèl kont Firebase la', type: 'email', val: (c || {}).email }) + fieldHtml({ k: 'cp', label: 'Modpas kont Firebase la', type: 'password' }) + '</div>';
+  // Pwojè prive a deja nan aplikasyon an: rete imèl ak modpas sèlman
+  const own = ownFirebase(); const mine = own && (!c || !c.projectId || c.projectId === own.projectId); if (mine) c = Object.assign({}, c, own);
+  return '<div class="fg">' + (mine ? '<textarea data-k="cfg" hidden>apiKey: "' + esc(own.apiKey) + '", projectId: "' + esc(own.projectId) + '"</textarea>' : '') + (mine ? '' : fieldHtml({ k: 'cfg', label: 'Tèks firebaseConfig la', type: 'textarea', full: 1, ph: 'const firebaseConfig = { apiKey: "…", projectId: "…" }', val: c && c.projectId ? 'apiKey: "' + c.apiKey + '", projectId: "' + c.projectId + '"' : '' })) + fieldHtml({ k: 'em', label: 'Imèl kont Firebase la', type: 'email', val: (c || {}).email }) + fieldHtml({ k: 'cp', label: 'Modpas kont Firebase la', type: 'password' }) + '</div>';
 }
 function cloudSetup(c) {
   const step = (n, t) => '<li><span class="n">' + n + '</span><span class="tx">' + t + '</span></li>';
+  if (ownFirebase()) return '<div class="card mb"><div class="card-h"><h3>Mete done yo anliy</h3></div><div class="card-b"><p style="margin-top:0;line-height:1.6">Pou w gen menm done yo sou telefòn ou ak sou òdinatè w. Mete imèl ak modpas ou te kreye nan pwojè Firebase <b>' + esc(ownFirebase().projectId) + '</b> a.</p>' + cloudFields(c) + '<div class="row mt"><button class="btn pri" id="cl-on">Konekte</button></div></div></div>';
   return '<div class="card mb"><div class="card-h"><h3>Mete done yo anliy</h3></div><div class="card-b"><p style="margin-top:0;line-height:1.6">Pou w gen menm done yo sou telefòn ou ak sou òdinatè w. Se yon <b>lòt</b> pwojè Firebase, pou ou sèl. Pa sèvi ak pwojè yon MUSO. Fè etap sa yo yon sèl fwa:</p><ol class="cl-steps">' +
     step(1, 'Louvri <button class="lnk" data-url="https://console.firebase.google.com/">console.firebase.google.com</button> ak Gmail prive w, epi « Create a project ». Pa bezwen Google Analytics.') + step(2, '« Build », « Authentication », « Get started », epi aktive « Email/Password ». Nan « Users », « Add user »: mete yon imèl ak yon bon modpas.') + step(3, 'Nan « Authentication », « Settings », « User actions »: retire « Enable create (sign-up) ».') +
     step(4, '« Build », « Firestore Database », « Create database », « Production mode ». Nan « Rules », efase tout bagay, kole règ sa yo, epi « Publish ». <button class="btn sm" id="cp-rules">Kopye règ yo</button>') + step(5, 'Nan paramèt pwojè a, « Your apps », peze &lt;/&gt;, bay yon non, epi kopye blòk firebaseConfig la. Kole l isit la.') + '</ol>' + cloudFields(c) + '<div class="row mt"><button class="btn pri" id="cl-on">Konekte</button></div></div></div>';
