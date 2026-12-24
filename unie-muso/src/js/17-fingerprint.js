@@ -43,6 +43,7 @@ window.onUnieAnprent = (r) => {
     const x = { ok: ['Empreinte activée. La prochaine fois, un seul contact du doigt suffit.', 'Anprent la aktive. Pwochen fwa, yon sèl touch dwèt ap ase.'], annule: ['Empreinte non activée. Le mot de passe marche toujours.', 'Anprent la pa aktive. Modpas la toujou mache.'], bloque: ['Trop d’essais. Attendez un peu, puis recommencez.', 'Ou eseye twòp fwa. Tann yon ti moman, epi rekòmanse.'], absent: ['Ajoutez d’abord une empreinte dans les paramètres du téléphone.', 'Ajoute yon anprent nan paramèt telefòn nan dabò.'] }[r.rezilta] || ['L’empreinte n’a pas pu être activée.', 'Anprent la pa rive aktive.'];
     FINGER.seen = ''; if (SESSION && !document.getElementById('modal')) render(); toast(L2(...x), r.rezilta === 'ok' ? 'ok' : 'err'); return;
   }
+  if (LOCK.on) { lockFinger(r); return; }
   if (SESSION) return;
   if (r.rezilta === 'annule') { const e = document.getElementById('anp-st'); if (e) e.textContent = ''; return; }
   if (r.rezilta !== 'ok') { fingerToPassword(r.rezilta === 'change' ? FINGER_CHANGED() : r.rezilta === 'bloque' ? FINGER_BLOCKED() : r.rezilta === 'absent' ? L2('Le lecteur d’empreinte n’est pas disponible. Entrez votre mot de passe.', 'Lektè anprent la pa disponib. Ekri modpas ou.') : L2('L’empreinte n’a pas marché. Entrez votre mot de passe.', 'Anprent la pa mache. Ekri modpas ou.')); return; }

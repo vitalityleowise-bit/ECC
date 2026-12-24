@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.3.3 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.3.4 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -105,6 +105,20 @@ MISE À JOUR SANS RÉINSTALLER (depuis la 4.2.0)
 ORDRE DU JOUR EN WORD (.docx)
     src/js/08c-word.js lit le fichier dans la page (zip + XML, texte échappé) : titres, listes, tableaux,
     images, en-tête. L'ancien .doc est refusé avec l'explication. Seuls présidente et secrétaire l'ajoutent.
+
+COPIE DE LA SEMAINE
+    src/js/22-backup.js : rappel sur le compte admin tous les 7 jours (SETTINGS.bk, partagé entre ses
+    appareils). Fichier sans mot de passe ni photo. La date n'est notée qu'après « Oui, il y est ».
+
+SON DES NOTIFICATIONS
+    src/js/23-sound.js calcule la mélodie (originale) ; node make-sound.js écrit la même dans
+    android/app/src/main/res/raw/. Si elle change : relancer make-sound.js et donner un nouveau nom au canal
+    (MainActivity.CHANNEL), sinon les téléphones gardent l'ancien son. L'APK 4.3.4 est nécessaire pour le son
+    quand l'application est fermée ; la mise à jour .unimiso suffit pour le son application ouverte.
+
+FERMETURE AUTOMATIQUE
+    src/js/24-lock.js : après 5 minutes sans toucher (2, 5, 15 ou 30 au choix, par appareil), mot de passe ou
+    empreinte. La session et les envois continuent derrière l'écran ; redémarrer n'ouvre pas l'application.
 
 LIEN INTERNET (iPhone)
     node build.js --web   -> release/web (index.html sans aucun réglage de la mutuelle, sw.js, manifest,

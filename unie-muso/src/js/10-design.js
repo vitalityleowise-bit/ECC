@@ -49,9 +49,11 @@ const CARD_RIBBON = (() => {
     lines([-10, 250, 140, 190, 240, 290, 380, 176], [-10, 246, 146, 196, 240, 270, 380, 168], 5, 'r2') + '</svg>';
 })();
 function profilePhoto(m, cls) { return '<div class="' + cls + '">' + (m.photo ? '<img alt="Photo de ' + esc(memberName(m)) + '" src="' + esc(m.photo) + '">' : '<span>' + esc(initials(m)) + '</span>') + '</div>'; }
+/* Rien en retard : ni cotisation, ni amende, ni versement de prêt */
+function isUpToDate(s) { return !(s.reste + s.amendesDues) && !(s.loanDue && daysBetween(today(), s.loanDue.due) < 0); }
 function memberCard(m, s) {
-  const due = s.reste + s.amendesDues; const loanLate = !!(s.loanDue && daysBetween(today(), s.loanDue.due) < 0);
-  const ok = !due && !loanLate; const cls = ok ? 'is-ok' : 'is-late'; const mine = SESSION.type === 'member' && SESSION.code === m.code;
+  const due = s.reste + s.amendesDues;
+  const ok = isUpToDate(s); const cls = ok ? 'is-ok' : 'is-late'; const mine = SESSION.type === 'member' && SESSION.code === m.code;
   const nb = num(RULES.nb_cotisations_attendues); const paid = COT() ? Math.floor(s.total / COT() + 1e-9) : 0;
   const since = parseD(m.date_adhesion); const y = fiscalRange(today()).from.getFullYear();
   const flip = '<button class="kv" data-act="cardFlip" aria-label="' + L2('Retourner la carte', 'Vire kat la') + '">' + ic('vire') + '</button>';
@@ -111,7 +113,7 @@ PAGES.moncompte = function () {
     }).join('') + '</section>' : '') +
     '<div class="kpis k2">' + kpi(L2('Caisse Verte', 'Kès Vèt'), fmt(s.verte) + ' <small>HTG</small>', L2('mon épargne', 'epay mwen'), 'navy') + kpi(L2('Caisse Rouge', 'Kès Wouj'), fmt(s.rouge) + ' <small>HTG</small>', L2('solidarité', 'solidarite'), 'red') + '</div>' +
     '<div class="lis">' + ['asistan', 'mescotisations', 'monpret', 'meligibilite', 'mesannonces', 'monresume'].map(link).join('') +
-      '<button data-act="docOpen" data-id="mwen">' + ic('doc') + '<span>' + L2('Ma fiche de membre (PDF)', 'Fich manm mwen (PDF)') + '</span>' + ic('ch') + '</button></div>' + fingerprintRow() + watchRow() + '</section>' +
+      '<button data-act="docOpen" data-id="mwen">' + ic('doc') + '<span>' + L2('Ma fiche de membre (PDF)', 'Fich manm mwen (PDF)') + '</span>' + ic('ch') + '</button></div>' + fingerprintRow() + watchRow() + soundRow() + lockRow() + '</section>' +
     '<div class="pv-card-wrap">' + memberMeetingsPanel(m) + panel('Présences aux réunions', attendanceSummary(s)) + memberCommPanel(m) + '</div>';
 };
 /* « 17 h » / « 5è » */

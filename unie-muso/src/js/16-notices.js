@@ -82,6 +82,16 @@ function reminderPanel() {
 const NOTICE_KEY = 'uniemuso-li'; const HIDDEN = new Set();
 function readNotices() { return store.get(NOTICE_KEY, []); }
 function noticeRead(k) { const l = readNotices(); if (!l.includes(k)) store.rawSet(NOTICE_KEY, JSON.stringify(l.concat(k).slice(-200))); }
+/* « Vous êtes à jour » : même règle que la carte bleue ; une fois par mois, et après chaque cotisation enregistrée */
+function upToDateNotice(m) {
+  if (!m || m.statut === 'Inactif' || !cotsOf(m.code).length) return null;
+  if (ONLINE.who && ['members', 'cotisations', 'amendes_paid', 'prets', 'absences'].some((t2) => readMode(t2) && !ONLINE.ready[t2])) return null; // données pas encore toutes reçues
+  const s = dueNow(m.code); if (!isUpToDate(s)) return null;
+  return {
+    k: 'ajou' + monthKey(today()) + '-' + cotsOf(m.code).length, ti: L2('Vous êtes à jour dans la mutuelle', 'Ou ajou nan mityèl la'),
+    tx: s.totalAVerser > 0 ? L2('Vous n’avez aucun retard. Prochain paiement : ', 'Ou pa gen anyen an reta. Pwochen peman: ') + money(s.totalAVerser) + L2(' avant le ', ' anvan ') + dayMonth(nextMeeting()) + '.' : L2('Vous avez payé tout ce que vous deviez. Merci !', 'Ou peye tout sa ou te dwe. Mèsi!'),
+  };
+}
 /* Tout ce que cette personne n'a pas encore lu */
 function pendingNotices() {
   if (!SESSION || SESSION.type !== 'member') return []; const me = SESSION.code; const out = []; const read = readNotices(); const page = STATE.page;
@@ -97,15 +107,16 @@ function pendingNotices() {
   const old = Date.now() - 30 * 864e5;
   (DB.fiches || []).filter((f) => f.code === me && f.st !== 'tann' && Date.parse(f.dat || f.date) > old).reverse().forEach((f) => own(f.id + f.st, f.st === 'ok' ? L2('Votre fiche est acceptée', 'Fich ou a aksepte') : L2('Votre fiche est refusée', 'Fich ou a refize'), money(f.a) + (f.st === 'ok' ? '.' : ' : ' + slipReason(f) + '.'), () => { go('voyefich'); ACTIONS.slipOpen(f.id); }));
   if (page !== 'mesannonces') (DB.annonces || []).filter((a) => !(a.seen || []).includes(me)).sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(noticeView).forEach((a) => { const tx = String(a.texte || ''); out.push({ k: a.id, ti: a.titre, tx: tx.length > 110 ? tx.slice(0, 107).replace(/\s\S*$/, '') + '…' : tx, open: () => go('mesannonces') }); });
+  const ok = upToDateNotice(mb); if (ok) own(ok.k, ok.ti, ok.tx, () => go('mescotisations'));
   return out.filter((y) => !HIDDEN.has(y.k));
 }
 function showNotice() {
   const o = document.getElementById('pnt'); if (o) o.remove(); let list = []; try { list = pendingNotices(); } catch (e) { console.error('[UNIE-MUSO] notification', e); }
-  list = updateNotice().concat(list); const a = list[0]; if (!a) return; const more = list.length - 1;
+  list = updateNotice().concat(list, backupNotice()); const a = list[0]; if (!a) return; const more = list.length - 1;
   const d = document.createElement('div'); d.id = 'pnt'; d.setAttribute('role', 'status');
   d.innerHTML = logoImg('') + '<button type="button" class="pnb"><small>' + esc(musoName()) + (more ? ' · ' + L2('encore ' + more, 'gen ' + more + ' lòt') : '') + '</small><b data-raw>' + esc(a.ti) + '</b><span data-raw>' + esc(a.tx) + '</span></button><button type="button" class="pnx" aria-label="' + L2('Fermer', 'Fèmen') + '">×</button>';
-  document.body.append(d);
-  d.onclick = (e) => { const b = e.target.closest('.pnb'); if (!b && !e.target.closest('.pnx')) return; HIDDEN.add(a.k); d.remove(); if (b) a.open(); else showNotice(); };
+  document.body.append(d); chimeFor(list);
+  d.onclick = (e) => { const b = e.target.closest('.pnb'); if (!b && !e.target.closest('.pnx')) return; HIDDEN.add(a.k); d.remove(); if (b) a.open(); else { if (a.later) a.later(); showNotice(); } };
 }
 /* Chaque fois que l'application revient à l'écran, ce qui n'est pas lu revient aussi */
 let HID_AT = 0;

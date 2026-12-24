@@ -941,3 +941,8 @@ body:has(.ask) .msg-fab{display:none}
 .topbar .lang-switch{flex:none}.topbar .crumb{flex:0 1 auto;min-width:0}
 @media (max-width:480px){.topbar{gap:8px}.topbar .spacer{flex:1 1 0}.net-status{margin-right:0;flex:0 0 auto;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar .lang-switch button{padding:0 11px}}
 .mobile-topbar-btn{flex:none}
+/* Fermeture automatique : l'écran couvre tout, le reste devient invisible et inaccessible */
+#femen{position:fixed;inset:0;z-index:99999;background:#EEF3FB;display:grid;place-items:center;overflow:auto;padding:24px 18px}body.femen{overflow:hidden}body.femen>*:not(#femen){visibility:hidden!important}body.femen>*:not(#femen) *{visibility:hidden!important}
+.fmf{width:100%;max-width:360px;display:grid;gap:10px;justify-items:center;text-align:center}.fmf .fml{width:64px;height:64px;border-radius:50%;background:#fff;object-fit:contain;padding:4px}.fmf h2{margin:0;color:var(--navy);font-size:21px}.fmf p{margin:0;color:#4A5568;font-size:15px}
+.fmf label{justify-self:start;font-size:14px;font-weight:600;margin-top:8px}.fmf .pwd-row{width:100%}.fmf input{width:100%;font-size:16px;min-height:48px;padding:0 14px;border:1px solid #C8D7EF;border-radius:12px;background:#fff}.fmf .gwo{width:100%}.fmf .login-error{font-size:14px;margin:0}
+@media print{body.femen>*{display:none!important}}

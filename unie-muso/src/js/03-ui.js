@@ -162,6 +162,7 @@ function memberLogin(id, pwd) {
   return true;
 }
 function afterLogin() {
+  lockHide();
   store.rawSet(KEYS.session, JSON.stringify(SESSION));
   const role = currentRole();
   STATE.page = role === 'membre' || role === 'comite' ? 'moncompte' : 'dashboard';
@@ -450,8 +451,15 @@ function importBanner() {
 /* ---------- Notifications et alarmes ---------- */
 function canNotify() { return typeof Notification !== 'undefined'; }
 function notify(title, body) {
-  if (window.UnieNative && UnieNative.notify) { try { UnieNative.notify(title, body); return; } catch (_e) { /* */ } }
-  if (canNotify() && Notification.permission === 'granted') { try { new Notification(title, { body }); } catch (_e) { toast(title + ' — ' + body, 'warn'); } } else toast(title + ' — ' + body, 'warn');
+  const pc = hasNative() && nativePlatform() !== 'android'; const own = window.UnieNative && UnieNative.notify ? () => UnieNative.notify(title, body) : null;
+  if (own && !pc) {
+    try { own(); if (nativeSound()) CHIME.at = Date.now(); else playChime(); return; } catch (_e) { /* */ } // Android récent : la notification sonne elle-même
+  }
+  playChime();
+  // PC et navigateur : la notification reste muette, c'est la mélodie de l'application qui sonne
+  if (canNotify() && Notification.permission === 'granted') { try { const n = new Notification(title, { body, silent: soundOn() }); n.onclick = () => window.focus(); return; } catch (_e) { /* */ } }
+  if (own) try { own(); return; } catch (_e) { /* */ }
+  toast(LOCK.on ? title : title + ' — ' + body, 'warn');
 }
 function tryShowNotifications(atLogin) {
   if (!SESSION) return;

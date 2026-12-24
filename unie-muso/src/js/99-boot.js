@@ -14,7 +14,7 @@ function boot() {
   // La session gardée est effacée tout de suite : si l'empreinte est retirée ensuite, redémarrer ne doit pas ouvrir le compte
   if (SESSION && fingerLocks(SESSION)) { SESSION = null; try { localStorage.removeItem(KEYS.session); } catch (_e) { /* */ } }
   if (SESSION) STATE.page = currentRole() === 'membre' || currentRole() === 'comite' ? 'moncompte' : 'dashboard';
-  render();
+  render(); lockBoot();
   if (SESSION && typeof goOnline === 'function') goOnline();
   updateStarted();
   checkPendingImports();

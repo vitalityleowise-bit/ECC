@@ -485,7 +485,7 @@ PAGES.sauvegarde = function () {
     (native ? '<div class="banner soft"><span class="bt">Dossier des données</span><span class="num">' + esc(folder) + '</span><span class="muted">— enregistrement automatique à chaque modification + copie quotidienne dans « sauvegardes »</span>' +
       (UnieNative.openFolder ? '<div class="right"><button class="btn btn-sm" data-act="openFolder">Ouvrir le dossier</button></div>' : '') + '</div>'
       : '<div class="banner import"><span>Version navigateur : les données restent dans ce navigateur. Exportez régulièrement une sauvegarde, ou utilisez l’application Android / Windows qui enregistre automatiquement dans un dossier.</span></div>') +
-    '<div class="grid-2">' +
+    '<div class="grid-2">' + backupPanel() +
       panel('Partager avec les membres', '<p style="margin-top:0">Fichier <b>.unimiso</b> à envoyer sur WhatsApp : règles, documents et résumés du mois. Chaque membre reçoit ses propres données en se connectant avec son code.</p>' +
         '<p class="muted">Ce fichier ne contient <b>aucun</b> mot de passe et <b>aucune</b> information sur un membre.</p>' +
         '<button class="btn btn-accent" data-act="shareMembers">Partager (WhatsApp…)</button> <button class="btn" data-act="saveMembers">Enregistrer le fichier</button>') +
@@ -567,7 +567,7 @@ PAGES.parametres = function () {
         field('Active', '<label class="check"><input type="checkbox" name="on' + i + '"' + (a.on ? ' checked' : '') + '> oui</label>') +
         field('Minutes avant', input('min' + i, a.min, 'type="number" min="0" step="5"')) + field('Libellé', input('label' + i, a.label)) + '</div>').join('') +
       '<div style="margin-top:8px"><button type="button" class="btn btn-sm" data-act="alarmAdd">Ajouter une alarme</button> <button type="button" class="btn btn-sm" data-act="alarmTest">Tester une notification</button></div>' +
-      '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveAlarmes">' + t('save') + '</button></div></form>';
+      '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveAlarmes">' + t('save') + '</button></div></form>' + soundRow() + lockRow();
   }
   return pageHead('Outils', t('parametres'), 'Version ' + APP_VERSION) +
     fingerprintRow() + watchRow() + '<div class="tabs no-print">' + tabs.map((x) => '<button class="' + (x[0] === tab ? 'on' : '') + '" data-act="ptab" data-id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + body;

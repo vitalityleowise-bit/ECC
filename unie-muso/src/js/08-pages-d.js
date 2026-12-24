@@ -299,7 +299,7 @@ function memberUnread(code, kind) {
 /* À l'ouverture de « Mon compte », annonces et réponses sont marquées comme lues */
 function markMemberRead(code, kind) {
   // Marqué comme lu après l'affichage : la pastille reste visible pendant cette visite
-  clearTimeout(STATE.readTimer);
+  clearTimeout(STATE.readTimer); if (LOCK.on) return; // écran fermé : personne n'a lu
   STATE.readTimer = setTimeout(() => {
     if (!SESSION || SESSION.code !== code) return;
     let changed = false;

@@ -135,6 +135,19 @@ public class NativeBridge {
         AlarmReceiver.show(act, (int) (System.currentTimeMillis() % 100000), title, body);
     }
 
+    /** Son des notifications, application ouverte : au volume des notifications, muet si le téléphone est silencieux. */
+    @JavascriptInterface public void playSound() {
+        act.runOnUiThread(() -> {
+            try {
+                if (ringtone != null) ringtone.stop();
+                ringtone = android.media.RingtoneManager.getRingtone(act.getApplicationContext(), MainActivity.sound(act));
+                ringtone.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                ringtone.play();
+            } catch (Exception e) { /* sans son */ }
+        });
+    }
+    private android.media.Ringtone ringtone;
+
     /** Programme les rappels de réunion, même application fermée (reprogrammés au redémarrage). */
     @JavascriptInterface public int scheduleAlarms(String json) {
         try {

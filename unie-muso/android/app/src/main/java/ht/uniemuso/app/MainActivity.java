@@ -2,6 +2,8 @@ package ht.uniemuso.app;
 
 import android.Manifest;
 import android.app.NotificationChannel;
+import android.media.AudioAttributes;
+import android.content.Context;
 import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.Intent;
@@ -34,7 +36,9 @@ import java.nio.charset.StandardCharsets;
 
 /** Fenêtre unique : l'application HTML UNIE-MUSO dans une WebView, avec le pont natif « UnieNative ». */
 public class MainActivity extends FragmentActivity {
-    static final String CHANNEL = "uniemuso-rappels";
+    static final String CHANNEL = "uniemuso-son-1";
+    static final String OLD_CHANNEL = "uniemuso-rappels";
+    static final long[] BUZZ = {0, 180, 120, 260};
     private static final int REQ_FILE = 41;
     private static final String PAGE = "https://" + WebViewAssetLoader.DEFAULT_DOMAIN + "/assets/UNIE-MUSO.html";
     private WebView web;
@@ -49,7 +53,7 @@ public class MainActivity extends FragmentActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        createChannel();
+        createChannel(this);
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -181,11 +185,20 @@ public class MainActivity extends FragmentActivity {
         });
     }
 
-    private void createChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "UNIE-MUSO", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Anons, reyinyon, prè ak fich / Annonces, réunions, prêts et fiches");
-            getSystemService(NotificationManager.class).createNotificationChannel(ch);
-        }
+    /** Canal des notifications, avec le son de l'application. Le son d'un canal ne change plus après sa création : d'où un nouveau nom. */
+    static void createChannel(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm.getNotificationChannel(CHANNEL) != null) return;
+        NotificationChannel old = nm.getNotificationChannel(OLD_CHANNEL);
+        // Une personne qui avait bloqué les notifications garde son choix
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "UNIE-MUSO", old != null ? old.getImportance() : NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Anons, reyinyon, prè ak fich / Annonces, réunions, prêts et fiches");
+        ch.setSound(sound(c), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        ch.enableVibration(true);
+        ch.setVibrationPattern(BUZZ);
+        nm.createNotificationChannel(ch);
+        if (old != null) nm.deleteNotificationChannel(OLD_CHANNEL);
     }
+    static Uri sound(Context c) { return Uri.parse("android.resource://" + c.getPackageName() + "/raw/son_notifikasyon"); }
 }
