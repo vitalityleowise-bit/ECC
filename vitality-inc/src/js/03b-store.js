@@ -56,7 +56,7 @@ function download(name, content, type) {
 }
 /* Yon fichye pou moun nan: pataj sou telefòn, dosye sou Windows, telechajman nan navigatè */
 function giveFile(name, content, type) {
-  if (NB()) { const r = String(NB().shareFile(name, bytesB64(textBytes(content)), type || 'application/octet-stream')); if (r.startsWith('ERR:')) toast(r.slice(4), true); return !r.startsWith('ERR:'); }
+  if (NB()) { const r = String(NB().shareFile(name, bytesB64(content instanceof Uint8Array ? content : textBytes(content)), type || 'application/octet-stream')); if (r.startsWith('ERR:')) toast(r.slice(4), true); return !r.startsWith('ERR:'); }
   download(name, content, type); return true;
 }
 async function exportBackup() {

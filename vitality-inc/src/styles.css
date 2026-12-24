@@ -204,6 +204,7 @@ input.in:focus, select.in:focus, textarea.in:focus { outline: 2px solid rgba(201
 .todo .lv2 .todo-m svg { background: var(--gold-050); color: var(--gold-700); }
 .todo b, .steps b { display: block; font-size: 14px; }
 .todo small, .steps small { color: var(--ink-2); font-size: 12.5px; line-height: 1.45; display: block; }
+.aff-kat { width: 100%; display: block; border-radius: 12px; }
 .maj-card { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-left: 4px solid var(--gold); }
 .maj-card .tx { flex: 1; min-width: 0; }
 .maj-card b { display: block; font-size: 14px; }

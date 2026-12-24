@@ -95,13 +95,14 @@ PAGES.client = {
     el.innerHTML = '<div class="grid g4 mb">' + kpi('Plan', esc(p.name || '—'), c.members + ' manm · ' + money(p.monthly || 0) + '/mwa', 'gold') + kpi('Total fakti', money(invs.filter((i) => i.status !== 'anile').reduce((t, i) => t + i.net, 0)), invs.length + ' fakti') + kpi('Total peye', money(pays.reduce((t, x) => t + x.amount, 0)), pays.length + ' peman', 'blue') + kpi('Rete pou peye', money(clientDue(DB, c.id)), c.freeMonths ? c.freeMonths + ' mwa gratis ki rete' : 'Pa gen mwa gratis', clientDue(DB, c.id) ? 'red' : '') + '</div>' +
       '<div class="grid g2 mb"><div class="card"><div class="card-h"><h3>Enfòmasyon</h3><div class="sp"></div>' + clTag(c) + '</div><div class="card-b" style="line-height:1.9">' +
       [['Kòd', c.code], ['Komin', c.commune], ['Kontak', c.contact], ['Telefòn', c.phone], ['Kòmansman', dlong(c.startDate)], ['Pou rele', c.follow ? dlong(c.follow) : ''], ['Afilye', aff ? aff.code + ' · ' + aff.name : '—']].map(([k, v]) => '<div><span class="muted" style="display:inline-block;width:110px">' + k + '</span><b>' + esc(v || '—') + '</b></div>').join('') + (c.notes ? '<div class="note mt">' + esc(c.notes) + '</div>' : '') + '</div></div>' +
-      '<div class="card"><div class="card-h"><h3>Rekòmandasyon</h3></div><div class="card-b">' + (asAff ? '<p style="margin:0 0 8px">Kòd MUSO sa a: <span class="pill" style="font-size:14px">' + esc(asAff.code) + '</span></p><p class="muted" style="margin:0">Chak MUSO li voye ki peye enstalasyon an = 1 mwa antretyen gratis.</p>' : '<p class="muted" style="margin:0 0 10px">MUSO sa a poko gen kòd rekòmandasyon. Ba l youn pou l ka voye lòt MUSO epi jwenn mwa gratis.</p><button class="btn gold" id="mk-aff">Kreye kòd rekòmandasyon</button>') +
+      '<div class="card"><div class="card-h"><h3>Rekòmandasyon</h3></div><div class="card-b">' + (asAff ? '<p style="margin:0 0 8px">Kòd MUSO sa a: <span class="pill" style="font-size:14px">' + esc(asAff.code) + '</span></p><p class="muted" style="margin:0">Chak MUSO li voye ki peye enstalasyon an = 1 mwa antretyen gratis.</p><button class="btn sm mt" id="aff-kat">Kat afilye</button>' : '<p class="muted" style="margin:0 0 10px">MUSO sa a poko gen kòd rekòmandasyon. Ba l youn pou l ka voye lòt MUSO epi jwenn mwa gratis.</p><button class="btn gold" id="mk-aff">Kreye kòd rekòmandasyon</button>') +
       (!hasInstall ? '<div class="note mt">Pa gen fakti enstalasyon. <a href="#" id="mk-inst">Fè l kounya →</a></div>' : '') + '</div></div></div>' +
       '<div class="card mb" id="cl-inv"><div class="card-h"><h3>Fakti</h3></div>' + table([{ h: 'No', f: (i) => '<span class="pill">' + esc(i.no) + '</span>' }, { h: 'Dat', f: (i) => dfmt(i.date) }, { h: 'Kalite', f: (i) => esc(KIND_LABEL[i.kind]) + (i.period ? ' · ' + monthLabel(i.period) : '') }, { h: 'Montan', r: 1, f: (i) => money(i.net, false) }, { h: 'Rete', r: 1, f: (i) => money(dueOn(DB, i), false) }, { h: 'Estati', f: invTag }], invs, { click: 1, empty: 'Pa gen fakti' }) + '</div>';
     el.insertAdjacentHTML('beforeend', clientCare(c)); bindClientCare(el, c);
     bindRows($('#cl-inv', el), invs, showInvoice);
     const A = { edit: () => formClient(c), wa: () => waChoice(c), rel: () => printStatement(c), inv: () => formInvoice(c.id), pay: () => formPayment(c.id) };
     $$('[data-a]', top).forEach((b) => b.addEventListener('click', () => A[b.dataset.a]()));
+    const kt = $('#aff-kat'); if (kt) kt.addEventListener('click', () => showAffCard(asAff));
     const ma = $('#mk-aff'); if (ma) ma.addEventListener('click', () => { try { const a = tx(() => addAffiliate(DB, { name: c.name, type: 'muso', clientId: c.id, phone: c.phone, commune: c.commune })); toast('Kòd ' + a.code + ' kreye'); render(); } catch (e) { toast(e.message, true); } });
     const mi = $('#mk-inst'); if (mi) mi.addEventListener('click', (e) => { e.preventDefault(); try { const inv = tx(() => installInvoice(DB, c.id, today())); render(); showInvoice(inv); } catch (er) { toast(er.message, true); } });
   },
@@ -248,21 +249,21 @@ function formAffiliate(a) {
     { k: 'commune', label: 'Komin', val: a.commune },
     { k: 'date', label: 'Dat enskripsyon', type: 'date', val: a.date || today() },
     { k: 'notes', label: 'Nòt', type: 'textarea', val: a.notes, full: 1 },
-  ], submit: (v) => { if (isNew) return addAffiliate(DB, v); if (v.type === 'muso' && !client(DB, v.clientId)) throw new Error('Chwazi MUSO kliyan an'); Object.assign(a, v, { clientId: v.type === 'muso' ? v.clientId : '' }); return a; }, msg: (r) => (isNew ? 'Afilye ' + r.code + ' kreye' : 'Modifye') });
+  ], submit: (v) => { if (isNew) return addAffiliate(DB, v); if (v.type === 'muso' && !client(DB, v.clientId)) throw new Error('Chwazi MUSO kliyan an'); Object.assign(a, v, { clientId: v.type === 'muso' ? v.clientId : '' }); return a; }, done: (r) => { if (isNew) PAGES.affiliates.tab = 'aff'; render(); if (isNew) showAffCard(r); }, msg: (r) => (isNew ? 'Afilye ' + r.code + ' kreye' : 'Modifye') });
 }
 PAGES.affiliates = {
   title: () => 'Afilyasyon', crumb: () => 'VITALITY SERVICE MUSO · ' + vset(DB).aff.rate1 + ' % / ' + vset(DB).aff.rate2 + ' % apati ' + vset(DB).aff.from + 'yèm MUSO',
   render(el, top) {
     top.innerHTML = '<button class="btn" data-a="csv">' + ic('dl') + 'CSV</button><button class="btn pri" data-a="new">' + ic('plus') + 'Nouvo afilye</button>';
-    const tab = PAGES.affiliates.tab || 'com'; const ks = DB.vsm.commissions.filter((k) => !k.cancelled);
-    const due = ks.filter((k) => k.status === 'pou peye'); const yr = today().slice(0, 4);
+    const ks = DB.vsm.commissions.filter((k) => !k.cancelled);
+    const due = ks.filter((k) => k.status === 'pou peye'); const tab = PAGES.affiliates.tab || (due.length ? 'com' : 'aff'); const yr = today().slice(0, 4);
     const tabs = '<div class="tabs"><button data-t="com" class="' + (tab === 'com' ? 'on' : '') + '">Komisyon (' + due.length + ' pou peye)</button><button data-t="aff" class="' + (tab === 'aff' ? 'on' : '') + '">Afilye yo (' + DB.vsm.affiliates.length + ')</button></div>';
     let body;
     if (tab === 'aff') {
       const rows = DB.vsm.affiliates;
       body = '<div class="card">' + table([{ h: 'Kòd', f: (a) => '<span class="pill">' + esc(a.code) + '</span>' }, { h: 'Non', f: (a) => '<b>' + esc(a.name) + '</b>' + (a.type === 'muso' ? ' <span class="tag part">MUSO kliyan</span>' : '') }, { h: 'Telefòn', k: 'phone' },
-        { h: 'MUSO voye', r: 1, f: (a) => DB.vsm.clients.filter((c) => c.affId === a.id).length }, { h: yr, r: 1, f: (a) => ks.filter((k) => k.affId === a.id && k.date.slice(0, 4) === yr).length }, { h: 'Touche', r: 1, f: (a) => (a.type === 'muso' ? ks.filter((k) => k.affId === a.id).length + ' mwa' : money(ks.filter((k) => k.affId === a.id && k.status === 'peye').reduce((t, k) => t + k.amount, 0), false)) }, { h: 'Pou peye', r: 1, f: (a) => money(due.filter((k) => k.affId === a.id).reduce((t, k) => t + k.amount, 0), false) }],
-      rows, { click: 1, empty: 'Pa gen afilye ankò' }) + '</div>';
+        { h: 'MUSO voye', r: 1, f: (a) => DB.vsm.clients.filter((c) => c.affId === a.id).length }, { h: yr, r: 1, f: (a) => ks.filter((k) => k.affId === a.id && k.date.slice(0, 4) === yr).length }, { h: 'Touche', r: 1, f: (a) => (a.type === 'muso' ? ks.filter((k) => k.affId === a.id).length + ' mwa' : money(ks.filter((k) => k.affId === a.id && k.status === 'peye').reduce((t, k) => t + k.amount, 0), false)) }, { h: 'Pou peye', r: 1, f: (a) => money(due.filter((k) => k.affId === a.id).reduce((t, k) => t + k.amount, 0), false) }, { h: 'Kat', f: (a) => '<button class="btn sm pri" data-kat="' + a.id + '">Kat afilye</button>' }],
+      rows, { click: 1, empty: 'Pa gen afilye ankò', emptySub: ' Peze « Nouvo afilye »: aplikasyon an ap ba l yon kòd ak yon kat.' }) + '</div>';
     } else {
       const rows = ks.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
       body = '<div class="grid g3 mb">' + kpi('Pou peye', money(due.reduce((t, k) => t + k.amount, 0)), due.filter((k) => k.dueDate < today()).length + ' depase 7 jou', due.length ? 'red' : '') + kpi('Peye ' + yr, money(ks.filter((k) => k.status === 'peye' && (k.paidDate || '').slice(0, 4) === yr).reduce((t, k) => t + k.amount, 0)), 'Kach, MonCash, NatCash', 'blue') + kpi('Mwa gratis bay', String(ks.filter((k) => k.reward === 'month').length), 'MUSO kliyan ki rekòmande', 'gold') + '</div>' +
@@ -273,6 +274,7 @@ PAGES.affiliates = {
     el.innerHTML = tabs + body;
     $$('[data-t]', el).forEach((b) => b.addEventListener('click', () => { PAGES.affiliates.tab = b.dataset.t; render(); }));
     if (tab === 'aff') bindRows(el, DB.vsm.affiliates, formAffiliate);
+    $$('[data-kat]', el).forEach((b) => b.addEventListener('click', () => showAffCard(affiliate(DB, b.dataset.kat))));
     $$('[data-pay]', el).forEach((b) => b.addEventListener('click', () => {
       const k = DB.vsm.commissions.find((x) => x.id === b.dataset.pay); const a = affiliate(DB, k.affId);
       openForm({ title: 'Peye komisyon ' + a.code, note: money(k.amount) + ' pou ' + esc(a.name) + (a.payTo ? ' · ' + esc(a.payTo) : ''), fields: [{ k: 'method', label: 'Kijan', type: 'select', opts: treasuryOpts(), val: '5121' }, { k: 'date', label: 'Dat', type: 'date', val: today() }, { k: 'ref', label: 'Referans tranzaksyon' }],
