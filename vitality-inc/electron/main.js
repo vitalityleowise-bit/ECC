@@ -15,6 +15,7 @@ let quitting = false;
 let told = false;
 let timers = [];
 
+app.commandLine.appendSwitch('disable-component-update'); // aplikasyon an pa chèche anyen kay Google poukont li
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 function folder(sub) { const d = path.join(app.getPath('documents'), NAME, sub || ''); fs.mkdirSync(d, { recursive: true }); return d; }
@@ -72,8 +73,10 @@ else {
     const root = path.join(__dirname, 'app');
     protocol.handle('app', (req) => { const f = path.normalize(path.join(root, decodeURIComponent(new URL(req.url).pathname))); return f.startsWith(root + path.sep) ? net.fetch(pathToFileURL(f).toString()) : new Response('', { status: 403 }); });
     session.defaultSession.setPermissionRequestHandler((_w, p, cb) => cb(p === 'clipboard-sanitized-write'));
+    session.defaultSession.setSpellCheckerEnabled(false);
     createWindow(); createTray(); schedule(); setInterval(schedule, 6 * 3600000);
-    if (app.isPackaged) try { app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] }); } catch (_e) { /* pa posib isit la */ }
+    // Yon sèl fichye .exe dekonprese nan yon dosye pwovizwa: se orijinal la ki pou louvri ak Windows
+    if (app.isPackaged) try { app.setLoginItemSettings({ openAtLogin: true, path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath, args: ['--hidden'] }); } catch (_e) { /* pa posib isit la */ }
   }).catch((e) => dialog.showErrorBox('VITALITY INC.', String(e)));
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => { /* rete bò revèy la */ });
