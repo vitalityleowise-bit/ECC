@@ -62,7 +62,7 @@ const ASK = [
   ['reta', ['reta'], 'kot konbyen gen', (m) => { if (!m) return ASK_NOACC(); const s = memberStats(m.code); return s.reste ? askP('Oui. Il manque ' + money(s.reste) + ' de cotisation, soit ' + askMonths(s.moisRetard) + '.', 'Wi. Ou manke ' + money(s.reste) + ' nan kotizasyon, sa fè ' + askMonths(s.moisRetard) + '.') : askP('Non, vos cotisations sont à jour.', 'Non, kotizasyon ou yo a jou.'); }],
   ['amand', ['amand'], 'dwe konbyen peye reta prezans gen', (m) => {
     const R = askRows([[L2('Absence à une réunion', 'Absans nan reyinyon'), fmt(RULES.amende_absence)], [L2('Retard à une réunion', 'Reta nan reyinyon'), fmt(RULES.amende_retard_reunion)], [L2('Cotisation en retard', 'Kotizasyon an reta'), fmt(RULES.amende_cot_retard)], [L2('Prêt en retard, par mois', 'Prè an reta, pa mwa'), fmt(RULES.penalite_pret_pct) + ' %']]);
-    if (!m) return R; const s = memberStats(m.code); return (s.amendesDues ? askP('Vous devez ' + money(s.amendesDues) + ' d’amendes.', 'Ou dwe ' + money(s.amendesDues) + ' amand.') : askP('Vous n’avez pas d’amende à payer.', 'Ou pa gen amand pou peye.')) + askP('Les montants :', 'Men montan yo:') + R;
+    if (!m) return R; const s = memberStats(m.code); return (s.amendesDues ? askP('Vous devez ' + money(s.amendesDues) + ' d’amendes.', 'Ou dwe ' + money(s.amendesDues) + ' amand.') + askRows(fineRows(s).map((x) => [x[0], fmt(x[1])])) : askP('Vous n’avez pas d’amende à payer.', 'Ou pa gen amand pou peye.')) + askP('Les montants :', 'Men montan yo:') + R;
   }],
   ['vesman', ['vesman'], 'pre kile dwe rete limit peye konbyen', (m) => {
     if (!m) return ASK_NOACC(); const p = activeLoan(m.code); if (!p) return askP('Vous n’avez pas de prêt en cours.', 'Ou pa gen prè an kou.') + askGo('meligibilite');

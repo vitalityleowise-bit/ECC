@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.3.5 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.3.6 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -119,6 +119,10 @@ SON DES NOTIFICATIONS
 FERMETURE AUTOMATIQUE
     src/js/24-lock.js : après 5 minutes sans toucher (2, 5, 15 ou 30 au choix, par appareil), mot de passe ou
     empreinte. La session et les envois continuent derrière l'écran ; redémarrer n'ouvre pas l'application.
+
+AMENDES
+    src/js/25-fines.js : détail par motif (cotisation, retard, absence). Elles ne comptent que pour un mois avec
+    feuille de présence et quorum ; sinon un bandeau liste ces mois au trésorier. « Pas de réunion » : SETTINGS.nomeet.
 
 LIEN INTERNET (iPhone)
     node build.js --web   -> release/web (index.html sans aucun réglage de la mutuelle, sw.js, manifest,

@@ -75,7 +75,7 @@ PAGES.dashboard = function () {
   const late = DB.members.filter((m) => m.statut !== 'Inactif').map((m) => memberStats(m.code)).filter((s) => s.reste > 0);
   const pending = DB.demandes_pret.filter((d) => d.statut === 'En attente');
   const unnamed = DB.members.filter((m) => !m.nom).length;
-  return meetingBanner() +
+  return meetingBanner() + fineBanner() +
     (unnamed ? '<div class="banner soft"><span class="bt">' + unnamed + ' membre(s) sans nom.</span><span>Importez votre sauvegarde ou complétez les fiches dans « Membres ».</span><div class="right"><button class="btn btn-sm" data-go="membres">Ouvrir Membres</button></div></div>' : '') +
     pageHead('Gestion', t('dashboard'), 'Situation au ' + esc(fmtD(today())) + ' · exercice ' + esc(fiscalLabel())) +
     '<div class="kpis">' +
@@ -138,7 +138,7 @@ function memberSheet(code) {
         '<tr><td>Total</td><td class="n">' + fmt(s.verte) + '</td><td class="n">' + fmt(s.rouge) + '</td><td class="n">' + fmt(s.total) + '</td><td></td></tr>'), { flush: true }) +
     '</div><div>' +
       '<div class="kpis" style="grid-template-columns:1fr 1fr">' + kpi('Versé', fmt(s.total), 'attendu ' + fmt(s.attendu), 'green') + kpi('Reste dû', fmt(s.reste), s.statut, s.reste ? 'red' : 'green') +
-        kpi('Amendes dues', fmt(s.amendesDues), 'payées ' + fmt(s.amendesPaid) + cotLateDetail(s), 'orange') + kpi('Grille (auto)', fmt(sc.auto) + ' <small>/' + sc.autoMax + '</small>', '+ appréciation du comité /' + GRILLE.pts_comite, 'navy') + '</div>' +
+        kpi('Amendes dues', fmt(s.amendesDues), 'payées ' + fmt(s.amendesPaid) + '<div class="kt3 fnd">' + fineDetail(s) + '</div>' + cotLateDetail(s), 'orange') + kpi('Grille (auto)', fmt(sc.auto) + ' <small>/' + sc.autoMax + '</small>', '+ appréciation du comité /' + GRILLE.pts_comite, 'navy') + '</div>' +
       panel('Présences', attendanceSummary(s)) +
       panel('Prêt en cours', loan ? '<dl class="dl"><dt>Capital</dt><dd class="num">' + money(loan.capital) + '</dd><dt>Remboursé</dt><dd class="num">' + money(lt.rembourse) + '</dd>' +
         '<dt>Reste</dt><dd class="num">' + money(lt.reste) + '</dd><dt>Mensualités</dt><dd class="num">' + lt.nbPaid + ' / ' + lt.nb + '</dd></dl>' +
@@ -363,22 +363,22 @@ ACTIONS.amendeDel = (i) => confirmBox('Supprimer l’amende', 'Supprimer cette a
 /* ---------- Prévisions (prochaine réunion) ---------- */
 PAGES.previsions = function () {
   const d = nextMeeting();
-  const rows = []; const tot = { verse: 0, reste: 0, ar: 0, ab: 0, pret: 0, cot: 0, all: 0 };
+  const rows = []; const tot = { verse: 0, reste: 0, ar: 0, re: 0, ab: 0, pret: 0, cot: 0, all: 0 };
   DB.members.filter((m) => m.statut !== 'Inactif').sort(sortByCode).forEach((m) => {
     const s = memberStats(m.code);
     const pret = s.loanDue ? s.loanDue.du : 0;
-    // Les amendes déjà payées sont déduites d'abord des amendes de retard, puis des absences
-    const paidLeft = s.amendesPaid; const ar = Math.max(0, s.amendeRetard - paidLeft); const ab = Math.max(0, s.amendeAbs - Math.max(0, paidLeft - s.amendeRetard));
-    tot.verse += s.total; tot.reste += s.reste; tot.ar += ar; tot.ab += ab; tot.pret += pret; tot.cot += s.cotMois; tot.all += s.totalAVerser;
+    // Les amendes déjà payées sont déduites d'abord de la cotisation, puis des retards, puis des absences
+    const f = fineParts(s); const ar = f.cot; const re = f.ret; const ab = f.abs;
+    tot.verse += s.total; tot.reste += s.reste; tot.ar += ar; tot.re += re; tot.ab += ab; tot.pret += pret; tot.cot += s.cotMois; tot.all += s.totalAVerser;
     rows.push('<tr class="clickable" data-act="openMember" data-id="' + m.code + '"><td class="code">' + m.code + '</td><td>' + esc(memberName(m)) + '</td>' +
       '<td class="n">' + fmt(s.total) + '</td><td class="n">' + fmt(s.reste) + '</td><td>' + statusBadge(s.statut) + '</td>' +
-      '<td class="n">' + fmt(ar) + '</td><td class="n">' + fmt(ab) + ' <span class="muted">(' + s.absentDates.length + ')</span></td><td class="n">' + fmt(pret) + '</td>' +
+      '<td class="n">' + fmt(ar) + '</td><td class="n">' + fmt(re) + '</td><td class="n">' + fmt(ab) + ' <span class="muted">(' + s.absentDates.length + ')</span></td><td class="n">' + fmt(pret) + '</td>' +
       '<td class="n">' + fmt(s.cotMois) + '</td><td class="n"><b>' + fmt(s.totalAVerser) + '</b></td></tr>');
   });
-  return meetingBanner() + pageHead('Gestion', t('previsions'), 'Réunion du ' + esc(longDate(d)) + ' · attendu à jour : ' + RULES.nb_cotisations_attendues + ' × ' + fmt(COT()) + ' = ' + money(RULES.nb_cotisations_attendues * COT()),
+  return meetingBanner() + fineBanner() + pageHead('Gestion', t('previsions'), 'Réunion du ' + esc(longDate(d)) + ' · attendu à jour : ' + RULES.nb_cotisations_attendues + ' × ' + fmt(COT()) + ' = ' + money(RULES.nb_cotisations_attendues * COT()),
     (canEdit() ? '<button class="btn" data-act="attendanceSheet">Feuille de présence</button><button class="btn" data-act="adjustMonths" data-id="-1">− 1 mois</button><button class="btn btn-accent" data-act="adjustMonths" data-id="1">Ajuster nb mois (+1)</button>' : '') + '<button class="btn" onclick="window.print()">' + t('print') + '</button>') +
-    '<section class="panel">' + table(['Code', 'Membre', ['Versé', 'n'], ['Reste dû', 'n'], 'Statut', ['Amende retard cot.', 'n'], ['Amende absences', 'n'], ['Remb. prêt', 'n'], ['Cotisation du mois', 'n'], ['Total à verser', 'n']], rows,
-      '<tr><td colspan="2">Totaux</td><td class="n">' + fmt(tot.verse) + '</td><td class="n">' + fmt(tot.reste) + '</td><td></td><td class="n">' + fmt(tot.ar) + '</td><td class="n">' + fmt(tot.ab) + '</td><td class="n">' + fmt(tot.pret) + '</td><td class="n">' + fmt(tot.cot) + '</td><td class="n">' + fmt(tot.all) + '</td></tr>') +
+    '<section class="panel">' + table(['Code', 'Membre', ['Versé', 'n'], ['Reste dû', 'n'], 'Statut', ['Amende retard cot.', 'n'], ['Amende retard réunion', 'n'], ['Amende absences', 'n'], ['Remb. prêt', 'n'], ['Cotisation du mois', 'n'], ['Total à verser', 'n']], rows,
+      '<tr><td colspan="2">Totaux</td><td class="n">' + fmt(tot.verse) + '</td><td class="n">' + fmt(tot.reste) + '</td><td></td><td class="n">' + fmt(tot.ar) + '</td><td class="n">' + fmt(tot.re) + '</td><td class="n">' + fmt(tot.ab) + '</td><td class="n">' + fmt(tot.pret) + '</td><td class="n">' + fmt(tot.cot) + '</td><td class="n">' + fmt(tot.all) + '</td></tr>') +
     '<div class="section-note">Règlement interne : ' + money(RULES.amende_cot_retard) + ' par cotisation mensuelle versée en retard · ' + money(RULES.amende_absence) + ' par absence non motivée · ' + money(RULES.amende_retard_reunion) + ' par retard à la réunion (montants modifiables dans Paramètres). Les amendes déjà encaissées sont déduites. Après chaque réunion, faites la feuille de présence puis cliquez « Ajuster nb mois (+1) ».</div></section>';
 };
 ACTIONS.adjustMonths = (delta) => {
