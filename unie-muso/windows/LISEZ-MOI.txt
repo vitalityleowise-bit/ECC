@@ -33,7 +33,7 @@ DEUX FAÇONS D'UTILISER UNIE-MUSO SUR PC
 
 PREMIÈRE CONNEXION
 ------------------
-   Identifiant : admin        Mot de passe : admin
+   Identifiant et mot de passe : ceux remis par VITALITY SERVICE MUSO.
    Changez ce mot de passe dans Paramètres > Comptes de gestion.
    Les membres se connectent avec leur code (ex. M004) et leur mot de passe.
 

@@ -554,11 +554,11 @@ PAGES.parametres = function () {
     body = updatePanel() + onlineSettingsHTML();
   } else if (tab === 'comptes') {
     body = '<section class="panel"><div class="toolbar"><button class="btn btn-sm btn-primary" data-act="userEdit">Ajouter un compte</button></div>' +
-      table(['Identifiant', 'Nom complet', 'Fonction', 'Rôle', ''], Object.keys(USERS).map((k) => '<tr><td class="code">' + esc(k) + '</td><td>' + esc(USERS[k].fullname) + '</td><td>' + esc(USERS[k].position || '') + '</td><td>' + esc(USERS[k].role) + '</td>' +
+      table(['Identifiant', 'Nom complet', 'Fonction', 'Rôle', ''], Object.keys(USERS).map((k) => '<tr><td class="code">' + esc(accountLabel(k)) + '</td><td>' + esc(USERS[k].fullname) + '</td><td>' + esc(USERS[k].position || '') + '</td><td>' + esc(USERS[k].role === 'admin' ? 'Administrateur' : USERS[k].role) + '</td>' +
         '<td class="act"><button class="btn btn-sm" data-act="userEdit" data-id="' + esc(k) + '">' + t('edit') + '</button>' + (k !== SESSION.id ? '<button class="btn btn-sm btn-danger" data-act="userDel" data-id="' + esc(k) + '">' + t('del') + '</button>' : '') + '</td></tr>')) +
-      '<div class="section-note">Changez le mot de passe « admin » par défaut. Ce compte n’est jamais inclus dans le fichier partagé avec les membres.</div></section>' +
+      '<div class="section-note">Changez le mot de passe d’origine du trésorier. Ce compte n’est jamais inclus dans le fichier partagé avec les membres.</div></section>' +
       '<form class="panel"><div class="panel-head"><h2>Personnes autorisées à modifier</h2></div><div class="panel-body">' +
-      '<p style="margin-top:0">Cotisations, prêts, dépenses : seuls le trésorier (compte admin) et les membres du comité cochés ici peuvent les modifier. Ils se connectent avec leur code membre et leur mot de passe du portail. Le ou la secrétaire programme les réunions et pointe les présences sans être coché.</p>' +
+      '<p style="margin-top:0">Cotisations, prêts, dépenses : seuls le trésorier (compte principal) et les membres du comité cochés ici peuvent les modifier. Ils se connectent avec leur code membre et leur mot de passe du portail. Le ou la secrétaire programme les réunions et pointe les présences sans être coché.</p>' +
       (DB.members.filter((m) => m.is_comite).sort(sortByCode).map((m) => '<label class="check" style="display:flex;margin-bottom:8px"><input type="checkbox" name="ed_' + m.code + '"' + (editorCodes().includes(m.code) ? ' checked' : '') + '> ' + esc(m.code + ' — ' + memberName(m) + (m.comite_poste ? ' (' + m.comite_poste + ')' : '')) + '</label>').join('') || '<span class="muted">Aucun membre du comité (onglet « Accès portail des membres »).</span>') +
       '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveEditor">' + t('save') + '</button></div></form>';
   } else {
@@ -570,7 +570,7 @@ PAGES.parametres = function () {
       '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveAlarmes">' + t('save') + '</button></div></form>' + soundRow() + lockRow();
   }
   return pageHead('Outils', t('parametres'), 'Version ' + APP_VERSION) +
-    fingerprintRow() + watchRow() + '<div class="tabs no-print">' + tabs.map((x) => '<button class="' + (x[0] === tab ? 'on' : '') + '" data-act="ptab" data-id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + body;
+    fingerprintRow() + watchRow() + thoughtRow() + '<div class="tabs no-print">' + tabs.map((x) => '<button class="' + (x[0] === tab ? 'on' : '') + '" data-act="ptab" data-id="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + body;
 };
 function formOf(el) { return formData(el.closest('form')); }
 ACTIONS.ptab = (id) => { STATE.ptab = id; render(); };
@@ -615,8 +615,8 @@ ACTIONS.clearPwds = () => confirmBox('Effacer tous les mots de passe',
 ACTIONS.userEdit = (id) => {
   const u = id ? USERS[id] : { role: 'admin', fullname: '', position: '', pwd: '' };
   openModal({
-    title: id ? 'Compte ' + id : 'Nouveau compte', submit: t('save'),
-    body: '<div class="form-grid">' + field('Identifiant', input('id', id || '', id ? 'readonly' : 'required autocapitalize="off"')) + field('Rôle', select('role', [{ v: 'admin', l: 'Administrateur' }], 'admin')) +
+    title: id ? (id === 'admin' && ADMIN_ID ? accountLabel(id) : 'Compte ' + id) : 'Nouveau compte', submit: t('save'),
+    body: '<div class="form-grid">' + field('Identifiant', input('id', id ? accountLabel(id) : '', id ? 'readonly' : 'required autocapitalize="off"')) + field('Rôle', select('role', [{ v: 'admin', l: 'Administrateur' }], 'admin')) +
       field('Nom complet', input('fullname', u.fullname)) + field('Fonction', input('position', u.position)) +
       field('Membre correspondant', select('member_code', [{ v: '', l: 'Aucun' }].concat(memberOptions()), u.member_code || ''), '', 'Empêche cette personne de noter ou décider sa propre demande de crédit.') +
       field('Mot de passe', input('pwd', u.pwd, 'required autocapitalize="off"')) + '</div>',

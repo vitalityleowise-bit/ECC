@@ -111,9 +111,9 @@ PAGES.moncompte = function () {
       return '<div class="fr"><div><b>' + esc(firstLast(d.code_membre)) + '</b><small>#' + d.id + ', ' + money(d.montant_demande) + '</small></div><button class="btn btn-sm' + (n === undefined ? ' btn-accent' : '') + '" data-act="demEval" data-id="' + d.id + '">' +
         (n === undefined ? L2('Donner ma note', 'Bay nòt mwen') : fmt(n) + '/' + GRILLE.pts_comite) + '</button></div>';
     }).join('') + '</section>' : '') +
-    '<div class="kpis k2">' + kpi(L2('Caisse Verte', 'Kès Vèt'), fmt(s.verte) + ' <small>HTG</small>', L2('mon épargne', 'epay mwen'), 'navy') + kpi(L2('Caisse Rouge', 'Kès Wouj'), fmt(s.rouge) + ' <small>HTG</small>', L2('solidarité', 'solidarite'), 'red') + '</div>' +
+    thoughtTile() + '<div class="kpis k2">' + kpi(L2('Caisse Verte', 'Kès Vèt'), fmt(s.verte) + ' <small>HTG</small>', L2('mon épargne', 'epay mwen'), 'navy') + kpi(L2('Caisse Rouge', 'Kès Wouj'), fmt(s.rouge) + ' <small>HTG</small>', L2('solidarité', 'solidarite'), 'red') + '</div>' +
     '<div class="lis">' + ['asistan', 'mescotisations', 'monpret', 'meligibilite', 'mesannonces', 'monresume'].map(link).join('') +
-      '<button data-act="docOpen" data-id="mwen">' + ic('doc') + '<span>' + L2('Ma fiche de membre (PDF)', 'Fich manm mwen (PDF)') + '</span>' + ic('ch') + '</button></div>' + fingerprintRow() + watchRow() + soundRow() + lockRow() + '</section>' +
+      '<button data-act="docOpen" data-id="mwen">' + ic('doc') + '<span>' + L2('Ma fiche de membre (PDF)', 'Fich manm mwen (PDF)') + '</span>' + ic('ch') + '</button></div>' + fingerprintRow() + watchRow() + thoughtRow() + soundRow() + lockRow() + '</section>' +
     '<div class="pv-card-wrap">' + memberMeetingsPanel(m) + panel('Présences aux réunions', attendanceSummary(s)) + memberCommPanel(m) + '</div>';
 };
 /* « 17 h » / « 5è » */

@@ -23,6 +23,11 @@ const logo = fs.existsSync(logoPath) ? 'data:image/jpeg;base64,' + fs.readFileSy
 // Données réelles des membres : fichier privé, jamais versionné (voir .gitignore)
 // Version pour le lien Internet (iPhone) : voir « web » plus bas
 const web = process.argv.includes('--web');
+function adminId() {
+  const f = path.join(src, 'private', 'login.json'); if (!fs.existsSync(f)) return '';
+  const id = String(JSON.parse(fs.readFileSync(f, 'utf8')).admin || '').toLowerCase().replace(/\s/g, '');
+  return id ? require('crypto').createHash('sha256').update('MUSO|id|' + id, 'utf8').digest('hex') : '';
+}
 const seedPath = path.join(src, 'private', 'seed.json');
 function readPrivate(name) { if (web && name !== 'firebase.json') return null; const f = path.join(src, 'private', name); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
 // Sécurité : par défaut, AUCUNE donnée de membre dans les fichiers distribués (APK, .exe, HTML) ;
@@ -42,6 +47,8 @@ const js = ['/* UNIE-MUSO — application autonome hors ligne */', 'const EMBEDD
   'const PRIVATE_SETTINGS = ' + JSON.stringify(readPrivate('settings.json')) + ';',
   'const PRIVATE_USERS = ' + (web ? "{ admin: { pwd: crypto.randomUUID(), role: 'admin', fullname: 'Trésorier', position: 'Trésorier' } }" : JSON.stringify(readPrivate('users.json'))) + ';',
   // Configuration du projet Firebase (fichier privé) : active la version en ligne
+  // Identifiant du trésorier : seulement son empreinte SHA-256, jamais le texte
+  'const PRIVATE_ADMIN_ID = ' + JSON.stringify(adminId()) + ';',
   'const PRIVATE_FIREBASE = ' + JSON.stringify(readPrivate('firebase.json')) + ';']
   .concat(jsFiles.map((f) => '/* ---- ' + f + ' ---- */\n' + fs.readFileSync(path.join(src, 'js', f), 'utf8')))
   .join('\n');

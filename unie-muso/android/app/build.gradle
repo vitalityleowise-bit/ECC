@@ -6,8 +6,8 @@ android {
         applicationId 'ht.uniemuso.app'
         minSdk 24
         targetSdk 34
-        versionCode 34
-        versionName '4.3.8'
+        versionCode 35
+        versionName '4.3.9'
     }
     buildFeatures { buildConfig true }
     signingConfigs {

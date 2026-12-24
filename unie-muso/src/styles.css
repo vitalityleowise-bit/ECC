@@ -947,3 +947,4 @@ body:has(.ask) .msg-fab{display:none}
 .fmf label{justify-self:start;font-size:14px;font-weight:600;margin-top:8px}.fmf .pwd-row{width:100%}.fmf input{width:100%;font-size:16px;min-height:48px;padding:0 14px;border:1px solid #C8D7EF;border-radius:12px;background:#fff}.fmf .gwo{width:100%}.fmf .login-error{font-size:14px;margin:0}
 @media print{body.femen>*{display:none!important}}
 .kt3.fnd{margin-top:8px;padding-top:8px;border-top:1px solid #F7C9A6}.pv-tile.pay .kt3.fnd b{flex-basis:100%;font-size:13px;color:var(--navy);font-weight:700}.kpi .kt3.fnd{border:0;padding:0;margin-top:4px;font-size:12px}
+.pv-tile.panse{background:#F3F6FB}.pv-tile.panse p{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--navy)}

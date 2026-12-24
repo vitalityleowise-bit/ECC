@@ -18,7 +18,7 @@ Le projet Firebase « unie-muso » est déjà créé. Voici les 6 étapes, dans 
   la secrétaire programment les réunions et pointent les présences.
 
 ÉTAPE 3 — Changer le mot de passe « admin » (obligatoire)
-  Ouvrir la nouvelle version de l'application, se connecter avec « admin ».
+  Ouvrir la nouvelle version de l'application, se connecter avec le compte du trésorier.
   Paramètres > Comptes de gestion > admin > Modifier : choisir un mot de passe
   personnel (au moins 8 caractères, avec des chiffres). Tant que le mot de passe est
   « admin », l'application refuse d'aller en ligne (trop facile à deviner).
@@ -29,7 +29,7 @@ Le projet Firebase « unie-muso » est déjà créé. Voici les 6 étapes, dans 
   quelqu'un pourrait se connecter à la place du membre.
 
 ÉTAPE 5 — Première synchronisation (avec Internet)
-  1. Toujours connecté en « admin », avec Internet : en haut de l'écran le voyant
+  1. Toujours connecté avec le compte du trésorier, avec Internet : en haut de l'écran le voyant
      passe à « ● En ligne ». Toutes les données sont envoyées au serveur.
   2. Paramètres > En ligne > « Créer / mettre à jour les comptes des membres ».
      Garder l'application ouverte jusqu'au message « N compte(s) créé(s) ».
@@ -52,13 +52,13 @@ VOYANT EN HAUT DE L'ÉCRAN
   « N à envoyer » : N changements sont sur cet appareil et PAS encore sur le serveur.
   L'application n'écrit « En ligne » que lorsque le serveur a tout reçu.
 
-PASSER DE LA VERSION 3.x À LA VERSION 4.3.8 (une seule fois, dans cet ordre)
+PASSER DE LA VERSION 3.x À LA VERSION 4.3.9 (une seule fois, dans cet ordre)
   1. Trésorier ET personne autorisée : ouvrir l'ancienne version avec Internet, comparer
      les cotisations du mois avec le carnet, puis Sauvegarde > export COMPLET.
   2. Firebase > Firestore > Règles : remplacer par le nouveau « firestore.rules » > Publier.
      Dès ce moment les anciennes versions ne synchronisent plus (normal).
-  3. Trésorier : installer la 4.3.8 PAR-DESSUS l'ancienne (ne pas désinstaller), se
-     connecter en « admin » avec Internet, attendre « En ligne ».
+  3. Trésorier : installer la 4.3.9 PAR-DESSUS l'ancienne (ne pas désinstaller), se
+     connecter avec le compte du trésorier avec Internet, attendre « En ligne ».
   4. La personne autorisée, puis le comité, puis les membres : même chose.
      Si une fenêtre « Lignes à vérifier » s'ouvre, comparer avec le carnet avant de
      répondre : ces lignes n'étaient jamais arrivées sur le serveur.

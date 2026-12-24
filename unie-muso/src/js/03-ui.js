@@ -132,7 +132,9 @@ function onLogin(e) {
   const id = (document.getElementById('lg-id').value || '').trim();
   const pwd = document.getElementById('lg-pwd').value || '';
   const err = document.getElementById('lg-err');
-  tryLogin(id, pwd, (msg) => { err.textContent = msg; }, (msg) => { err.textContent = msg; });
+  const name = loginName(id);
+  if (name === null) { const s = tryWait(); if (!s) tryBad(); err.textContent = s || tryWait() ? tryMsg(s || tryWait()) : t('login_err'); return; }
+  tryLogin(name, pwd, (msg) => { err.textContent = msg; }, (msg) => { err.textContent = msg; });
 }
 /* fail(message, pasInternet) ; wait(message) pendant la recherche en ligne */
 function tryLogin(id, pwd, fail0, wait) {
@@ -506,7 +508,7 @@ function scheduleNativeAlarms() {
     const list = meetingAlarmTimes().filter((x) => x.at.getTime() > Date.now()).map((x) => ({
       at: x.at.getTime(), title: musoName() + L2(' — réunion', ' — reyinyon'), body: x.a.min ? L2('Réunion à ', 'Reyinyon a ') + clockText(SETTINGS.meeting_hour) + ' (' + L2(x.a.label, x.a.label.replace('avant', 'anvan')) + ')' : L2('La réunion commence maintenant.', 'Reyinyon an ap kòmanse kounye a.'),
     }));
-    UnieNative.scheduleAlarms(JSON.stringify(list.concat(reminderAlarms())));
+    UnieNative.scheduleAlarms(JSON.stringify(alarmList(list.concat(reminderAlarms()))));
   } catch (_e) { /* */ }
 }
 

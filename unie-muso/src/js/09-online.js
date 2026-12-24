@@ -92,7 +92,7 @@ function askNewPassword() {
   let tries = 0;
   openModal({
     title: 'Mot de passe', submit: 'Valider',
-    body: '<p style="margin:0 0 12px">' + (SESSION.type === 'user' ? 'Entrez le mot de passe <b>admin</b> du compte trésorier en ligne : le même que sur l’autre appareil (PC ou téléphone) où il marche. Il deviendra aussi celui de cet appareil.' : 'Entrez le mot de passe que le trésorier vous a donné pour continuer en ligne. Vos données restent sur ce téléphone.') + '</p>' +
+    body: '<p style="margin:0 0 12px">' + (SESSION.type === 'user' ? 'Entrez le mot de passe du compte trésorier en ligne : le même que sur l’autre appareil (PC ou téléphone) où il marche. Il deviendra aussi celui de cet appareil.' : 'Entrez le mot de passe que le trésorier vous a donné pour continuer en ligne. Vos données restent sur ce téléphone.') + '</p>' +
       field('Mot de passe', '<div style="display:flex;gap:6px"><input name="np" id="np" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" required style="flex:1;min-width:0">' +
         '<button type="button" class="btn" onclick="var i=document.getElementById(\'np\');i.type=i.type===\'password\'?\'text\':\'password\';this.textContent=i.type===\'password\'?\'Voir\':\'Cacher\'">Voir</button></div>') +
       '<div id="np-msg" class="muted" style="font-size:12.5px;margin-top:6px"></div>',
@@ -148,7 +148,7 @@ function errText(e) {
   if (/permission-denied/.test(c)) return 'Accès refusé par le serveur (règles de sécurité non installées, ou compte en ligne pas encore créé par le trésorier).';
   if (/invalid-credential|wrong-password|invalid-login|user-not-found/.test(c)) {
     if (SESSION && SESSION.type === 'member') return 'Mot de passe refusé en ligne : touchez « ! Problème en ligne » en haut de l’écran et entrez le mot de passe donné par le trésorier.';
-    return 'Le mot de passe « admin » de cet appareil n’est pas celui du compte trésorier en ligne (créé sur l’autre appareil). Touchez « ! Problème en ligne » et entrez le mot de passe admin de l’autre appareil.';
+    return 'Le mot de passe du trésorier sur cet appareil n’est pas celui du compte trésorier en ligne (créé sur l’autre appareil). Touchez « ! Problème en ligne » et entrez le mot de passe du trésorier de l’autre appareil.';
   }
   if (/too-many-requests/.test(c)) return 'Firebase bloque cet appareil pour un moment : trop d’essais avec un mauvais mot de passe. N’essayez plus pendant 30 minutes ; l’application réessaiera seule. Ensuite, touchez « ! Problème en ligne » et entrez le NOUVEAU mot de passe.';
   if (/network|unavailable|deadline/.test(c)) return 'Connexion Internet instable : nouvel essai automatique dans 20 secondes (' + c + ').';
@@ -195,7 +195,7 @@ async function goOnline(manual) {
   if (!cred) { setOnlineStatus('err', 'Pas de mot de passe pour ce compte.'); return; }
   // Sécurité : jamais en ligne avec le mot de passe admin par défaut
   if (SESSION.type === 'user' && SESSION.id === 'admin' && USERS.admin.pwd === 'admin') {
-    setOnlineStatus('err', 'Changez d’abord le mot de passe « admin » (Paramètres > Comptes de gestion) : il est trop facile à deviner pour aller en ligne.'); return;
+    setOnlineStatus('err', 'Changez d’abord le mot de passe d’origine du trésorier (Paramètres > Comptes de gestion) : il est trop facile à deviner pour aller en ligne.'); return;
   }
   if (ONLINE.starting) return; // une connexion est déjà en cours
   ONLINE.starting = true; ONLINE.failed = false;
@@ -847,7 +847,7 @@ async function removeMemberAccess(m) {
 }
 /* Tous les membres : compte pour le mot de passe actuel ; sans mot de passe ou inactif = aucun accès */
 async function syncMemberAccounts(onProgress) {
-  if (!isAdmin() || !ONLINE.who) throw new Error('Connectez-vous en ligne avec le compte admin.');
+  if (!isAdmin() || !ONLINE.who) throw new Error('Connectez-vous en ligne avec le compte du trésorier.');
   const auth2 = secondaryAuth();
   await auth2.setPersistence(firebase.auth.Auth.Persistence.NONE).catch(() => {});
   const res = { crees: 0, maj: 0, erreurs: [] };
@@ -944,7 +944,7 @@ async function changeAdminOnlinePassword(newPwd) {
 function onlineSettingsHTML() {
   if (!FB_CONF) return '<section class="panel"><div class="panel-body">Version en ligne non configurée dans ce fichier.</div></section>';
   const weak = weakPasswords();
-  const warn = (USERS.admin && USERS.admin.pwd === 'admin' ? '<div class="banner import"><span><b>Mot de passe admin par défaut.</b> Changez-le dans « Comptes de gestion » avant d’aller en ligne.</span></div>' : '') +
+  const warn = (USERS.admin && USERS.admin.pwd === 'admin' ? '<div class="banner import"><span><b>Mot de passe d’origine du trésorier.</b> Changez-le dans « Comptes de gestion » avant d’aller en ligne.</span></div>' : '') +
     (weak.length ? '<div class="banner import"><span><b>' + weak.length + ' membre(s) avec un mot de passe facile à deviner</b> : ' + esc(weak.map((m) => m.code).join(', ')) + '. Donnez à chacun un mot de passe personnel (onglet « Accès portail des membres »), puis cliquez « Créer / mettre à jour les comptes ».</span></div>' : '');
   const withUid = DB.members.filter((m) => m.uid).length; const actifs = DB.members.filter((m) => m.statut !== 'Inactif' && m.portal_password).length;
   const pending = asMe(() => pendingCount(true), 0);
@@ -962,7 +962,7 @@ function onlineSettingsHTML() {
     '</div></section>';
 }
 ACTIONS.onlineSeen = () => {
-  if (!ONLINE.who) { toast('Connectez-vous d’abord en ligne (Internet + compte admin).', 'err'); return; }
+  if (!ONLINE.who) { toast('Connectez-vous d’abord en ligne (Internet + compte du trésorier).', 'err'); return; }
   ONLINE.fs.collection('prefs').get().then((snap) => {
     const seen = {}; snap.forEach((d) => { seen[d.id] = d.data(); });
     const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'à l’instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'il y a ' + Math.round(m / 1440) + ' jour(s)'; };
@@ -978,7 +978,7 @@ ACTIONS.onlineSeen = () => {
 };
 ACTIONS.onlineNow = () => { ONLINE.badPwd = false; goOnline(true).then(() => render()); };
 ACTIONS.onlineAccounts = () => {
-  if (!ONLINE.who) { toast('Connectez-vous d’abord en ligne (Internet + compte admin).', 'err'); goOnline(); return; }
+  if (!ONLINE.who) { toast('Connectez-vous d’abord en ligne (Internet + compte du trésorier).', 'err'); goOnline(); return; }
   toast('Création des comptes en ligne… gardez l’application ouverte.', 'warn');
   syncMemberAccounts((c) => setOnlineStatus('sync', 'Comptes : ' + c)).then((r) => {
     settleStatus();

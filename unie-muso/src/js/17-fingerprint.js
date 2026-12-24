@@ -25,7 +25,7 @@ function fingerLogin() {
     if (FINGER.auto && s.lecteur === 'ok') { FINGER.auto = false; setTimeout(() => { if (!SESSION && document.querySelector('.anb')) ACTIONS.fingerGo(); }, 400); }
     return;
   }
-  if (s.compte && !FINGER.other) document.getElementById('lg-id').value = s.compte.slice(s.compte.indexOf(':') + 1);
+  if (s.compte && !FINGER.other) { const id = s.compte.slice(s.compte.indexOf(':') + 1); document.getElementById('lg-id').value = id === 'admin' && ADMIN_ID ? '' : id; }
   if (FINGER.msg) f.querySelector('label').insertAdjacentHTML('beforebegin', '<p class="asm no" role="alert">' + ic('warn') + '<span>' + esc(FINGER.msg) + '</span></p>');
   if (s.compte && s.lecteur === 'ok') f.insertAdjacentHTML('beforeend', '<button type="button" class="btn gwo" data-act="fingerBack">' + ic('anp') + L2('Utiliser l’empreinte', 'Sèvi ak anprent') + '</button>');
 }

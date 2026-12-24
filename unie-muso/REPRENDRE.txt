@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.3.8 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.3.9 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -136,7 +136,12 @@ CONTRÔLE DES DONNÉES
 
 ACCÈS
     src/js/27-access.js : 5 essais puis attente (1 à 15 min), mots de passe faciles refusés, « admin » d'origine refusé
-    sur un appareil déjà mis en ligne. build.js s'arrête si deux fonctions portent le même nom.
+    sur un appareil déjà mis en ligne. Identifiant du trésorier : src/private/login.json (jamais dans le dépôt) ; build.js n'écrit
+    que son SHA-256 ; « admin » reste le nom interne et n'est plus accepté à l'écran de connexion. build.js s'arrête si deux fonctions portent le même nom.
+
+PENSÉE DU MATIN
+    src/js/28-thoughts.js : 70 textes (7 thèmes, un par jour de la semaine), alarmes du téléphone sans Internet.
+    12 alarmes au plus par téléphone : réunions d'abord (7), pensées ensuite ; la liste se refait à chaque ouverture.
 
 LIEN INTERNET (iPhone)
     node build.js --web   -> release/web (index.html sans aucun réglage de la mutuelle, sw.js, manifest,
