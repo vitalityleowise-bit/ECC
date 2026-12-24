@@ -242,7 +242,7 @@ function formAffiliate(a) {
   const isNew = !a; a = a || {};
   openForm({ title: isNew ? 'Nouvo afilye' : 'Afilye ' + a.code, fields: [
     { k: 'name', label: 'Non konplè', val: a.name, req: 1, full: 1 },
-    { k: 'code', label: 'Kòd afilye', val: a.code, ph: 'LKD', help: 'Egzanp premye lèt chak non. Si w kite l vid, aplikasyon an bay AF-001, AF-002…' },
+    { k: 'code', label: 'Kòd afilye', val: a.code, ph: 'LKD-001', help: 'Si w kite l vid, aplikasyon an pran premye lèt chak non epi li ajoute yon nimewo.' },
     { k: 'type', label: 'Kalite', type: 'select', opts: [['moun', 'Moun (touche lajan)'], ['muso', 'MUSO kliyan (touche mwa gratis)']], val: a.type || 'moun' },
     { k: 'clientId', label: 'Si se MUSO kliyan: kiyès', type: 'select', opts: clientOpts(), val: a.clientId || '' },
     { k: 'phone', label: 'Telefòn / WhatsApp', val: a.phone },

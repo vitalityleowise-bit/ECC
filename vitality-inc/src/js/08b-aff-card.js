@@ -2,10 +2,6 @@
 'use strict';
 
 const CARD_FONT = "'Plus Jakarta Sans',sans-serif";
-function cardPhone(p) {
-  const d = waNumber(p);
-  return d.length === 11 && d.startsWith('509') ? '+509 ' + d.slice(3, 7) + ' ' + d.slice(7) : String(p || '');
-}
 function loadImg(src) {
   return new Promise((ok) => {
     if (!src) { ok(null); return; }
@@ -44,9 +40,7 @@ async function affCardCanvas(a) {
   g.fillStyle = '#C9A227'; cardBox(g, 90, 640, cw, 210, 34);
   cardText(g, 'Kòd afilye', 138, 700, 32, 800, '#0E2A50');
   cardText(g, a.code, 138, 806, 104, 800, '#0E2A50');
-  const tel = cardPhone(vset(DB).contact.phone);
-  cardText(g, 'Bay kòd sa a lè w ap ekri nou', R, tel ? 768 : 830, 34, 600, '#C3CFE4', 0, true);
-  if (tel) cardText(g, tel, R, 830, 54, 800, '#FFFFFF', 0, true);
+  cardText(g, 'Bay kòd sa a depi premye kontak la', R, 830, 34, 600, '#C3CFE4', 0, true);
   return c;
 }
 async function showAffCard(a) {

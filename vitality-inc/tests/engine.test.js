@@ -10,7 +10,7 @@ function load() {
   const ctx = { console, Date, Math, JSON, URL };
   vm.createContext(ctx);
   ['00-config.js', '01-ledger.js', '02-muso.js', '02b-care.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8') + '\n;globalThis.__x = 1;', ctx, { filename: f }));
-  vm.runInContext('globalThis.API = { newDb, addService, post, reverse, balance, trialBalance, ledger, incomeStatement, balanceSheet, fiscalYear, planFor, addClient, addAffiliate, installInvoice, createInvoice, monthlyRun, recordPayment, cancelPayment, cancelInvoice, payCommission, recordExpense, recordIncome, ownerMove, transfer, interco, cashTotal, dueOn, clientDue, migrateDb, updateClient, addTicket, noteTicket, setTech, olderVersion, checkMusoFile, addPaper, todo, reminders, affiliate, client };', ctx);
+  vm.runInContext('globalThis.API = { newDb, addService, post, reverse, balance, trialBalance, ledger, incomeStatement, balanceSheet, fiscalYear, planFor, addClient, addAffiliate, affCode, installInvoice, createInvoice, monthlyRun, recordPayment, cancelPayment, cancelInvoice, payCommission, recordExpense, recordIncome, ownerMove, transfer, interco, cashTotal, dueOn, clientDue, migrateDb, updateClient, addTicket, noteTicket, setTech, olderVersion, checkMusoFile, addPaper, todo, reminders, affiliate, client };', ctx);
   return ctx.API;
 }
 
@@ -201,10 +201,11 @@ test('yon MUSO pa ka touche yon mwa gratis pou tèt li', (A) => {
   const db = A.newDb(); const c = A.addClient(db, { name: 'MUSO T', members: 10, freeMonths: 0 }); const a = A.addAffiliate(db, { name: 'MUSO T', type: 'muso', clientId: c.id }); c.affId = a.id;
   const i = A.installInvoice(db, c.id, '2027-02-01'); A.recordPayment(db, { invoiceId: i.id, amount: i.net, method: '531', date: '2027-02-02' }); assert.strictEqual(db.vsm.commissions.length, 0); assert.strictEqual(c.freeMonths, 0);
 });
-test('kòd afilye: pwopriyetè a chwazi l, pa gen 2 menm kòd', (A) => {
-  const db = A.newDb(); assert.strictEqual(A.addAffiliate(db, { name: 'Zoe Ana Bel', code: ' zab ' }).code, 'ZAB');
-  assert.throws(() => A.addAffiliate(db, { name: 'Zak A B', code: 'ZAB' }), /deja/); assert.throws(() => A.addAffiliate(db, { name: 'X', code: '!' }), /2 a 12/);
-  A.addAffiliate(db, { name: 'Y', code: 'AF-001' }); assert.strictEqual(A.addAffiliate(db, { name: 'W' }).code, 'AF-002');
+test('kòd afilye: toujou gen chif, pa gen 2 menm kòd', (A) => {
+  const db = A.newDb(); const add = (name, code) => A.addAffiliate(db, { name, code }).code;
+  assert.strictEqual(add('ZOE Ana Bèl'), 'ZAB-001'); assert.strictEqual(add('Zak Abel Bo', ' zab '), 'ZAB-002'); assert.strictEqual(add('Éva Jean-Baptiste'), 'EJB-001');
+  assert.strictEqual(add('X', 'vip 7'), 'VIP-7'); assert.throws(() => add('Y', 'ZAB-001'), /deja/); assert.throws(() => add('Y', 'a!'), /12 lèt/); assert.strictEqual(add('123'), 'AF-001');
+  const old = db.vsm.affiliates[0]; old.code = 'ZAB'; assert.strictEqual(A.affCode(db, 'ZAB', old), 'ZAB-001'); assert.strictEqual(A.affCode(db, '', old), 'ZAB');
 });
 
 console.log('\n' + pass + ' pase, ' + fail + ' echwe');
