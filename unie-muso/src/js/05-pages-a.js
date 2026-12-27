@@ -55,10 +55,10 @@ function lineChart(labels, values, opts) {
   const iw = W - L - R, ih = H - T - B;
   const x = (i) => L + (labels.length === 1 ? iw / 2 : (iw * i) / (labels.length - 1));
   const y = (v) => T + ih - ((v - lo) / (hi - lo)) * ih;
-  let g = '';
+  let g = '<defs><linearGradient id="lcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F6FC4" stop-opacity=".3"/><stop offset="1" stop-color="#2F6FC4" stop-opacity=".02"/></linearGradient></defs>';
   for (let k = 0; k <= 4; k++) { const v = lo + ((hi - lo) * k) / 4; g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (L - 6) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + shortNum(v) + '</text>'; }
   const pts = values.map((v, i) => x(i) + ',' + y(v)).join(' ');
-  g += '<polygon points="' + x(0) + ',' + y(Math.max(lo, 0)) + ' ' + pts + ' ' + x(values.length - 1) + ',' + y(Math.max(lo, 0)) + '" fill="' + C.navy + '" opacity=".08"/>';
+  g += '<polygon points="' + x(0) + ',' + y(Math.max(lo, 0)) + ' ' + pts + ' ' + x(values.length - 1) + ',' + y(Math.max(lo, 0)) + '" fill="url(#lcg)"/>';
   g += '<polyline points="' + pts + '" fill="none" stroke="' + C.navy + '" stroke-width="2.5" stroke-linejoin="round"/>';
   const last = values.length - 1;
   values.forEach((v, i) => { g += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="' + (i === last ? 5 : 3) + '" fill="' + (i === last ? C.orange : '#fff') + '" stroke="' + (i === last ? '#fff' : C.navy) + '" stroke-width="1.5"><title>' + esc(labels[i] + ' : ' + money(v)) + '</title></circle>'; });

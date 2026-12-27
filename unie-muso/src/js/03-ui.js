@@ -255,7 +255,7 @@ function renderLogin() {
     '<div class="login-wrap anw">' +
       '<div class="login-side"><div>' + logoImg('brand-logo') +
         '<h1>' + esc(musoName()) + '</h1><p>' + esc(t('tagline')) + '</p></div>' +
-        '<div class="place">' + esc(musoPlace()) + '</div></div>' +
+        '<div class="place">' + esc(musoPlace()) + '</div><canvas id="lg-bay" aria-hidden="true"></canvas></div>' +
       '<div class="login-form-wrap"><form class="login-form" id="lg-form" autocomplete="on">' +
         '<div class="lang-switch" style="float:right">' + ['fr', 'kr'].map((l) => '<button type="button" class="' + (currentLang() === l ? 'on' : '') + '" data-act="setLang" data-id="' + l + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
         '<h2>' + t('login_title') + '</h2>' +
@@ -278,7 +278,7 @@ function renderLogin() {
     p.type = p.type === 'password' ? 'text' : 'password';
     e.target.textContent = p.type === 'password' ? t('show') : t('hide');
   });
-  fingerLogin(); webInstallHint();
+  fingerLogin(); webInstallHint(); loginScene();
 }
 /* Bouton « Mesaj » dans la barre du haut (il ne cache aucun montant) : messages du comité, ou mes messages au comité */
 function msgButtonHTML() {

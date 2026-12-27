@@ -310,24 +310,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   tr { break-inside: avoid; }
 }
 
-/* ---------- Écran de bienvenue ---------- */
-.welcome { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px;
-  background: radial-gradient(circle at 50% 30%, #24508f 0%, var(--navy) 45%, var(--navy-900) 100%); animation: wIn .45s ease both; cursor: pointer; }
-.welcome.out { animation: wOut .35s ease both; }
-.welcome-card { text-align: center; color: #fff; max-width: 420px; }
-.welcome-logo { width: 150px; height: 150px; object-fit: contain; background: #fff; border-radius: 50%; padding: 12px; box-shadow: 0 0 0 6px rgba(232,101,10,.35); animation: wLogo .8s cubic-bezier(.2,.9,.3,1.2) both; }
-.welcome-hello { margin-top: 22px; font-size: 15px; letter-spacing: .18em; text-transform: uppercase; color: #F7B27A; font-weight: 700; }
-.welcome-name { font-family: var(--f-title); font-size: 28px; font-weight: 700; margin-top: 4px; line-height: 1.2; }
-.welcome-line { width: 60px; height: 3px; background: var(--orange); margin: 16px auto; border-radius: 2px; }
-.welcome-sub { color: #C9D4E6; font-size: 13px; }
-.welcome-meet { color: #fff; font-size: 13px; margin: 14px 0 22px; opacity: .92; }
-@keyframes wIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes wOut { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
-@keyframes wLogo { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; margin-right: 10px; }
 .lang-switch button { background: #fff; border: 0; padding: 4px 9px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); cursor: pointer; }
 .lang-switch button.on { background: var(--navy); color: #fff; }
-.welcome { cursor: default; }
 .sb-toggle { font-weight: 600; color: #fff; }
 .sb-toggle .chev { margin-left: auto; font-size: 11px; color: #9FB0CB; }
 .sb-link.sb-sub { padding-left: 32px; font-size: 12.5px; }
@@ -498,13 +483,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .msg-btn .badge-count{position:absolute;top:-5px;right:-4px;margin:0}
 .content{padding-bottom:48px}
 
-/* ---------- Écran de bienvenue bleu pâle ---------- */
-.welcome { background: radial-gradient(circle at 50% 30%, #FFFFFF 0%, #EEF3FC 40%, #DCE7F8 100%); }
-.welcome-card { color: #1A3A6B; }
-.welcome-logo { box-shadow: 0 0 0 6px rgba(232,101,10,.25), 0 12px 30px rgba(26,58,107,.15); }
-.welcome-hello { color: #E8650A; }
-.welcome-sub { color: #5A6780; }
-.welcome-meet { color: #1A3A6B; opacity: 1; }
 /* =========================================================================
    Version 4.1 : carte de membre, fiches de dépôt, espèces, documents, empreinte
    ========================================================================= */
@@ -1063,3 +1041,57 @@ input[type=checkbox]{accent-color:#1A3A6B}
 @media screen and (max-width:700px){.gq{grid-template-columns:1fr 1fr}.gb{grid-template-columns:repeat(3,minmax(0,1fr))}.gb .field:nth-child(n+4){grid-column:1/-1}}
 .modal-body>.field+.field{margin-top:12px}
 @media screen and (max-width:700px){.pts{width:58px;padding:0 6px}.modal .tbl:not(.kk) th,.modal .tbl:not(.kk) td{padding-left:6px;padding-right:6px}}
+/* ---------- Le film de bienvenue (voir 29-welcome-film.js) ---------- */
+.welcome{position:fixed;inset:0;z-index:300;overflow:hidden;background:#050C1A;color:#12294D;outline:0;--w-ease:cubic-bezier(.2,.8,.25,1)}
+.welcome canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.welcome.nuit{color:#fff}
+.welcome.out{pointer-events:none;animation:wOut .4s ease both}.welcome.out canvas{transform:scale(1.06);transition:transform .4s ease}
+@keyframes wOut{to{opacity:0;visibility:hidden}}
+.film-t{position:absolute;left:0;right:0;top:calc(var(--sy) - var(--sr));padding:0 24px;text-align:center;pointer-events:none}
+.welcome-logo{width:calc(var(--sr)*2);height:calc(var(--sr)*2);object-fit:contain;background:#fff;border-radius:50%;padding:calc(var(--sr)*.13);display:block;margin:0 auto;opacity:0;transform:scale(.86)}
+.f1 .welcome-logo{opacity:1;transform:none;transition:opacity .9s ease,transform 1.1s var(--w-ease)}
+.welcome-hello{margin-top:18px;font-size:17px;font-weight:600;opacity:0;transform:translateY(10px)}
+.f1 .welcome-hello{opacity:1;transform:none;transition:opacity .6s ease .55s,transform .7s var(--w-ease) .55s}
+.welcome-name{font-size:clamp(26px,8.2vw,44px);font-weight:800;line-height:1.12;margin:2px auto 0;max-width:15em;text-wrap:balance}
+.welcome-name .fw{display:inline-block;white-space:nowrap}
+.welcome-name i{font-style:normal;display:inline-block;opacity:0;transform:translateY(.45em)}
+.f1 .welcome-name i{opacity:1;transform:none;transition:opacity .5s ease,transform .6s var(--w-ease);transition-delay:calc(.75s + var(--i)*32ms)}
+.welcome-meet{margin-top:12px;font-size:14.5px;font-weight:600;line-height:1.45;opacity:0}.welcome-meet b{display:block;font-weight:700}
+.f1 .welcome-meet{opacity:1;transition:opacity .7s ease 1.5s}
+.film-go{position:absolute;left:50%;bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));translate:-50% 0;min-width:168px;min-height:50px;font-size:16px;font-weight:700;background:#fff;border-color:#fff;color:#1A3A6B;opacity:0;pointer-events:none;transform:translateY(12px)}
+.welcome .film-go:disabled{opacity:0}
+.f2 .film-go{opacity:1;pointer-events:auto;transform:none;transition:opacity .4s ease,transform .5s var(--w-ease)}
+.film-skip{position:absolute;right:14px;bottom:max(18px,calc(env(safe-area-inset-bottom) + 6px));min-height:44px;padding:0 14px;border:0;background:none;color:#D5E1F5;font:600 14.5px var(--f-body);cursor:pointer}
+.f2 .film-skip{opacity:0;pointer-events:none}
+@media(max-height:480px){.film-t .welcome-hello{margin-top:4px;font-size:14px}.welcome-name{font-size:24px}.welcome-meet{margin-top:2px;font-size:13px}.film-go{bottom:10px;min-height:44px}}
+@media(prefers-reduced-motion:reduce){.welcome *{transition:none!important}}
+/* Page de connexion : la baie avant le lever du jour */
+.login-side>canvas{position:absolute;inset:0;width:100%;height:100%}
+.login-side>div{position:relative;z-index:1}
+.login-side::after{display:none}
+@media(max-width:860px){.anw .login-side{min-height:220px}}
+.welcome-name.lg{font-size:clamp(20px,6vw,34px)}
+/* ---------- Couleurs plus fines : ciel du matin sur le fond, marine et orange avec de la profondeur ---------- */
+:root{--bg:#F4F7FC;--line:#DAE3F1;--line-soft:#E9EFF8;--navy-050:#EDF3FC;--lift:0 1px 2px rgba(18,42,79,.05),0 10px 26px -14px rgba(18,42,79,.18)}
+@media screen{
+.main{background:linear-gradient(180deg,#E4EDFB 0,#F4F7FC 420px)}
+.topbar{background:#E4EDFB;border-bottom-color:#D0DDF1}
+.sidebar{background:linear-gradient(180deg,#DFEAFB 0,#F2F7FE 60%,#FFF3E8 100%);border-right-color:#D0DDF1}
+.sb-link.active{background:linear-gradient(180deg,#24508F,#17355F);box-shadow:0 6px 14px -6px rgba(18,42,79,.55)}
+.panel,.kpis{box-shadow:var(--lift)}
+.btn-primary:not(:disabled){background:linear-gradient(180deg,#24508F,#17355F);border-color:#17355F;box-shadow:0 6px 14px -7px rgba(18,42,79,.6)}
+.btn-primary:not(:disabled):hover{background:linear-gradient(180deg,#1D4378,#122A4F)}
+.btn-accent:not(:disabled){background:linear-gradient(180deg,#C85300,#AA4100);border-color:#AA4100;box-shadow:0 6px 14px -7px rgba(140,54,0,.6)}
+.btn-accent:not(:disabled):hover{background:linear-gradient(180deg,#B54A00,#963900)}
+.btn.stop:not(:disabled){background:#B3261E;border-color:#B3261E}
+.banner.navy,.banner.orange,.banner.red{border:0;border-radius:14px;box-shadow:var(--lift)}
+.banner.navy{background:linear-gradient(100deg,#17355F,#24508F)}
+.banner.orange{background:linear-gradient(100deg,#A83F00,#C85300)}
+.banner.red{background:linear-gradient(100deg,#971B15,#C22B22)}
+.kpi.green{background:linear-gradient(180deg,#EDF4FF,#fff 85%)}
+.kpi.navy{background:linear-gradient(180deg,#F0F4FB,#fff 85%)}
+.kpi.red{background:linear-gradient(180deg,#FFF0ED,#fff 85%)}
+.kpi.orange{background:linear-gradient(180deg,#FFF3E7,#fff 85%)}
+.tbl:not(.kk) thead th{background:#F3F7FE}
+}
+@media(max-height:620px){.welcome-hello{margin-top:8px;font-size:15px}.welcome-meet{margin-top:6px;font-size:13px}.welcome-name{font-size:25px}.welcome-name.lg{font-size:20px}}

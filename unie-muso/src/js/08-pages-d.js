@@ -362,23 +362,4 @@ ACTIONS.msgOpen = () => {
   setTimeout(() => { const el = document.getElementById('msg-panel'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
 };
 
-/* ---------- Écran de bienvenue après connexion ---------- */
-function showWelcome() {
-  const old = document.getElementById('welcome'); if (old) old.remove();
-  const name = currentName(); const d = nextMeeting();
-  const el = document.createElement('div'); el.id = 'welcome'; el.className = 'welcome';
-  el.innerHTML = '<div class="welcome-card">' + logoImg('welcome-logo') +
-    '<div class="welcome-hello">' + (currentLang() === 'kr' ? 'Byenvini' : 'Bienvenue') + '</div>' +
-    '<div class="welcome-name">' + esc(name) + '</div>' +
-    '<div class="welcome-line"></div>' +
-    '<div class="welcome-sub">' + esc([musoName(), musoLong()].filter(Boolean).join(' · ')) + '</div>' +
-    '<div class="welcome-meet">' + t('next_meeting') + ' : <b>' + esc(longDate(d)) + '</b> · ' + esc(SETTINGS.meeting_hour) + '</div>' +
-    '<button class="btn btn-accent" data-close-welcome>' + (currentLang() === 'kr' ? 'Antre' : 'Entrer') + '</button></div>';
-  document.body.appendChild(el);
-  // L'image reste affichée jusqu'à ce que la personne touche « Entrer »
-  el.querySelector('[data-close-welcome]').addEventListener('click', () => {
-    el.classList.add('out'); setTimeout(() => el.remove(), 350);
-    setTimeout(drainInbox, 370);
-    if (typeof ONLINE !== 'undefined' && ONLINE.pendingRender) { ONLINE.pendingRender = false; setTimeout(render, 360); }
-  });
-}
+/* Écran de bienvenue : voir 29-welcome-film.js */
