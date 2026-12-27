@@ -7,16 +7,20 @@ const C = { navy: '#1A3A6B', orange: '#E8650A', green: '#1F5FA8', red: '#C62828'
 /* ---------- Graphiques SVG (sans dépendance) ---------- */
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
 function shortNum(v) { return v >= 1e6 ? round2(v / 1e6) + ' M' : v >= 1000 ? Math.round(v / 1000) + ' k' : String(Math.round(v)); }
+/* Sur téléphone, le dessin est fait à la taille de l'écran : les textes gardent leur vraie grandeur */
+function chartSize(h) { const small = window.innerWidth <= 860; return { small, W: small ? Math.max(280, window.innerWidth - 58) : 720, H: small ? 220 : h }; }
+/* Un mois sur deux ou trois quand la place manque, le dernier toujours écrit */
+function monthTicks(n, room, w) { const step = Math.max(1, Math.ceil((n * w) / room)); return (i) => (n - 1 - i) % step === 0; }
 /* series: [{label,color,values[]}] ; stacked ou groupé */
 function barChart(labels, series, opts) {
   opts = opts || {};
-  const W = 720, H = opts.h || 240, L = 46, R = 10, T = 12, B = 30;
+  const { W, H } = chartSize(opts.h || 240), L = 46, R = 10, T = 12, B = 30;
   const n = labels.length; if (!n) return '<div class="empty">Aucune donnée.</div>';
   const totals = labels.map((_, i) => opts.stacked ? sum(series, (s) => s.values[i]) : Math.max(...series.map((s) => num(s.values[i]))));
   const max = niceMax(Math.max(1, ...totals));
   const iw = W - L - R, ih = H - T - B, slot = iw / n;
   const bw = opts.stacked ? Math.min(46, slot * 0.6) : Math.min(22, (slot * 0.75) / series.length);
-  let g = '';
+  let g = ''; const tick = monthTicks(n, iw, 50);
   for (let k = 0; k <= 4; k++) {
     const y = T + ih - (ih * k) / 4;
     g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (L - 6) + '" y="' + (y + 3) + '" text-anchor="end">' + shortNum((max * k) / 4) + '</text>';
@@ -37,7 +41,7 @@ function barChart(labels, series, opts) {
         g += '<rect x="' + x + '" y="' + (T + ih - h) + '" width="' + (bw - 2) + '" height="' + Math.max(v ? 0.5 : 0, h) + '" fill="' + s.color + '"><title>' + esc(lab + ' — ' + s.label + ' : ' + money(v)) + '</title></rect>';
       });
     }
-    g += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(lab) + '</text>';
+    if (tick(i)) g += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(lab) + '</text>';
   });
   g += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + (T + ih) + '" y2="' + (T + ih) + '"/>';
   const legend = '<div class="legend">' + series.map((s) => '<span><i style="background:' + s.color + '"></i>' + esc(s.label) + '</span>').join('') + '</div>';
@@ -45,7 +49,7 @@ function barChart(labels, series, opts) {
 }
 function lineChart(labels, values, opts) {
   opts = opts || {};
-  const W = 720, H = opts.h || 200, L = 52, R = 14, T = 14, B = 28;
+  const { W, H } = chartSize(opts.h || 260), L = 46, R = 16, T = 30, B = 28;
   if (!labels.length) return '<div class="empty">Aucune donnée.</div>';
   const lo = Math.min(0, ...values), hi = niceMax(Math.max(1, ...values));
   const iw = W - L - R, ih = H - T - B;
@@ -55,14 +59,34 @@ function lineChart(labels, values, opts) {
   for (let k = 0; k <= 4; k++) { const v = lo + ((hi - lo) * k) / 4; g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (L - 6) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + shortNum(v) + '</text>'; }
   const pts = values.map((v, i) => x(i) + ',' + y(v)).join(' ');
   g += '<polygon points="' + x(0) + ',' + y(Math.max(lo, 0)) + ' ' + pts + ' ' + x(values.length - 1) + ',' + y(Math.max(lo, 0)) + '" fill="' + C.navy + '" opacity=".08"/>';
-  g += '<polyline points="' + pts + '" fill="none" stroke="' + C.navy + '" stroke-width="2"/>';
-  values.forEach((v, i) => { g += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="3" fill="#fff" stroke="' + C.navy + '" stroke-width="1.5"><title>' + esc(labels[i] + ' : ' + money(v)) + '</title></circle>'; });
-  const step = Math.ceil(labels.length / 12);
-  labels.forEach((l, i) => { if (i % step === 0 || i === labels.length - 1) g += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(l) + '</text>'; });
+  g += '<polyline points="' + pts + '" fill="none" stroke="' + C.navy + '" stroke-width="2.5" stroke-linejoin="round"/>';
+  const last = values.length - 1;
+  values.forEach((v, i) => { g += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="' + (i === last ? 5 : 3) + '" fill="' + (i === last ? C.orange : '#fff') + '" stroke="' + (i === last ? '#fff' : C.navy) + '" stroke-width="1.5"><title>' + esc(labels[i] + ' : ' + money(v)) + '</title></circle>'; });
+  // Le dernier montant est écrit en clair : c'est lui qu'on cherche
+  g += '<text class="now" x="' + (W - R + 6) + '" y="' + Math.max(16, y(values[last]) - 12) + '" text-anchor="end">' + esc(money(values[last])) + '</text>';
+  const tick = monthTicks(labels.length, iw, 56);
+  labels.forEach((l, i) => { if (tick(i)) g += '<text x="' + (i === last ? W - R + 6 : x(i)) + '" y="' + (H - 8) + '" text-anchor="' + (i === last && last ? 'end' : 'middle') + '">' + esc(l) + '</text>'; });
   return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opts.title || 'Évolution') + '">' + g + '</svg>';
 }
 
 /* ---------- Tableau de bord ---------- */
+ACTIONS.todoLate = () => { STATE.memberFilter = 'reta'; go('membres'); };
+/* Ce qui demande une action aujourd'hui, avant tous les chiffres : seulement les points qui comptent au moins un cas */
+function todoPanel(late, loans, pending) {
+  const slips = canSee('fiches') ? (DB.fiches || []).filter((f) => f.st === 'tann').length : 0;
+  const fines = DB.members.filter((m) => m.statut !== 'Inactif' && memberStats(m.code).amendesDues > 0).length;
+  const n = (x, one, many) => (x > 1 ? many : one);
+  const list = [
+    [late, 'previsions', n(late, L2('membre en retard de cotisation', 'manm an reta sou kotizasyon'), L2('membres en retard de cotisation', 'manm an reta sou kotizasyon')), 1],
+    [loans, 'prets', n(loans, L2('versement de prêt en retard', 'vèsman prè an reta'), L2('versements de prêt en retard', 'vèsman prè an reta')), 1],
+    [slips, 'fiches', n(slips, L2('fiche à vérifier', 'fich pou verifye'), L2('fiches à vérifier', 'fich pou verifye'))],
+    [pending, 'demandes', n(pending, L2('demande de prêt en attente', 'demann prè k ap tann'), L2('demandes de prêt en attente', 'demann prè k ap tann'))],
+    [fines, 'membres', n(fines, L2('membre avec une amende à payer', 'manm ki gen amand pou peye'), L2('membres avec une amende à payer', 'manm ki gen amand pou peye'))],
+  ].filter((x) => x[0]);
+  return '<section class="panel todo"><div class="panel-head"><h2>' + L2('À suivre', 'Sa pou w swiv') + '</h2></div>' + (list.length ? '<div class="todo-l">' + list.map((x) =>
+    '<button ' + (x[1] === 'membres' ? 'data-act="todoLate"' : 'data-go="' + x[1] + '"') + (x[3] ? ' class="u"' : '') + '><b>' + x[0] + '</b><span>' + x[2] + '</span>' + ic('ch') + '</button>').join('') + '</div>' :
+    '<p class="todo-0">' + ic('check') + L2('Rien en retard, rien en attente.', 'Pa gen anyen an reta, pa gen anyen k ap tann.') + '</p>') + '</section>';
+}
 PAGES.dashboard = function () {
   const T = treasury();
   const actifs = DB.members.filter((m) => m.statut !== 'Inactif').length;
@@ -78,6 +102,7 @@ PAGES.dashboard = function () {
   return meetingBanner() + fineBanner() +
     (unnamed ? '<div class="banner soft"><span class="bt">' + unnamed + ' membre(s) sans nom.</span><span>Importez votre sauvegarde ou complétez les fiches dans « Membres ».</span><div class="right"><button class="btn btn-sm" data-go="membres">Ouvrir Membres</button></div></div>' : '') +
     pageHead('Gestion', t('dashboard'), 'Situation au ' + esc(fmtD(today())) + ' · exercice ' + esc(fiscalLabel())) +
+    todoPanel(late.length, sum(enCours, (p) => loanTotals(p).retard), pending.length) +
     '<div class="kpis">' +
       kpi('Membres actifs', actifs + ' <small>/ ' + DB.members.length + '</small>', '', 'navy') +
       kpi('Caisse Verte', fmt(T.verteFonds) + ' <small>HTG</small>', 'dont prêtée : ' + fmt(T.prets), 'green') +
@@ -88,18 +113,11 @@ PAGES.dashboard = function () {
     '</div>' +
     '<div class="grid-2-1">' +
       panel('Évolution de l’actif', lineChart(months.map((k) => monthLabel(k, true)), evo, { title: 'Actif total par mois' }), { meta: 'encaisse + banque + prêts, fin de mois' }) +
-      '<div>' +
-        panel('À suivre', table(['Point', ['Nb', 'n']], [
-          '<tr class="clickable" data-go="previsions"><td>Membres en retard de cotisation</td><td class="n">' + late.length + '</td></tr>',
-          '<tr class="clickable" data-go="demandes"><td>Demandes de prêt en attente</td><td class="n">' + pending.length + '</td></tr>',
-          '<tr class="clickable" data-go="prets"><td>Mensualités de prêt en retard</td><td class="n">' + sum(enCours, (p) => loanTotals(p).retard) + '</td></tr>',
-        ]), { flush: true }) +
-        panel('Fonds (statuts art. 25)', '<dl class="dl">' +
+      panel('Fonds (statuts art. 25)', '<dl class="dl">' +
           '<dt>Caisse Verte</dt><dd class="num">' + money(T.verteFonds) + '</dd>' +
           '<dt>— prêtée</dt><dd class="num">' + money(T.prets) + '</dd>' +
           '<dt>— disponible</dt><dd class="num">' + money(T.verteDispo) + '</dd>' +
           '<dt>Caisse Rouge</dt><dd class="num">' + money(T.rougeFonds) + '</dd></dl>') +
-      '</div>' +
     '</div>' +
     panel('Activité récente', table(['Date', 'Pièce', 'Libellé', ['Montant', 'n']], recent.map((e) =>
       '<tr><td class="num">' + fmtD(e.date) + '</td><td class="code">' + esc(e.piece) + '</td><td>' + esc(e.lib) + '</td><td class="n">' + fmt(sum(e.lines, (l) => l.d)) + '</td></tr>')), { flush: true });

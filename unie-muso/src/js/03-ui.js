@@ -68,7 +68,7 @@ function openModal(opts) {
     const res = opts.onSubmit(data, form);
     if (res !== false) closeModal();
   });
-  loadImages(back); if (opts.onOpen) opts.onOpen(back);
+  loadImages(back); cardTables(back); if (opts.onOpen) opts.onOpen(back);
   const first = back.querySelector('input:not([type=hidden]):not([readonly]), select, textarea');
   if (first && !opts.noFocus) setTimeout(() => first.focus(), 30);
   return back;
@@ -277,14 +277,14 @@ function renderLogin() {
   });
   fingerLogin(); webInstallHint();
 }
-/* Bouton flottant « Mesaj » (bas à droite) : messages du comité, ou mes messages au comité */
-function msgFabHTML() {
+/* Bouton « Mesaj » dans la barre du haut (il ne cache aucun montant) : messages du comité, ou mes messages au comité */
+function msgButtonHTML() {
   if (!SESSION || STATE.page === 'messages') return '';
   const me = SESSION.type === 'member' ? SESSION.code : null;
   const comite = canSee('messages');
   if (!comite && !me) return '';
   const n = comite ? commPending() : memberUnread(me, 'replies');
-  return '<button class="msg-fab" data-act="msgFab" aria-label="Mesaj"><span class="ic" aria-hidden="true">✉</span>' + (currentLang() === 'kr' ? 'Mesaj' : 'Messages') + (n ? '<span class="badge-count">' + n + '</span>' : '') + '</button>';
+  return '<button class="msg-btn" data-act="msgOpen" aria-label="' + L2('Messages', 'Mesaj') + (n ? ', ' + n : '') + '">' + ic('msg') + '<span>' + L2('Messages', 'Mesaj') + '</span>' + (n ? '<span class="badge-count">' + n + '</span>' : '') + '</button>';
 }
 function sidebarHTML() {
   const groups = [];
@@ -335,11 +335,11 @@ function render() {
       '<div class="main"><header class="topbar">' +
         '<button class="mobile-topbar-btn" data-menu aria-label="Menu">☰' + (STATE.navTotal ? '<span class="badge-count">' + STATE.navTotal + '</span>' : '') + '</button>' +
         '<div class="crumb">' + esc(crumbGroup) + ' / <b>' + esc(t(STATE.page)) + '</b></div><div class="spacer"></div>' +
-        (typeof netStatusHTML === 'function' ? netStatusHTML() : '') +
+        (typeof netStatusHTML === 'function' ? netStatusHTML() : '') + msgButtonHTML() +
         '<div class="lang-switch" role="group" aria-label="Langue">' + ['fr', 'kr'].map((l) => '<button class="' + (currentLang() === l ? 'on' : '') + '" data-act="setLang" data-id="' + l + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
         '<div class="today">' + esc(longDate(today())) + '</div></header>' +
-        '<main class="content" id="content">' + html + '</main></div>' + msgFabHTML() + '</div>';
-  bindGlobal(); loadImages(document.getElementById('content'));
+        '<main class="content" id="content">' + html + '</main></div></div>';
+  bindGlobal(); cardTables(document.getElementById('content')); loadImages(document.getElementById('content'));
   tryShowNotifications(false); fingerWatch(); showNotice(); watchSoon();
 }
 function bindGlobal() {

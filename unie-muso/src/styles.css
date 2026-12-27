@@ -232,7 +232,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 
 /* ---------- Charts ---------- */
 .chart { width: 100%; height: auto; display: block; }
-.chart text { font-family: var(--f-body); font-size: 10.5px; fill: var(--ink-3); }
+.chart text { font-family: var(--f-body); font-size: 12px; fill: var(--ink-3); }
 .chart .axis { stroke: var(--line); }
 .chart .grid { stroke: var(--line-soft); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-2); padding: 0 16px 12px; }
@@ -492,15 +492,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .mobile-topbar-btn { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 1px solid #C8D7EF; color: #1A3A6B; box-shadow: 0 2px 8px rgba(26,58,107,.12); }
 }
 
-/* ---------- Bouton flottant « Mesaj » ---------- */
-.msg-fab { position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 70;
-  display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 20px; border-radius: 999px; border: 0; cursor: pointer;
-  background: #1A3A6B; color: #fff; font: 700 14px var(--f-title); box-shadow: 0 10px 24px rgba(26,58,107,.32); }
-.msg-fab .ic { font-size: 18px; line-height: 1; }
-.msg-fab .badge-count { position: absolute; top: -6px; right: -4px; margin: 0; }
-.msg-fab:hover { background: #234C8A; }
-.content { padding-bottom: 90px; }
-@media print { .msg-fab { display: none !important; } }
+/* ---------- Bouton « Mesaj » de la barre du haut ---------- */
+.msg-btn{position:relative;flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid #C8D7EF;background:#fff;color:#1A3A6B;font:600 13.5px var(--f-body);cursor:pointer}
+.msg-btn:hover{border-color:#1A3A6B}.msg-btn .i{width:19px;height:19px}
+.msg-btn .badge-count{position:absolute;top:-5px;right:-4px;margin:0}
+.content{padding-bottom:48px}
 
 /* ---------- Écran de bienvenue bleu pâle ---------- */
 .welcome { background: radial-gradient(circle at 50% 30%, #FFFFFF 0%, #EEF3FC 40%, #DCE7F8 100%); }
@@ -509,7 +505,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .welcome-hello { color: #E8650A; }
 .welcome-sub { color: #5A6780; }
 .welcome-meet { color: #1A3A6B; opacity: 1; }
-.app.menu-open .msg-fab { display: none; }
 /* =========================================================================
    Version 4.1 : carte de membre, fiches de dépôt, espèces, documents, empreinte
    ========================================================================= */
@@ -666,9 +661,8 @@ button.fr{cursor:pointer}
 .modal-head .x{width:44px;height:44px;font-size:26px}
 .field input,.field select,.field textarea{font-size:16px;min-height:46px;border-radius:12px;padding:8px 12px}
 .field label{font-size:14px}
-.toasts{left:16px;bottom:84px;align-items:center}
+.toasts{left:16px;bottom:24px;align-items:center}
 .toast{border-left:0;border-radius:14px;font-size:14.5px;padding:12px 16px}
-.msg-fab{font-size:15px}
 @media (max-width:860px){.sidebar{width:290px;top:8px;bottom:8px;left:8px}
 .pv-tiles{grid-template-columns:1fr}
 .kpis:not(.k2){grid-template-columns:1fr 1fr}
@@ -685,14 +679,14 @@ button.fr{cursor:pointer}
 .kf .pv-card-main{margin:auto 0}
 .kf .pv-mini{margin:12px 0 10px}
 .tbl td.num,.tbl td.n{white-space:nowrap}
-@media (max-width:860px){.msg-fab{width:56px;height:56px;padding:0;justify-content:center;font-size:0;gap:0}
-.msg-fab .ic{font-size:22px}
+@media (max-width:860px){.msg-btn{width:44px;height:44px;padding:0;justify-content:center}.msg-btn span:not(.badge-count){display:none}.net-status.ok .nst{display:none}
 .crumb{font-size:0!important}
-.crumb b{font-size:15.5px}
+.crumb b{font-size:15.5px;display:block;overflow:hidden;text-overflow:ellipsis}
 .kpis:not(.k2) .kpi:last-child:nth-child(odd){grid-column:1/-1}
 }
 /* kat manm */
 .kwr{max-width:560px;margin-bottom:14px}
+.kt1{row-gap:10px}@media (max-width:359px){.kt1{flex-wrap:wrap!important}}
 .kf .km.pv-card{padding:16px 18px;min-height:252px;display:flex;flex-direction:column;box-shadow:0 10px 24px -8px rgba(26,58,107,.28)}
 .km>*{position:relative;z-index:1}
 .km .kph{position:absolute;left:77%;top:46%;width:32%;max-width:150px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;border:3px solid #E8650A;background:#fff;box-shadow:0 0 0 5px #EDF3FC,0 8px 18px 2px rgba(26,58,107,.28);display:grid;place-items:center}
@@ -913,7 +907,7 @@ body:has(#modal) #pnt,body:has(.welcome) #pnt,body:has(.app.menu-open) #pnt{disp
 .dkt{margin:24px 0 10px;font-size:20px;color:#1A3A6B}
 .ldg{min-height:120px;display:grid;place-items:center;padding:16px}
 .anw .login-form .gwo{margin-top:12px}
-@media print{#pnt,.toasts,.msg-fab,.pdfb{display:none!important}}
+@media print{#pnt,.toasts,.msg-btn,.pdfb{display:none!important}}
 
 /* Assistant */
 .akc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.akc .btn{min-height:44px;font-size:15px;border-radius:22px;padding:0 16px;white-space:normal;text-align:left}
@@ -921,7 +915,6 @@ body:has(#modal) #pnt,body:has(.welcome) #pnt,body:has(.app.menu-open) #pnt{disp
 .aka{justify-self:start;max-width:94%;min-width:min(260px,94%);background:#EDF3FC;border-radius:18px 18px 18px 4px;padding:12px 14px;font-size:16px;line-height:1.5}.aka p{margin:0 0 8px}.aka p:last-child{margin:0}.aka>.btn{margin:8px 8px 0 0;min-height:44px;font-size:15px}.aka .akc .btn{background:#fff}
 .akx{margin:8px 0 0;font-weight:700;font-size:16px;color:#1A3A6B}
 .akf{display:flex;gap:8px;position:sticky;bottom:12px;background:#fff;border-radius:26px;padding:4px;box-shadow:0 2px 14px rgba(26,58,107,.18)}.akf input{flex:1;min-width:0;border:0;background:none;font-size:16px;padding:0 14px;min-height:48px;outline:0}.akf:focus-within{outline:2px solid #1A3A6B}.akf .btn{width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
-body:has(.ask) .msg-fab{display:none}
 /* Longs tableaux */
 .rows-more{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:14px}.rows-more .btn{min-height:44px}
 @media print{.rows-more{display:none}}
@@ -948,3 +941,42 @@ body:has(.ask) .msg-fab{display:none}
 @media print{body.femen>*{display:none!important}}
 .kt3.fnd{margin-top:8px;padding-top:8px;border-top:1px solid #F7C9A6}.pv-tile.pay .kt3.fnd b{flex-basis:100%;font-size:13px;color:var(--navy);font-weight:700}.kpi .kt3.fnd{border:0;padding:0;margin-top:4px;font-size:12px}
 .pv-tile.panse{background:#F3F6FB}.pv-tile.panse p{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--navy)}
+
+.chart .now{font-size:15px;font-weight:700;fill:#1A3A6B}
+/* Annonce posée en haut de la page : elle pousse le contenu au lieu de le couvrir */
+#pnt.in{position:static;transform:none;width:100%;max-width:560px;margin:0 0 14px;box-shadow:none;animation:none}
+.pv-card-wrap{scroll-margin-top:66px}
+/* À suivre : le premier bloc du tableau de bord */
+.todo-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.todo-l button{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border:0;border-right:1px solid var(--line-soft);background:none;text-align:left;cursor:pointer;color:var(--ink);font-size:14.5px;line-height:1.3}
+.todo-l button:hover{background:#F6F9FE}.todo-l span{flex:1}.todo-l .i{width:18px;height:18px;color:#8593A8;flex:none}
+.todo-l b{flex:none;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;background:#E3ECFA;color:#1A3A6B;font-size:16px}
+.todo-l .u b{background:var(--red-050);color:var(--red)}
+.todo-0{display:flex;align-items:center;gap:10px;margin:0;padding:16px;font-size:15px;color:#1A3A6B}.todo-0 .i{width:20px;height:20px}
+.grid-2-1{align-items:start}
+/* Liste des membres : à droite, toujours la situation puis l'épargne */
+.mm .rt{gap:5px}.mm .rt .badge{font-size:14px}
+.rch{margin-bottom:8px}
+/* Tableaux larges sur téléphone : une fiche par ligne (marquées par 10b-cards.js) */
+.k-m{display:none}
+@media screen and (max-width:700px){
+.todo-l{grid-template-columns:1fr}.todo-l button{border-right:0;border-bottom:1px solid var(--line-soft)}.todo-l button:last-child{border-bottom:0}
+.tbl.k thead,.tbl.k .k-z{display:none}
+.tbl.k,.tbl.k tbody,.tbl.k tfoot{display:block;width:100%;min-width:0}
+.tbl.k tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 14px;padding:12px 16px;border-bottom:1px solid var(--line-soft)}
+.tbl.k tr::after{content:'';order:4;flex-basis:100%;height:0}
+.tbl.k tbody tr:last-child{border-bottom:0}
+.tbl.k td{display:block;padding:0;border:0;background:none!important;white-space:normal;text-align:left}
+.tbl.k td.k-c{order:0}.k-c input{width:24px;height:24px;margin:0;display:block;accent-color:#1A3A6B}
+.tbl.k td.k-t{order:1;flex:1 1 0;min-width:0;font-size:15.5px;font-weight:600;line-height:1.3}
+.tbl.k td.k-v{order:2;font-size:16.5px;font-weight:700;color:#1A3A6B;white-space:nowrap}
+.tbl.k td.k-m{order:3;display:block;margin:-6px -10px -6px -6px}.k-m button{width:44px;height:44px;border:0;background:none;border-radius:50%;color:#4A5568;display:grid;place-items:center;cursor:pointer}.k-m .i{width:24px;height:24px;stroke-width:3.4}.tbl.k td.k-v[data-l]:not([data-l=''])::before{content:attr(data-l) ' ';font-size:13.5px;font-weight:400;color:var(--ink-3)}
+.op .k-m button{background:#E3ECFA;color:#1A3A6B}
+.tbl.k td.k-o{order:5;font-size:13.5px;color:var(--ink);text-align:left}.tbl.k td.k-o[data-l]:not([data-l=''])::before{content:attr(data-l) ' ';color:var(--ink-3)}
+.tbl.k td.k-f{order:1;flex:1 1 100%}
+.tbl.k tr:has(>.k-f){padding:0;background:var(--navy-050)}.tbl.k td.k-f{padding:10px 16px;color:#1A3A6B!important}
+.tbl.k td.act{order:9;flex:1 1 100%;margin-top:8px}.tbl.k .k-has td.act{display:none}.tbl.k .k-has.op td.act{display:flex;flex-wrap:wrap;gap:8px}
+.tbl.k td.act .btn{min-height:44px;font-size:14.5px;padding:0 16px;margin:0}
+.tbl.k tfoot tr{background:var(--navy-050);border-top:2px solid var(--navy);border-bottom:0}
+.tbl.k tr.row-sel{background:var(--orange-050)}.tbl.k tr.row-late{background:var(--red-050)}.tbl.k tr.row-paid{background:var(--green-050)}
+}

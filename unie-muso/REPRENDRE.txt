@@ -1,6 +1,7 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
 Version actuelle : 4.3.9 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
+Depuis la 4.3.9 (27/12/2026), 6 corrections d'écran sont dans le code mais PAS encore distribuées : augmenter APP_VERSION avant la prochaine mise à jour.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -45,6 +46,7 @@ src/js/08a-rows.js      fiches : une par cotisation, prêt, remboursement… (nu
 src/js/08b-files.js     reçus et ordres du jour gardés sur le serveur, pas sur les téléphones
 src/js/09-online.js     version en ligne (Firebase Auth + Firestore, synchro automatique)
 src/js/10-design.js     carte de membre (recto verso, ruban, rouge si retard), profil, liste des membres
+src/js/10b-cards.js     sur téléphone, un tableau trop large devient une liste de fiches (à l'écran seulement)
 src/js/11-scanner.js    scanner de fiche dans l'appareil (coins, redressement, contraste)
 src/js/12-slips.js      fiches de dépôt des membres : envoi, vérification, répartition, moyens de paiement
 src/js/13-deposits.js   espèces en main du trésorier et dépôts à la banque vérifiés par le comité

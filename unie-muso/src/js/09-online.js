@@ -77,7 +77,7 @@ function netStatusHTML() {
   if (!onlineAvailable()) return '<span id="net-status"></span>';
   const S = { off: ['○', 'Hors ligne', 'b-grey'], connecting: ['⟳', 'Connexion…', 'b-orange'], sync: ['⟳', 'Envoi…', 'b-orange'], ok: ['●', 'En ligne', 'b-green'], err: ['!', 'Problème en ligne', 'b-red'] }[ONLINE.status] || ['○', 'Hors ligne', 'b-grey'];
   const n = ONLINE.status === 'ok' ? 0 : ONLINE.pend || 0;
-  return '<button id="net-status" class="badge ' + S[2] + ' net-status" data-act="netInfo" title="' + esc(ONLINE.detail || S[1]) + '">' + S[0] + ' ' + S[1] + (n ? ' · ' + n + ' à envoyer' : '') + '</button>';
+  return '<button id="net-status" class="badge ' + S[2] + ' net-status' + (ONLINE.status === 'ok' ? ' ok' : '') + '" aria-label="' + esc(S[1]) + '" data-act="netInfo" title="' + esc(ONLINE.detail || S[1]) + '">' + S[0] + '<span class="nst"> ' + S[1] + '</span>' + (n ? ' · ' + n + ' à envoyer' : '') + '</button>';
 }
 /* Mot de passe refusé en ligne (changé par le trésorier) : on demande le nouveau, une seule fois */
 function maybeAskPwd() {

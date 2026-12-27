@@ -137,7 +137,7 @@ PAGES.membres = function () {
       '<button class="btn' + (filter === x[0] ? ' btn-primary' : '') + '" aria-pressed="' + (filter === x[0]) + '" data-act="memberFilter" data-id="' + x[0] + '">' + x[1] + ' <b>' + x[2] + '</b></button>').join('') + '</div>' +
     '<section class="panel pad"><input class="rch" type="search" aria-label="' + L2('Chercher un membre', 'Chèche yon manm') + '" placeholder="' + L2('Chercher un membre', 'Chèche yon manm') + '" value="' + esc(STATE.q || '') + '" data-change="searchMember">' +
     (list.map((s) => '<button class="fr mm" data-act="openMember" data-id="' + s.member.code + '">' + avatar(s.member) + '<div><b>' + esc(memberName(s.member)) + '</b><small>' + s.member.code + (s.member.is_comite ? ', ' + esc(posteName(s.member.comite_poste)) : '') + (s.member.statut === 'Inactif' ? ', ' + L2('inactif', 'pa aktif') : '') + '</small></div>' +
-      '<span class="rt"><strong>' + fmt(owes(s) ? s.reste + s.amendesDues : s.verte) + '</strong>' + (owes(s) ? '<span class="badge b-red">' + L2('doit', 'dwe') + '</span>' : '<span class="badge b-ok">' + L2('à jour', 'a jou') + '</span>') + '</span></button>').join('') ||
+      '<span class="rt">' + (owes(s) ? '<span class="badge b-red">' + L2('Doit ', 'Dwe ') + fmt(s.reste + s.amendesDues) + '</span>' : '<span class="badge b-ok">' + L2('À jour', 'A jou') + '</span>') + '<small>' + L2('Épargne ', 'Epay ') + fmt(s.verte) + '</small></span></button>').join('') ||
       '<p class="nt">' + L2('Aucun membre trouvé.', 'Nou pa jwenn pyès manm.') + '</p>') + '</section>' + attendanceRegister();
 };
 ACTIONS.memberFilter = (id) => keepScroll(() => { STATE.memberFilter = id; });

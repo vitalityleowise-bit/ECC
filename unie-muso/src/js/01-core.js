@@ -214,7 +214,9 @@ function monthLabel(key, short) {
   const [y, m] = key.split('-').map(Number);
   const names = currentLang() === 'kr' ? MWA : MOIS;
   const n = names[m - 1];
-  return short ? n.slice(0, 3) + '. ' + String(y).slice(2) : n.charAt(0).toUpperCase() + n.slice(1) + ' ' + y;
+  // Juin et juillet commencent pareil : 4 lettres quand il le faut
+  const s3 = /^jui/.test(n) ? n.slice(0, 4) : n.slice(0, 3);
+  return short ? s3 + (s3 === n ? ' ' : '. ') + String(y).slice(2) : n.charAt(0).toUpperCase() + n.slice(1) + ' ' + y;
 }
 function longDate(d) {
   d = parseD(d); if (!d) return '';

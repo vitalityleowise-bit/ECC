@@ -115,7 +115,9 @@ function showNotice() {
   list = updateNotice().concat(list, backupNotice()); const a = list[0]; if (!a) return; const more = list.length - 1;
   const d = document.createElement('div'); d.id = 'pnt'; d.setAttribute('role', 'status');
   d.innerHTML = logoImg('') + '<button type="button" class="pnb"><small>' + esc(musoName()) + (more ? ' · ' + L2('encore ' + more, 'gen ' + more + ' lòt') : '') + '</small><b data-raw>' + esc(a.ti) + '</b><span data-raw>' + esc(a.tx) + '</span></button><button type="button" class="pnx" aria-label="' + L2('Fermer', 'Fèmen') + '">×</button>';
-  document.body.append(d); chimeFor(list);
+  // En haut de la page : l'annonce prend sa place et pousse le reste. Elle ne flotte que si la page est déjà descendue.
+  const c = document.getElementById('content'); if (c && window.scrollY < 80) { d.className = 'in'; c.prepend(d); } else document.body.append(d);
+  chimeFor(list);
   d.onclick = (e) => { const b = e.target.closest('.pnb'); if (!b && !e.target.closest('.pnx')) return; HIDDEN.add(a.k); d.remove(); if (b) a.open(); else { if (a.later) a.later(); showNotice(); } };
 }
 /* Chaque fois que l'application revient à l'écran, ce qui n'est pas lu revient aussi */

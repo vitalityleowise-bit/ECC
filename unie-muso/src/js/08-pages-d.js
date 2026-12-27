@@ -356,8 +356,8 @@ function memberCommPanel(m) {
     '</div></section>';
 }
 
-/* Bouton flottant « Messages » (voir msgFabHTML) */
-ACTIONS.msgFab = () => {
+/* Bouton « Messages » de la barre du haut (voir msgButtonHTML) */
+ACTIONS.msgOpen = () => {
   if (canSee('messages')) { go('messages'); return; }
   go('moncompte');
   setTimeout(() => { const el = document.getElementById('msg-panel'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
