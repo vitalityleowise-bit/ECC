@@ -144,9 +144,8 @@ function memberSheet(code) {
   return pageHead('Membres', memberName(m), '<span class="code">' + m.code + '</span> · adhésion ' + esc(m.date_adhesion || '—'),
     '<button class="btn" data-go="membres">← Liste</button>' + (canEdit() ? '<button class="btn btn-primary" data-act="editMember" data-id="' + code + '">' + t('edit') + '</button>' : '')) +
     '<div class="grid-2-1"><div>' +
-      '<section class="panel"><div class="member-head">' + avatar(m) + '<div><div class="nm">' + esc(memberName(m)) + '</div>' +
-        '<div class="muted">' + statusBadge(m.statut) + ' ' + (m.is_comite ? '<span class="badge b-navy">' + esc(m.comite_poste || 'Comité') + '</span>' : '') + '</div></div></div>' +
-        '<div class="panel-body" style="border-top:1px solid var(--line-soft)"><dl class="dl">' +
+      '<section class="panel"><div class="panel-head"><h2>Coordonnées</h2><span>' + statusBadge(m.statut) + '</span></div>' +
+        '<div class="panel-body"><dl class="dl">' +
           '<dt>Téléphone</dt><dd>' + esc(m.telephone || '—') + '</dd><dt>Email</dt><dd>' + esc(m.email || '—') + '</dd>' +
           '<dt>Adresse</dt><dd>' + esc(m.adresse || '—') + '</dd><dt>NIF</dt><dd class="num">' + esc(m.nif || '—') + '</dd>' +
           '<dt>Date de naissance</dt><dd>' + esc(m.date_naissance || '—') + '</dd><dt>Profession</dt><dd>' + esc(m.profession || '—') + '</dd>' +
@@ -340,24 +339,28 @@ ACTIONS.attendanceSheet = (iso) => {
   const d = parseD(iso) || (lastThursdayOf(today()) <= today() ? lastThursdayOf(today()) : lastThursday(today().getFullYear(), today().getMonth() - 1));
   const optsFor = (date) => { const o = pastMeetingOptions(); if (!o.some((x) => x.v === toISO(date))) o.unshift({ v: toISO(date), l: longDate(date) }); return o; };
   const bodyFor = (date) => '<div class="field" style="max-width:320px;margin-bottom:12px"><label>Réunion</label>' + select('date', optsFor(date), toISO(date)) + '</div>' +
-    table(['Code', 'Membre', 'Pointage', 'Motif'], DB.members.filter((m) => m.statut !== 'Inactif').sort(sortByCode).map((m) => {
-      const rec = attendanceRecord(m.code, date); const type = attendanceType(m.code, date);
-      return '<tr><td class="code">' + m.code + '</td><td>' + esc(memberName(m)) + '</td><td>' + select('att_' + m.code, ATT_TYPES, type) + '</td><td>' + input('reason_' + m.code, rec ? rec.reason || '' : '', 'placeholder="facultatif"') + '</td></tr>';
-    }));
+    '<div class="att-all"><button type="button" class="btn" data-all="present">Tous présents</button><span>puis touchez seulement les autres</span></div>' +
+    '<div class="att">' + DB.members.filter((m) => m.statut !== 'Inactif').sort(sortByCode).map((m) => {
+      const rec = attendanceRecord(m.code, date); const type = attendanceType(m.code, date); const why = rec ? rec.reason || '' : '';
+      return '<div class="att-r"><div class="att-n"><b data-raw>' + esc(memberName(m)) + '</b><small>' + m.code + '</small></div>' +
+        '<div class="att-s" role="radiogroup" aria-label="' + esc(memberName(m)) + '">' + ATT_TYPES.map((x) => '<label class="a-' + x.v + '"><input type="radio" name="att_' + m.code + '" value="' + x.v + '"' + (x.v === type ? ' checked' : '') + '><span>' + x.l.replace(/ \(.*/, '') + '</span></label>').join('') + '</div>' +
+        input('reason_' + m.code, why, 'class="att-w" placeholder="' + L2('Motif (facultatif)', 'Rezon (si ou vle)') + '" aria-label="' + L2('Motif', 'Rezon') + '"' + (why ? ' data-full="1"' : '')) + '</div>';
+    }).join('') + '</div>';
   openModal({
     title: 'Feuille de présence', wide: true, submit: t('save'), body: '<div id="att-body">' + bodyFor(d) + '</div>' +
       '<div class="banner soft" id="att-quorum" style="margin:10px 0 0"></div>' +
       '<div class="muted" style="margin-top:8px">Le pointage fait foi : un membre peut cotiser sans être présent. Présent, retard et représenté comptent pour le quorum (50 % + 1). Amendes : absence ' + money(RULES.amende_absence) + ', retard ' + money(RULES.amende_retard_reunion) + ', représenté : aucune.</div>',
     onOpen: (el) => {
       const quorumLive = () => {
-        const f = el.querySelector('form'); const sel = [...f.querySelectorAll('select[name^=att_]')];
-        const N = sel.length; const req = Math.floor(N / 2) + 1; const pres = sel.filter((s) => s.value !== 'absence').length;
-        el.querySelector('#att-quorum').innerHTML = '<span class="bt">' + pres + ' présent(s) sur ' + N + '</span><span>quorum : ' + req + ' (50 % + 1)</span>' +
-          '<span class="badge ' + (pres >= req ? 'b-green">Quorum atteint' : 'b-red">Pas de quorum') + '</span>';
+        const N = el.querySelectorAll('.att-r').length; const on = [...el.querySelectorAll('.att input[type=radio]:checked')];
+        const req = Math.floor(N / 2) + 1; const pres = on.filter((s) => s.value !== 'absence').length;
+        el.querySelector('#att-quorum').innerHTML = '<span class="bt">' + pres + L2(' présent(s) sur ', ' moun la sou ') + N + '</span><span>' + L2('quorum : ', 'kowòm: ') + req + ' (50 % + 1)</span>' +
+          '<span class="badge ' + (pres >= req ? 'b-green">' + L2('Quorum atteint', 'Gen kowòm') : 'b-red">' + L2('Pas de quorum', 'Pa gen kowòm')) + '</span>';
       };
       const rebind = () => {
-        el.querySelector('[name=date]').addEventListener('change', (e) => { const nd = parseD(e.target.value); if (nd) { el.querySelector('#att-body').innerHTML = bodyFor(nd); rebind(); } });
-        el.querySelectorAll('select[name^=att_]').forEach((s) => s.addEventListener('change', quorumLive));
+        el.querySelector('[name=date]').addEventListener('change', (e) => { const nd = parseD(e.target.value); if (nd) { el.querySelector('#att-body').innerHTML = bodyFor(nd); toCreole(el.querySelector('#att-body')); rebind(); } });
+        el.querySelectorAll('.att input[type=radio]').forEach((s) => s.addEventListener('change', quorumLive));
+        el.querySelector('[data-all]').addEventListener('click', () => { el.querySelectorAll('.att input[value=present]').forEach((s) => { s.checked = true; }); quorumLive(); });
         quorumLive();
       };
       rebind();

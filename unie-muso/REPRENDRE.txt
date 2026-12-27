@@ -1,7 +1,7 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
 Version actuelle : 4.3.9 (code) — 23/12/2026. Dernière version installée chez le trésorier : 4.3.1. Ce fichier ne contient AUCUNE donnée de membre.
-Depuis la 4.3.9 (27/12/2026), 6 corrections d'écran sont dans le code mais PAS encore distribuées : augmenter APP_VERSION avant la prochaine mise à jour.
+Depuis la 4.3.9 (27/12/2026), 10 corrections d'écran sont dans le code mais PAS encore distribuées : augmenter APP_VERSION avant la prochaine mise à jour.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------

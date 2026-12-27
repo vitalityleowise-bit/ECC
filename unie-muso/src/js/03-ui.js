@@ -339,7 +339,7 @@ function render() {
         '<div class="lang-switch" role="group" aria-label="Langue">' + ['fr', 'kr'].map((l) => '<button class="' + (currentLang() === l ? 'on' : '') + '" data-act="setLang" data-id="' + l + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
         '<div class="today">' + esc(longDate(today())) + '</div></header>' +
         '<main class="content" id="content">' + html + '</main></div></div>';
-  bindGlobal(); cardTables(document.getElementById('content')); loadImages(document.getElementById('content'));
+  bindGlobal(); cardTables(document.getElementById('content')); showTab(); loadImages(document.getElementById('content'));
   tryShowNotifications(false); fingerWatch(); showNotice(); watchSoon();
 }
 function bindGlobal() {

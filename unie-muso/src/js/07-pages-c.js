@@ -61,7 +61,7 @@ PAGES.balance = function () {
   });
   return pageHead('Comptabilité', 'Balance de vérification', 'Mouvements de la période et soldes cumulés · ' + esc(periodText()), pdfBtn('bal')) +
     '<section class="panel">' + periodBar() + table(['Compte', 'Intitulé', ['Débit période', 'n'], ['Crédit période', 'n'], ['Solde débiteur cumulé', 'n'], ['Solde créditeur cumulé', 'n']], rows,
-      '<tr><td colspan="2">TOTAUX ' + (Math.abs(t3 - t4) < 0.01 ? '— ✅ BALANCE ÉQUILIBRÉE' : '— ❌ ÉCART') + '</td><td class="n">' + fmt(t1) + '</td><td class="n">' + fmt(t2) + '</td><td class="n">' + fmt(t3) + '</td><td class="n">' + fmt(t4) + '</td></tr>') + '</section>';
+      '<tr><td colspan="2">TOTAUX ' + (Math.abs(t3 - t4) < 0.01 ? '— BALANCE ÉQUILIBRÉE' : '— ÉCART') + '</td><td class="n">' + fmt(t1) + '</td><td class="n">' + fmt(t2) + '</td><td class="n">' + fmt(t3) + '</td><td class="n">' + fmt(t4) + '</td></tr>') + '</section>';
 };
 /* Bilan au format du classeur du trésorier : Actif | Passif + capitaux propres */
 const SEC = (t2) => '<tr><td colspan="3" style="background:var(--navy-050);font-weight:700;color:var(--navy);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase">' + esc(t2) + '</td></tr>';
@@ -76,7 +76,7 @@ function bilanHTML(to) {
     panel('Passif + capitaux propres', table(['Compte', 'Désignation', ['Montant', 'n']],
       [SEC('Passif')].concat(F.passif.map(line)).concat([SEC('Capitaux propres')]).concat(F.capitaux.map(line)),
       '<tr><td colspan="2">TOTAL PASSIF + CAPITAUX</td><td class="n">' + fmt(F.totPassif) + '</td></tr>'), { flush: true }) +
-    '</div><div class="banner ' + (ok ? 'soft' : 'import') + '"><span>' + (ok ? '✅ BILAN ÉQUILIBRÉ — ACTIF = PASSIF + CAPITAUX PROPRES' : '❌ ÉCART : ' + money(F.totActif - F.totPassif)) + '</span></div>';
+    '</div><div class="banner ' + (ok ? 'soft' : 'import') + '"><span>' + (ok ? 'BILAN ÉQUILIBRÉ — ACTIF = PASSIF + CAPITAUX PROPRES' : 'ÉCART : ' + money(F.totActif - F.totPassif)) + '</span></div>';
 }
 PAGES.bilan = function () {
   const p = STATE.period || {};
@@ -303,7 +303,7 @@ function resumeBody(r, withHead) {
   B.forEach((b) => {
     if (b.table) { pendingTable = b.table; return; }
     if (b.h && pendingTable) { html.push(resumeTables(pendingTable, r)); pendingTable = null; }
-    html.push(b.h ? '<h4 style="margin:16px 0 6px;color:var(--navy);font-size:13.5px">' + esc(b.h) + '</h4>' : '<p style="margin:0 0 8px;line-height:1.65;text-align:justify">' + esc(b.p) + '</p>');
+    html.push(b.h ? '<h4 style="margin:16px 0 6px;color:var(--navy);font-size:13.5px">' + esc(b.h) + '</h4>' : '<p style="margin:0 0 8px;line-height:1.65">' + esc(b.p) + '</p>');
   });
   if (pendingTable) html.push(resumeTables(pendingTable, r));
   return (withHead ? '<div class="report-head" style="margin-bottom:10px">' + logoImg() + '<div><div class="t1">' + esc(musoName()) + '</div><div class="t2">Résumé du rapport mensuel — ' + esc(monthLabel(r.key)) + '</div></div>' +
@@ -563,10 +563,10 @@ PAGES.parametres = function () {
       '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveEditor">' + t('save') + '</button></div></form>';
   } else {
     body = '<form class="panel"><div class="panel-body"><p style="margin-top:0">Rappels le jour de la réunion (dernier jeudi du mois, ' + esc(SETTINGS.meeting_hour) + '). Sur Android et Windows, les rappels s’affichent même si l’application est fermée' + (hasNative() ? '' : ' ; dans un navigateur, seulement si la page est ouverte') + '.</p>' +
-      SETTINGS.alarmes.map((a, i) => '<div class="form-grid" style="grid-template-columns:120px 160px 1fr;margin-bottom:8px;align-items:end">' +
-        field('Active', '<label class="check"><input type="checkbox" name="on' + i + '"' + (a.on ? ' checked' : '') + '> oui</label>') +
+      SETTINGS.alarmes.map((a, i) => '<div class="alm">' +
+        '<label class="check"><input type="checkbox" name="on' + i + '"' + (a.on ? ' checked' : '') + '><b>Rappel ' + (i + 1) + '</b></label>' +
         field('Minutes avant', input('min' + i, a.min, 'type="number" min="0" step="5"')) + field('Libellé', input('label' + i, a.label)) + '</div>').join('') +
-      '<div style="margin-top:8px"><button type="button" class="btn btn-sm" data-act="alarmAdd">Ajouter une alarme</button> <button type="button" class="btn btn-sm" data-act="alarmTest">Tester une notification</button></div>' +
+      '<div class="alm-b"><button type="button" class="btn btn-sm" data-act="alarmAdd">Ajouter une alarme</button> <button type="button" class="btn btn-sm" data-act="alarmTest">Tester une notification</button></div>' +
       '</div><div class="modal-foot"><button class="btn btn-primary" data-act="saveAlarmes">' + t('save') + '</button></div></form>' + soundRow() + lockRow();
   }
   return pageHead('Outils', t('parametres'), 'Version ' + APP_VERSION) +

@@ -46,3 +46,12 @@ function cardMenu(tr) {
   td.innerHTML = '<button type="button" aria-expanded="false" aria-label="' + L2('Actions', 'Sa w ka fè') + '"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>'; tr.append(td); tr.classList.add('k-has');
   td.firstChild.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); td.firstChild.setAttribute('aria-expanded', tr.classList.toggle('op')); });
 }
+
+/* Les onglets défilent sur téléphone : l'onglet ouvert reste toujours visible, et le bord s'estompe s'il y en a d'autres */
+function showTab() {
+  document.querySelectorAll('#content .tabs').forEach((bar) => {
+    const edge = () => { bar.classList.toggle('mo-r', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4); bar.classList.toggle('mo-l', bar.scrollLeft > 4); };
+    const on = bar.querySelector('.on'); if (on) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2);
+    bar.addEventListener('scroll', edge, { passive: true }); edge();
+  });
+}
