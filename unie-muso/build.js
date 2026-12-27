@@ -25,7 +25,8 @@ const logo = fs.existsSync(logoPath) ? 'data:image/jpeg;base64,' + fs.readFileSy
 const web = process.argv.includes('--web');
 function adminId() {
   const f = path.join(src, 'private', 'login.json'); if (!fs.existsSync(f)) return '';
-  const id = String(JSON.parse(fs.readFileSync(f, 'utf8')).admin || '').toLowerCase().replace(/\s/g, '');
+  const login = JSON.parse(fs.readFileSync(f, 'utf8')); if (login.hash) return login.hash; // repris par recover-private.js
+  const id = String(login.admin || '').toLowerCase().replace(/\s/g, '');
   return id ? require('crypto').createHash('sha256').update('MUSO|id|' + id, 'utf8').digest('hex') : '';
 }
 const seedPath = path.join(src, 'private', 'seed.json');

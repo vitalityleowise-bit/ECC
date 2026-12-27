@@ -3,8 +3,9 @@
    et lèvent les bras ; le soleil devient le logo, puis le nom apparaît. Tout est dessiné ici (aucune vidéo),
    donc rien à télécharger et le film marche sans Internet. Les couleurs suivent l'heure de l'appareil.
    ========================================================================= */
-/* pick : baie, lanternes, arbre ou taptap (voir 29c-films.js) */
-const FILM = { end: 6.2, calm: 16, raf: 0, pick: 'baie' };
+/* pick : vide = un film différent chaque jour ; ou baie, lanternes, arbre, taptap (voir 29c-films.js) */
+const FILM = { end: 6.2, calm: 16, raf: 0, pick: '' };
+function filmOfDay(d) { const x = d || new Date(); const L = Object.keys(FILMS); return L[Math.floor(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5) % L.length]; }
 /* de = ciel au début, a = ciel à la fin (haut, milieu, bas, horizon) ; et = étoiles ; nuit = texte blanc */
 const FILM_SKY = {
   matin: { de: ['#0A1836', '#152B55', '#2C4577', '#6B5670'], a: ['#4F88D0', '#A6C7EF', '#F6E3D6', '#FFB46B'], mi: .46, bas: .82, et: [1, 0], sol: '#FFE2B0', lueur: '255,176,92', nuit: false },
@@ -145,7 +146,7 @@ window.addEventListener('resize', loginScene);
 /* ---------- Le film ---------- */
 function showWelcome() {
   const old = document.getElementById('welcome'); if (old) old.remove(); cancelAnimationFrame(FILM.raf); if (FILM_SND.now) musicStop(0);
-  const key = filmHour(); const film = FILMS[FILM.pick]; const nuit = film.nuit === undefined && FILM.pick === 'baie' ? FILM_SKY[key].nuit : !!film.nuit; const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; const name = String(currentName());
+  const key = filmHour(); const which = FILM.pick || filmOfDay(); const film = FILMS[which]; const nuit = which === 'baie' ? FILM_SKY[key].nuit : !!film.nuit; const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; const name = String(currentName());
   const el = document.createElement('div'); el.id = 'welcome'; el.className = 'welcome film' + (nuit ? ' nuit' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', L2('Bienvenue ', 'Byenvini ') + name);
   let n = 0; const word = (w) => '<span class="fw">' + [...w].map((c) => '<i style="--i:' + (n++) + '">' + esc(c) + '</i>').join('') + '</span>';
   el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="film-t">' + logoImg('welcome-logo') + '<div class="welcome-hello">' + L2('Bienvenue', 'Byenvini') + '</div>' +

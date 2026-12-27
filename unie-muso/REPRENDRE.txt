@@ -56,7 +56,7 @@ src/js/16-notices.js    annonces automatiques (prêt approuvé, réunion) et rap
 src/js/17-fingerprint.js  empreinte digitale (écrans) ; Android : Fingerprint.java
 src/js/29-welcome-film.js  film après la connexion (canvas, couleurs selon l'heure) et baie de la page de connexion
 src/js/29b-film-music.js  musique du film (Web Audio, composée ici) ; bouton pour la couper, choix gardé sur l'appareil
-src/js/29c-films.js     trois autres films (lanternes, arbre, tap-tap) ; FILM.pick dans 29-welcome-film.js choisit le film
+src/js/29c-films.js     trois autres films (lanternes, arbre, tap-tap) ; un film par jour (filmOfDay), FILM.pick en impose un
 src/js/99-boot.js       démarrage
 src/private/            PRIVÉ, ignoré par Git : seed.json (données du trésorier),
                         rules.json, settings.json, users.json (nom et code du
@@ -71,6 +71,8 @@ windows/                INSTALLER.bat, DESINSTALLER.bat, LISEZ-MOI.txt
 dist/, release/         fichiers produits (ignorés par Git)
 
 Si src/private/ est absent (nouvelle machine) :
+- LE PLUS SIMPLE : node recover-private.js MIZAJOU-UNIE-MUSO-x.x.x.unimiso (ou l'APK) reprend firebase.json,
+  settings.json, rules.json, users.json et login.json depuis une version déjà distribuée.
 - seed.json : se refait à partir de la dernière sauvegarde .unimiso (partie « data ») ;
   sans lui, l'application démarre avec des données de démonstration.
 - firebase.json : { "apiKey": ..., "authDomain": ..., "projectId": ..., "storageBucket": ...,
