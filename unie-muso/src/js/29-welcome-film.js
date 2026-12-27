@@ -3,7 +3,8 @@
    et lèvent les bras ; le soleil devient le logo, puis le nom apparaît. Tout est dessiné ici (aucune vidéo),
    donc rien à télécharger et le film marche sans Internet. Les couleurs suivent l'heure de l'appareil.
    ========================================================================= */
-const FILM = { end: 6.2, calm: 16, raf: 0 };
+/* pick : baie, lanternes, arbre ou taptap (voir 29c-films.js) */
+const FILM = { end: 6.2, calm: 16, raf: 0, pick: 'baie' };
 /* de = ciel au début, a = ciel à la fin (haut, milieu, bas, horizon) ; et = étoiles ; nuit = texte blanc */
 const FILM_SKY = {
   matin: { de: ['#0A1836', '#152B55', '#2C4577', '#6B5670'], a: ['#4F88D0', '#A6C7EF', '#F6E3D6', '#FFB46B'], mi: .46, bas: .82, et: [1, 0], sol: '#FFE2B0', lueur: '255,176,92', nuit: false },
@@ -143,36 +144,38 @@ window.addEventListener('resize', loginScene);
 
 /* ---------- Le film ---------- */
 function showWelcome() {
-  const old = document.getElementById('welcome'); if (old) old.remove(); cancelAnimationFrame(FILM.raf);
-  const key = filmHour(); const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; const name = String(currentName());
-  const el = document.createElement('div'); el.id = 'welcome'; el.className = 'welcome film' + (FILM_SKY[key].nuit ? ' nuit' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', L2('Bienvenue ', 'Byenvini ') + name);
+  const old = document.getElementById('welcome'); if (old) old.remove(); cancelAnimationFrame(FILM.raf); if (FILM_SND.now) musicStop(0);
+  const key = filmHour(); const film = FILMS[FILM.pick]; const nuit = film.nuit === undefined && FILM.pick === 'baie' ? FILM_SKY[key].nuit : !!film.nuit; const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; const name = String(currentName());
+  const el = document.createElement('div'); el.id = 'welcome'; el.className = 'welcome film' + (nuit ? ' nuit' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', L2('Bienvenue ', 'Byenvini ') + name);
   let n = 0; const word = (w) => '<span class="fw">' + [...w].map((c) => '<i style="--i:' + (n++) + '">' + esc(c) + '</i>').join('') + '</span>';
   el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="film-t">' + logoImg('welcome-logo') + '<div class="welcome-hello">' + L2('Bienvenue', 'Byenvini') + '</div>' +
     '<div class="welcome-name' + (name.length > 22 ? ' lg' : '') + '" data-raw aria-label="' + esc(name) + '"><span aria-hidden="true">' + name.split(' ').map(word).join(' ') + '</span></div>' +
     '<div class="welcome-meet">' + t('next_meeting') + '<b>' + esc(longDate(nextMeeting())) + ', ' + esc(SETTINGS.meeting_hour) + '</b></div></div>' +
-    '<button class="btn film-go" data-close-welcome>' + L2('Entrer', 'Antre') + '</button><button class="film-skip" data-skip>' + L2('Passer', 'Sote') + '</button>';
+    '<button class="btn film-go" data-close-welcome>' + L2('Entrer', 'Antre') + '</button><button class="film-skip" data-skip>' + L2('Passer', 'Sote') + '</button>' + (still ? '' : '<button class="film-snd" aria-label="' + musicLabel() + '">' + musicIcon() + '</button>');
   document.body.appendChild(el);
   const close = el.querySelector('[data-close-welcome]'); close.disabled = true; const cv = el.querySelector('canvas'); let q = Math.min(2, window.devicePixelRatio || 1); let at = still ? FILM.end : 0; let last = 0; let slow = 0;
   const place = () => { const pl = filmPlace(el.clientWidth, el.clientHeight); el.style.setProperty('--sy', pl.sy + 'px'); el.style.setProperty('--sr', pl.r + 'px'); };
   // Fin du film : le bouton « Entrer » devient le bouton actif du clavier
   const fin = () => { if (el.classList.contains('f2')) return; el.classList.add('f1', 'f2'); el.querySelector('[data-skip]').disabled = true; close.disabled = false; close.focus({ preventScroll: true }); };
-  const paint = () => { const [g, W, H] = fitCanvas(cv, q); drawFilm(g, W, H, at, key); if (at >= 4) el.classList.add('f1'); if (at >= FILM.end) fin(); };
+  const paint = () => { const [g, W, H] = fitCanvas(cv, q); film.draw(g, W, H, at, key); if (at >= 4) el.classList.add('f1'); if (at >= FILM.end) fin(); };
   const tick = (now) => {
     if (!el.isConnected) return; const dt = last ? (now - last) / 1000 : 0; last = now; at += Math.min(dt, .05);
     // Téléphone lent : moins de points à dessiner, le film reste fluide
     if (dt > .03 && dt < .5 && ++slow > 10 && q > 1) { q = Math.max(1, q - .5); slow = 0; }
     paint(); if (at < FILM.calm && !still) FILM.raf = requestAnimationFrame(tick);
   };
-  const skip = () => { if (at < FILM.end) { at = FILM.end; fin(); } };
+  const skip = () => { if (at < FILM.end) { at = FILM.end; fin(); musicStop(1); } };
   const sizer = () => { if (!el.isConnected) { window.removeEventListener('resize', sizer); return; } place(); paint(); }; window.addEventListener('resize', sizer);
   el.filmAt = (x) => { cancelAnimationFrame(FILM.raf); at = x; paint(); };
-  place(); if (!still) FILM.raf = requestAnimationFrame(tick);
-  el.addEventListener('click', (e) => { if (!e.target.closest('[data-close-welcome]')) skip(); });
+  place(); if (!still) { FILM.raf = requestAnimationFrame(tick); musicStart(key, () => at); }
+  // Couper ou remettre la musique : le choix est gardé sur l'appareil
+  const snd = el.querySelector('.film-snd'); if (snd) snd.addEventListener('click', () => { const on = !musicOn(); store.rawSet(MUSIC_KEY, on ? 'wi' : 'non'); snd.innerHTML = musicIcon(); snd.setAttribute('aria-label', musicLabel()); if (on) musicStart(key, () => (at < FILM.end ? at : 4)); else musicStop(.25); });
+  el.addEventListener('click', (e) => { if (!e.target.closest('[data-close-welcome],.film-snd')) skip(); });
   el.tabIndex = -1; el.focus({ preventScroll: true }); paint();
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' || ((e.key === 'Enter' || e.key === ' ') && e.target === el)) { e.preventDefault(); if (at < FILM.end) skip(); else close.click(); } });
   // Le film reste sur sa dernière image jusqu'à ce que la personne touche « Entrer »
   close.addEventListener('click', () => {
-    el.classList.add('out'); setTimeout(() => { cancelAnimationFrame(FILM.raf); el.remove(); }, 420);
+    musicStop(.8); el.classList.add('out'); setTimeout(() => { cancelAnimationFrame(FILM.raf); el.remove(); }, 420);
     setTimeout(drainInbox, 440);
     if (typeof ONLINE !== 'undefined' && ONLINE.pendingRender) { ONLINE.pendingRender = false; setTimeout(render, 430); }
   }, { once: true });

@@ -55,6 +55,8 @@ src/js/15-creole.js, 15b-creole-pages.js  dictionnaires créoles et traduction d
 src/js/16-notices.js    annonces automatiques (prêt approuvé, réunion) et rappels 7, 3, 1, 0 jours
 src/js/17-fingerprint.js  empreinte digitale (écrans) ; Android : Fingerprint.java
 src/js/29-welcome-film.js  film après la connexion (canvas, couleurs selon l'heure) et baie de la page de connexion
+src/js/29b-film-music.js  musique du film (Web Audio, composée ici) ; bouton pour la couper, choix gardé sur l'appareil
+src/js/29c-films.js     trois autres films (lanternes, arbre, tap-tap) ; FILM.pick dans 29-welcome-film.js choisit le film
 src/js/99-boot.js       démarrage
 src/private/            PRIVÉ, ignoré par Git : seed.json (données du trésorier),
                         rules.json, settings.json, users.json (nom et code du
