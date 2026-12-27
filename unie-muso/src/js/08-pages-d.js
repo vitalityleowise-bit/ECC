@@ -230,14 +230,13 @@ function fmtDT(iso) {
 }
 function whoName(code, fallback) { return code ? (getMember(code) ? memberName(getMember(code)) : code) : (fallback || ''); }
 function myAuthor() { const c = mySelfCode(); return { code: c || '', name: c ? nameOf(c) : currentName() }; }
+/* Une conversation : le membre à gauche, le comité à droite. Les mots des gens ne sont jamais traduits (data-raw). */
 function messageThread(msg, canReply) {
-  return '<div class="panel" style="margin-bottom:10px"><div class="panel-head"><h2>' + esc(msg.sujet || 'Message') + '</h2>' +
-    '<span class="meta">de <b>' + esc(msg.from_name) + '</b> · ' + esc(fmtDT(msg.date)) + '</span>' +
-    '<div class="right">' + (msg.replies && msg.replies.length ? '<span class="badge b-green">Répondu</span>' : '<span class="badge b-orange">En attente de réponse</span>') + '</div></div>' +
-    '<div class="panel-body"><p style="margin:0 0 10px;white-space:pre-wrap">' + esc(msg.texte) + '</p>' +
-    (msg.replies || []).map((r) => '<div style="border-left:3px solid var(--navy);padding:6px 10px;margin:6px 0;background:var(--navy-050)"><div class="muted" style="font-size:11px">Réponse de <b>' + esc(r.by_name) + '</b> · ' + esc(fmtDT(r.date)) + '</div><div style="white-space:pre-wrap">' + esc(r.texte) + '</div></div>').join('') +
-    (canReply ? '<div style="display:flex;gap:6px;margin-top:8px"><textarea data-reply="' + msg.id + '" rows="2" style="flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:5px" placeholder="Votre réponse…"></textarea><button class="btn btn-primary btn-sm" data-act="msgReply" data-id="' + msg.id + '">Répondre</button></div>' : '') +
-    '</div></div>';
+  const bubble = (name, date, text, side) => '<div class="bub ' + side + '"><small><b data-raw>' + esc(name) + '</b> · ' + esc(fmtDT(date)) + '</small><p data-raw>' + esc(text) + '</p></div>'; const done = (msg.replies || []).length > 0;
+  return '<section class="panel cnv"><div class="panel-head"><h2 data-raw>' + esc(msg.sujet || 'Message') + '</h2><span class="badge ' + (done ? 'b-green">' + L2('Répondu', 'Gen repons') : 'b-orange">' + L2('En attente de réponse', 'Ap tann repons')) + '</span></div>' +
+    '<div class="panel-body">' + bubble(msg.from_name, msg.date, msg.texte, 'you') + (msg.replies || []).map((r) => bubble(r.by_name, r.date, r.texte, r.by_code && r.by_code === msg.from_code ? 'you' : 'us')).join('') +
+    (canReply ? '<div class="cnv-r"><textarea data-reply="' + msg.id + '" rows="1" aria-label="' + L2('Votre réponse', 'Repons ou') + '" placeholder="' + L2('Votre réponse…', 'Ekri repons ou…') + '"></textarea><button class="btn btn-primary" data-act="msgReply" data-id="' + msg.id + '">' + L2('Répondre', 'Reponn') + '</button></div>' : '') +
+    '</div></section>';
 }
 PAGES.messages = function () {
   const tab = STATE.mtab || 'messages';

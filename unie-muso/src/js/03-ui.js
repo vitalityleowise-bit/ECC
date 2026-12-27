@@ -57,7 +57,7 @@ function openModal(opts) {
     '<form class="modal-form" novalidate><div class="modal-body">' + opts.body + '</div>' +
     '<div class="modal-foot">' + (opts.footLeft || '') + '<span style="flex:1"></span>' +
     (opts.noCancel ? '' : '<button type="button" class="btn" data-close>' + t(opts.submit ? 'cancel' : 'close') + '</button>') +
-    (opts.submit ? '<button type="submit" class="btn btn-primary">' + esc(opts.submit) + '</button>' : '') + '</div></form></div>';
+    (opts.submit ? '<button type="submit" class="btn btn-primary' + (opts.danger ? ' stop' : '') + '">' + esc(opts.submit) + '</button>' : '') + '</div></form></div>';
   document.body.appendChild(back);
   back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('[data-close]')) closeModal(); });
   const form = back.querySelector('form');
@@ -87,8 +87,11 @@ function formData(form) {
   });
   return o;
 }
+let FIELD_N = 0;
 function field(label, inner, cls, hint) {
-  return '<div class="field ' + (cls || '') + '"><label>' + esc(label) + '</label>' + inner + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+  // Toucher l'étiquette ouvre le champ
+  let id = ''; if (/^<(input|select|textarea)\b/.test(inner) && !/^<[^>]*\sid=/.test(inner)) { id = 'fld' + (++FIELD_N); inner = inner.replace(/^<(\w+)/, '<$1 id="' + id + '"'); }
+  return '<div class="field ' + (cls || '') + '"><label' + (id ? ' for="' + id + '"' : '') + '>' + esc(label) + '</label>' + inner + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
 }
 function input(name, value, attrs) { return '<input name="' + name + '" value="' + esc(value === undefined || value === null ? '' : value) + '" ' + (attrs || '') + '>'; }
 function select(name, options, value, attrs) {
@@ -102,7 +105,7 @@ function memberOptions(activeOnly) {
     .map((m) => ({ v: m.code, l: m.code + ' — ' + memberName(m) }));
 }
 function confirmBox(title, text, onYes, yesLabel) {
-  openModal({ title, body: '<p style="margin:0">' + text + '</p>', submit: yesLabel || 'Confirmer', onSubmit: () => { onYes(); } });
+  openModal({ title, body: '<p style="margin:0">' + text + '</p>', submit: yesLabel || 'Confirmer', danger: yesLabel === t('del') || /^(Supprimer|Effacer)/.test(title), onSubmit: () => { onYes(); } });
 }
 
 /* ---------- Session et rôles ---------- */

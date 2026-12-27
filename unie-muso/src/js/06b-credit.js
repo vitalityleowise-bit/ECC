@@ -91,8 +91,8 @@ function gridTableHTML(d, editable) {
   const counts = { present: 0, represente: 0, retard: 0, absence: 0 };
   sc.pres.detail.forEach((a) => { counts[a.type]++; });
   const ded = { present: 0, represente: GRILLE.ded_represente, retard: GRILLE.ded_retard, absence: GRILLE.ded_absence };
-  const sec = (txt) => '<tr><td colspan="4" style="background:var(--orange);color:#fff;font-weight:700">' + txt + '</td></tr>';
-  const edit = (name, val, max) => editable && canGradeAll() ? '<input name="' + name + '" type="number" step="0.5" min="0" max="' + max + '" value="' + val + '" style="width:70px;text-align:right">' : '<b class="num">' + fmt(val) + '</b>';
+  const sec = (txt) => '<tr><td colspan="4" style="background:var(--navy-050);color:#1A3A6B;font-weight:700">' + txt + '</td></tr>';
+  const edit = (name, val, max) => editable && canGradeAll() ? '<input name="' + name + '" type="number" step="0.5" min="0" max="' + max + '" value="' + val + '" class="pts" aria-label="' + L2('Points', 'Pwen') + '">' : '<b class="num">' + fmt(val) + '</b>';
   let h = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rubrique</th><th class="c">Cote</th><th class="c">Constat</th><th class="n">Note</th></tr></thead><tbody>';
   h += sec('1. Régularité dans les rencontres (' + GRILLE.nb_reunions + ' dernières rencontres) — ' + GRILLE.pts_presence + ' pts');
   ['present', 'represente', 'retard', 'absence'].forEach((k, i) => {
@@ -172,7 +172,7 @@ function gridPrintSheet(d) {
 }
 function blankGrid() {
   const r = (a, b) => '<tr><td>' + a + '</td><td class="c">' + b + '</td><td></td><td></td></tr>';
-  const sec = (txt, pts) => '<tr><td colspan="2" style="background:var(--orange);color:#fff;font-weight:700">' + txt + '</td><td class="c" style="background:var(--navy-050)"><b>' + pts + '</b></td><td></td></tr>';
+  const sec = (txt, pts) => '<tr><td colspan="2" style="background:var(--navy-050);color:#1A3A6B;font-weight:700">' + txt + '</td><td class="c" style="background:var(--navy-050)"><b>' + pts + '</b></td><td></td></tr>';
   return '<table class="tbl"><thead><tr><th>Rubrique</th><th class="c">Cote</th><th class="c">Points</th><th>Note</th></tr></thead><tbody>' +
     sec('1. Régularité dans les rencontres (5 dernières rencontres)', GRILLE.pts_presence) + r('Présence', '0') + r('Représenté par ayant droit', '−' + fmt(GRILLE.ded_represente)) + r('Retard', '−' + fmt(GRILLE.ded_retard)) + r('Absence', '−' + fmt(GRILLE.ded_absence)) +
     sec('2. Régularité dans les cotisations pour les cinq derniers mois', GRILLE.pts_cotisation) + r('Aucun retard', '0') + r('Retard', '−' + fmt(GRILLE.ded_cot_mois)) +
@@ -234,14 +234,14 @@ PAGES.grille = function () {
 };
 ACTIONS.grilleEdit = () => openModal({
   title: 'Modifier la grille de crédit', submit: t('save'), wide: true,
-  body: '<h4 style="margin:0 0 8px">Points par rubrique</h4><div class="form-grid" style="grid-template-columns:repeat(4,1fr)">' +
+  body: '<h4 style="margin:0 0 8px">Points par rubrique</h4><div class="form-grid gq">' +
       field('Rencontres', input('pts_presence', GRILLE.pts_presence, 'type="number" min="0"')) + field('Cotisations', input('pts_cotisation', GRILLE.pts_cotisation, 'type="number" min="0"')) +
       field('Par crédit (×3)', input('pts_credit', GRILLE.pts_credit, 'type="number" min="0"')) + field('Comité', input('pts_comite', GRILLE.pts_comite, 'type="number" min="0"')) + '</div>' +
-    '<h4 style="margin:16px 0 8px">Retraits de points</h4><div class="form-grid" style="grid-template-columns:repeat(5,1fr)">' +
+    '<h4 style="margin:16px 0 8px">Retraits de points</h4><div class="form-grid gq">' +
       field('Représenté', input('ded_represente', GRILLE.ded_represente, 'type="number" step="0.5" min="0"')) + field('Retard réunion', input('ded_retard', GRILLE.ded_retard, 'type="number" step="0.5" min="0"')) +
       field('Absence', input('ded_absence', GRILLE.ded_absence, 'type="number" step="0.5" min="0"')) + field('Mois cot. en retard', input('ded_cot_mois', GRILLE.ded_cot_mois, 'type="number" step="0.5" min="0"')) +
       field('Mois prêt en retard', input('ded_credit_mois', GRILLE.ded_credit_mois, 'type="number" step="0.5" min="0"')) + '</div>' +
-    '<h4 style="margin:16px 0 8px">Barème</h4>' + GRILLE.seuils.map((s, i) => '<div class="form-grid" style="grid-template-columns:70px 70px 90px 1fr 2fr;margin-bottom:8px">' +
+    '<h4 style="margin:16px 0 8px">Barème</h4>' + GRILLE.seuils.map((s, i) => '<div class="form-grid gb">' +
       field('Min', input('min' + i, s.min, 'type="number"')) + field('Max', input('max' + i, s.max, 'type="number"')) + field('× cotis.', input('mult' + i, s.mult, 'type="number" step="0.1" min="0"')) +
       field('Observation', input('label' + i, s.label)) + field('Somme approuvée', input('regle' + i, s.regle || '')) + '</div>').join(''),
   onSubmit: (d) => {

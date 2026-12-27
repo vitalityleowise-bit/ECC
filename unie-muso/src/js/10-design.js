@@ -65,7 +65,7 @@ function memberCard(m, s) {
   return '<div class="kf' + (face ? '' : ' do') + '"><div class="kf-in">' +
     '<div class="pv-card km ' + cls + '"' + (face ? '' : ' inert') + '>' + CARD_RIBBON + profilePhoto(m, 'kph') +
       '<div class="kr"><span class="pv-logo">' + logoImg('') + '</span><b>' + esc(musoName()) + '<small>' + L2('Carte de membre', 'Kat manm') + '</small></b></div>' +
-      '<div class="kn"><b>' + esc(properName(m)) + '</b><span>' + m.code + (m.is_comite ? ', ' + esc(posteName(m.comite_poste)) : '') + '</span></div>' +
+      '<div class="kn' + (properName(m).length > 24 ? ' lg' : '') + '"><b>' + esc(properName(m)) + '</b><span>' + m.code + (m.is_comite ? ', ' + esc(posteName(m.comite_poste)) : '') + '</span></div>' +
       '<div class="ke"><span>' + L2('Épargne, Caisse Verte', 'Epay, Kès Vèt') + '</span><div><b data-v="' + fmt(s.verte) + '">' + (STATE.hideAmount ? '•• •••' : fmt(s.verte)) + '</b><i>HTG</i>' +
         '<button class="kj" data-act="cardHide" aria-pressed="' + !!STATE.hideAmount + '" aria-label="' + L2('Cacher ou montrer le montant', 'Kache oswa montre montan an') + '">' + ic(STATE.hideAmount ? 'eyeoff' : 'eye') + '</button></div></div>' +
       '<div class="ks"><span class="st">' + ic(ok ? 'check' : 'warn') + (ok ? L2('À jour', 'A jou') : due ? L2('Doit ', 'Dwe ') + money(due) : L2('Prêt en retard', 'Prè an reta')) + '</span>' +
