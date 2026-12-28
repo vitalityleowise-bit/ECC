@@ -16,22 +16,23 @@ function dayMonth(d) { d = parseD(d); return d ? d.getDate() + ' ' + L2(MOIS, MW
 function keepScroll(fn) { const y = window.scrollY; if (fn) fn(); render(); window.scrollTo(0, y); }
 
 /* Situation du membre à la prochaine réunion : une cotisation versée d'avance n'est plus demandée,
-   et une mensualité de prêt n'est demandée que si elle tombe avant ou le jour de cette réunion */
+   et le prêt compte tous les versements non payés qui tombent avant ou le jour de cette réunion (loanDues, loanSum) */
 function dueNow(code) {
   const s = Object.assign({}, memberStats(code));
   s.cotMois = Math.max(0, s.cotMois - Math.max(0, s.total - s.attendu));
-  if (s.loanDue && parseD(s.loanDue.due) > nextMeeting()) s.loanDue = null;
-  s.totalAVerser = s.reste + s.amendesDues + s.cotMois + (s.loanDue ? s.loanDue.du : 0);
+  const meet = nextMeeting(); s.loanDues = s.loan ? loanSchedule(s.loan).filter((r) => !r.payment && r.due <= meet) : [];
+  s.loanSum = round2(sum(s.loanDues, (r) => r.du));
+  s.totalAVerser = round2(s.reste + s.amendesDues + s.cotMois + s.loanSum);
   return s;
 }
 /* Ce que le membre doit payer : [clé, texte, montant] */
 function dueLines(s) {
   const mois = nextMeeting().getMonth();
   return [
-    s.reste ? ['ret', L2('Cotisation en retard', 'Kotizasyon an reta'), s.reste] : 0,
+    s.reste ? ['ret', L2('Cotisation en retard, ', 'Kotizasyon an reta, ') + lateMonthNames(s.reste), s.reste] : 0,
     s.amendesDues ? ['ama', L2('Amendes', 'Amand'), s.amendesDues] : 0,
     s.cotMois ? ['kot', L2('Cotisation, ' + MOIS[mois], 'Kotizasyon ' + MWA[mois]), s.cotMois] : 0,
-    s.loanDue ? ['pre', L2('Prêt, versement ', 'Prè, vèsman ') + s.loanDue.n + L2(' sur ', ' sou ') + s.loan.duree, s.loanDue.du] : 0,
+    s.loanSum ? ['pre', s.loanDues.length > 1 ? L2('Prêt, ', 'Prè, ') + (s.loanDues.length > 3 ? s.loanDues.length + L2(' versements', ' vèsman') : monthNames(s.loanDues.map((r) => r.due))) : L2('Prêt, versement ', 'Prè, vèsman ') + s.loanDues[0].n + L2(' sur ', ' sou ') + s.loan.duree, s.loanSum] : 0,
   ].filter(Boolean);
 }
 
@@ -50,11 +51,10 @@ const CARD_RIBBON = (() => {
 })();
 function profilePhoto(m, cls) { return '<div class="' + cls + '">' + (m.photo ? '<img alt="Photo de ' + esc(memberName(m)) + '" src="' + esc(m.photo) + '">' : '<span>' + esc(initials(m)) + '</span>') + '</div>'; }
 /* Rien en retard : ni cotisation, ni amende, ni versement de prêt */
-function isUpToDate(s) { return !(s.reste + s.amendesDues) && !(s.loanDue && daysBetween(today(), s.loanDue.due) < 0); }
+function isUpToDate(s) { return !(s.reste + s.amendesDues) && !s.loanDues.some((r) => r.due < today()); }
 function memberCard(m, s) {
-  const due = s.reste + s.amendesDues;
   const ok = isUpToDate(s); const cls = ok ? 'is-ok' : 'is-late'; const mine = SESSION.type === 'member' && SESSION.code === m.code;
-  const nb = num(RULES.nb_cotisations_attendues); const paid = COT() ? Math.floor(s.total / COT() + 1e-9) : 0;
+  const nb = monthsDue(); const paid = COT() ? Math.floor(s.total / COT() + 1e-9) : 0;
   const since = parseD(m.date_adhesion); const y = fiscalRange(today()).from.getFullYear();
   const flip = '<button class="kv" data-act="cardFlip" aria-label="' + L2('Retourner la carte', 'Vire kat la') + '">' + ic('vire') + '</button>';
   const info = [
@@ -68,7 +68,7 @@ function memberCard(m, s) {
       '<div class="kn' + (properName(m).length > 24 ? ' lg' : '') + '"><b>' + esc(properName(m)) + '</b><span>' + m.code + (m.is_comite ? ', ' + esc(posteName(m.comite_poste)) : '') + '</span></div>' +
       '<div class="ke"><span>' + L2('Épargne, Caisse Verte', 'Epay, Kès Vèt') + '</span><div><b data-v="' + fmt(s.verte) + '">' + (STATE.hideAmount ? '•• •••' : fmt(s.verte)) + '</b><i>HTG</i>' +
         '<button class="kj" data-act="cardHide" aria-pressed="' + !!STATE.hideAmount + '" aria-label="' + L2('Cacher ou montrer le montant', 'Kache oswa montre montan an') + '">' + ic(STATE.hideAmount ? 'eyeoff' : 'eye') + '</button></div></div>' +
-      '<div class="ks"><span class="st">' + ic(ok ? 'check' : 'warn') + (ok ? L2('À jour', 'A jou') : due ? L2('Doit ', 'Dwe ') + money(due) : L2('Prêt en retard', 'Prè an reta')) + '</span>' +
+      '<div class="ks"><span class="st">' + ic(ok ? 'check' : 'warn') + (ok ? L2('À jour', 'A jou') : L2('Doit ', 'Dwe ') + money(s.totalAVerser)) + '</span>' +
         (ok && since ? '<span>' + L2('Membre depuis ', 'Manm depi ') + L2(MOIS, MWA)[since.getMonth()] + ' ' + since.getFullYear() + '</span>' : '') + '</div>' + flip + '</div>' +
     '<div class="pv-card km bak ' + cls + '"' + (face ? ' inert' : '') + '>' + CARD_RIBBON +
       '<div class="kn"><b>' + esc(memberName(m)) + '</b><span>' + m.code + ', ' + L2('exercice ', 'egzèsis ') + y + '-' + (y + 1) + '</span></div>' +
@@ -129,7 +129,7 @@ PAGES.membres = function () {
   }
   const q = (STATE.q || '').toLowerCase(); const filter = STATE.memberFilter || 'tout';
   const all = DB.members.filter((m) => !isBlankMember(m) || canEdit()).slice().sort(sortByCode).map((m) => dueNow(m.code));
-  const owes = (s) => s.member.statut !== 'Inactif' && s.reste + s.amendesDues > 0; const late = all.filter(owes).length;
+  const owes = (s) => s.member.statut !== 'Inactif' && !isUpToDate(s); const late = all.filter(owes).length;
   const list = all.filter((s) => (filter === 'tout' || (filter === 'reta') === owes(s)) && (!q || (s.member.code + ' ' + memberName(s.member) + ' ' + (s.member.telephone || '')).toLowerCase().includes(q)));
   return '<div class="ph1"><h1>' + t('membres') + '</h1>' + (canEdit() ? '<button class="btn btn-primary" data-act="newMember">' + L2('Nouveau membre', 'Nouvo manm') + '</button>' : '') + '</div>' +
     '<button class="btn pfb" data-act="docMembers">' + ic('doc') + L2('Imprimer les fiches', 'Enprime fich manm yo') + '</button>' +
@@ -137,7 +137,7 @@ PAGES.membres = function () {
       '<button class="btn' + (filter === x[0] ? ' btn-primary' : '') + '" aria-pressed="' + (filter === x[0]) + '" data-act="memberFilter" data-id="' + x[0] + '">' + x[1] + ' <b>' + x[2] + '</b></button>').join('') + '</div>' +
     '<section class="panel pad"><input class="rch" type="search" aria-label="' + L2('Chercher un membre', 'Chèche yon manm') + '" placeholder="' + L2('Chercher un membre', 'Chèche yon manm') + '" value="' + esc(STATE.q || '') + '" data-change="searchMember">' +
     (list.map((s) => '<button class="fr mm" data-act="openMember" data-id="' + s.member.code + '">' + avatar(s.member) + '<div><b>' + esc(memberName(s.member)) + '</b><small>' + s.member.code + (s.member.is_comite ? ', ' + esc(posteName(s.member.comite_poste)) : '') + (s.member.statut === 'Inactif' ? ', ' + L2('inactif', 'pa aktif') : '') + '</small></div>' +
-      '<span class="rt">' + (owes(s) ? '<span class="badge b-red">' + L2('Doit ', 'Dwe ') + fmt(s.reste + s.amendesDues) + '</span>' : '<span class="badge b-ok">' + L2('À jour', 'A jou') + '</span>') + '<small>' + L2('Épargne ', 'Epay ') + fmt(s.verte) + '</small></span></button>').join('') ||
+      '<span class="rt">' + (owes(s) ? '<span class="badge b-red">' + L2('Doit ', 'Dwe ') + fmt(s.totalAVerser) + '</span>' : '<span class="badge b-ok">' + L2('À jour', 'A jou') + '</span>') + '<small>' + L2('Épargne ', 'Epay ') + fmt(s.verte) + '</small></span></button>').join('') ||
       '<p class="nt">' + L2('Aucun membre trouvé.', 'Nou pa jwenn pyès manm.') + '</p>') + '</section>' + attendanceRegister();
 };
 ACTIONS.memberFilter = (id) => keepScroll(() => { STATE.memberFilter = id; });

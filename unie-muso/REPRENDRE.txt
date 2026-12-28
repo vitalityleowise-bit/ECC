@@ -1,7 +1,7 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.4.0 (code) — 27/12/2026, essayée puis envoyée à tout le monde par le trésorier le 28/12/2026 (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
-La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. Augmenter APP_VERSION avant la prochaine mise à jour.
+Version actuelle : 4.4.1 (code) — 28/12/2026, remise au trésorier pour essai ; la 4.4.0 est chez tout le monde (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
+La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. La 4.4.1 : total à verser complet et rappel du montant avant la réunion. Augmenter APP_VERSION avant la prochaine mise à jour.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -132,6 +132,15 @@ FERMETURE AUTOMATIQUE
 AMENDES
     src/js/25-fines.js : détail par motif (cotisation, retard, absence). Elles ne comptent que pour un mois avec
     feuille de présence et quorum ; sinon un bandeau liste ces mois au trésorier. « Pas de réunion » : SETTINGS.nomeet.
+
+TOTAL À VERSER (règle du trésorier, 28/12/2026 ; elle passe avant le texte des statuts et du règlement, pas encore corrigés)
+    - Aucun mois n'est sauté : un mois sans réunion ou sans quorum reste dû et s'ajoute au mois suivant (cotisation et prêt).
+    - Mois sans réunion ou sans quorum : ni amende, ni pénalité. Mois avec réunion et non payé : amende et pénalité.
+    - Mois de grâce : seulement l'intérêt, pas de capital. Pénalité de prêt : 3 % du capital ; intérêt : 0 % (Paramètres).
+    - Le total contient tout : cotisations en retard et du mois, amendes (cotisation, retard, absence), prêt et pénalités.
+    - Les mois se comptent seuls (monthsDue, 02-calc.js) ; RULES.nb_cotisations_attendues ne sert plus qu'aux versions 4.4.0 et avant.
+    - Un seul calcul partout : dueNow (10-design.js). Rappels 7, 3, 1 et 0 jours avant la réunion avec le montant (16-notices.js).
+    - Exemple vérifié : prêt 40 000 / 8 mois, grâce en novembre sans réunion : 2 050 + 2 050 + 600 + 6 239,29 = 10 939,29 HTG.
 
 MEMBRE SANS CODE
     Une fiche membre incomplète sur le serveur (sans « code ») bloquait l'envoi et la page Paramètres > En ligne.

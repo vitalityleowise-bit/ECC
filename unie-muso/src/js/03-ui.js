@@ -178,7 +178,7 @@ function afterLogin() {
   render();
   tryShowNotifications(true); fingerAfterLogin();
 }
-function logout() { watchStop(); if (typeof goOffline === 'function') { goOffline(); ONLINE.badPwd = false; } SESSION = null; STATE = { page: 'dashboard', param: null }; try { localStorage.removeItem(KEYS.session); } catch (_e) { /* */ } const n = document.getElementById('pnt'); if (n) n.remove(); FINGER.auto = false; FINGER.pwd = FINGER.other = false; FINGER.msg = ''; renderLogin(); }
+function logout() { watchStop(); if (typeof goOffline === 'function') { goOffline(); ONLINE.badPwd = false; } SESSION = null; scheduleNativeAlarms(); STATE = { page: 'dashboard', param: null }; try { localStorage.removeItem(KEYS.session); } catch (_e) { /* */ } const n = document.getElementById('pnt'); if (n) n.remove(); FINGER.auto = false; FINGER.pwd = FINGER.other = false; FINGER.msg = ''; renderLogin(); }
 
 /* Pages : groupe, droits d'accès */
 const PAGE_DEFS = [
@@ -444,11 +444,11 @@ function meetingBanner() {
 function loanBanner(code) {
   const p = activeLoan(code); if (!p) return '';
   const r = nextInstallment(p); if (!r) return '';
-  const n = daysBetween(today(), r.due);
+  const n = daysBetween(today(), r.due); const l = dueNow(code).loanDues;
   if (n > 7) return '';
   const cls = n < 0 ? 'red' : 'orange';
   const txt = n < 0 ? 'Échéance de prêt dépassée de ' + (-n) + ' jour(s)' : n === 0 ? 'Échéance de prêt aujourd’hui' : 'Échéance de prêt dans ' + n + ' jour(s)';
-  return '<div class="banner ' + cls + '"><span class="bt">' + txt + '</span><span>Mensualité n° ' + r.n + ' · ' + money(r.du) + ' · ' + fmtD(r.due) + '</span></div>';
+  return '<div class="banner ' + cls + '"><span class="bt">' + txt + '</span><span>' + (l.length > 1 ? L2('À payer : ', 'Pou peye: ') + monthNames(l.map((x) => x.due)) + ' · ' + money(sum(l, (x) => x.du)) : 'Mensualité n° ' + r.n + ' · ' + money(r.du) + ' · ' + fmtD(r.due)) + '</span></div>';
 }
 function importBanner() {
   return '<div class="banner import no-print"><span>📥</span><span>' + esc(t('import_banner')) + '</span>' +
@@ -476,15 +476,16 @@ function tryShowNotifications(atLogin) {
   }
   const d = nextMeeting(); const n = daysBetween(today(), d);
   const kM = 'notif-meeting-' + fmtD(d);
-  if (n === 1 && !(window.UnieNative && UnieNative.scheduleAlarms) && !store.raw(kM)) { store.rawSet(kM, '1'); notify(musoName() + L2(' : réunion demain', ': reyinyon demen'), longDate(d) + ', ' + clockText(SETTINGS.meeting_hour)); }
+  if (n === 1 && !(window.UnieNative && UnieNative.scheduleAlarms) && !store.raw(kM)) { store.rawSet(kM, '1'); notify(musoName() + L2(' : réunion demain', ': reyinyon demen'), remindText({ d, h: SETTINGS.meeting_hour })); }
   const m = currentMember();
   const dow = today().getDay();
-  if (m && activeLoan(m.code) && [1, 3, 5].includes(dow)) {
+  if (m && activeLoan(m.code) && [1, 3, 5].includes(dow) && n > REMIND_DAYS[0]) { // les 7 derniers jours, le rappel de la réunion dit déjà tout
     const kL = 'notif-loan-' + fmtD(today());
     if (!store.raw(kL)) {
       store.rawSet(kL, '1');
       const r = nextInstallment(activeLoan(m.code));
-      if (r) notify(musoName() + L2(' : remboursement de prêt', ': ranbousman prè'), L2('Versement ', 'Vèsman ') + r.n + L2(' : ', ': ') + money(r.du) + L2(', avant le ', ', anvan ') + dayMonth(r.due));
+      const x = { d: nextMeeting(), h: SETTINGS.meeting_hour }; const all = dueNow(m.code).loanDues.length && dueAt(x);
+      if (r) notify(musoName() + L2(' : remboursement de prêt', ': ranbousman prè'), all ? remindText(x) : L2('Versement ', 'Vèsman ') + r.n + L2(' : ', ': ') + money(r.du) + L2(', avant le ', ', anvan ') + dayMonth(r.due));
     }
   }
   scheduleNativeAlarms();

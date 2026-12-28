@@ -83,6 +83,21 @@ function memberStart(m) {
   return d && d > s ? d : s;
 }
 
+/* Mois de cotisation dus, du démarrage jusqu'à la dernière réunion passée. Un mois sans réunion ou sans quorum est dû
+   comme les autres : il se paie le mois suivant. Le mois de la prochaine réunion est compté à part (cotMois). */
+function monthsDue(asOf) {
+  const start = parseD(RULES.mutuelle_start); const at = asOf ? parseD(asOf) : null; const past = at && at < today();
+  const end = past ? at : nextMeeting(); const n = (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth();
+  return Math.max(0, n + (past && lastThursday(end.getFullYear(), end.getMonth()) <= end ? 1 : 0));
+}
+/* Les mois qui manquent : « novembre », « octobre et novembre », ou « 5 mois ». Les paiements couvrent les plus anciens d'abord. */
+function lateMonthNames(reste) {
+  const k = COT() ? Math.ceil(reste / COT() - 1e-9) : 0; if (k < 1) return ''; if (k > 3) return k + L2(' mois', ' mwa');
+  const start = parseD(RULES.mutuelle_start); const n = monthsDue();
+  return monthNames(Array.from({ length: k }, (_, i) => new Date(start.getFullYear(), start.getMonth() + n - k + i, 1)));
+}
+function monthNames(dates) { const l = dates.map((d) => L2(MOIS, MWA)[d.getMonth()]); return l.length > 1 ? l.slice(0, -1).join(', ') + L2(' et ', ' ak ') + l[l.length - 1] : l[0] || ''; }
+
 function memberStats(code, asOf) {
   const m = getMember(code) || { code };
   const limit = asOf ? parseD(asOf) : null;
@@ -91,7 +106,7 @@ function memberStats(code, asOf) {
   const verte = sum(cots, (c) => c.verte);
   const rouge = sum(cots, (c) => c.rouge);
   const total = verte + rouge;
-  const attendu = num(RULES.nb_cotisations_attendues) * COT();
+  const attendu = monthsDue(asOf) * COT();
   const reste = Math.max(0, attendu - total);
   const moisRetard = COT() ? Math.floor(reste / COT() + 1e-9) : 0;
   let statut = 'À jour';
@@ -113,12 +128,10 @@ function memberStats(code, asOf) {
   const amendesPaid = sum(DB.amendes_paid.filter((a) => a.code === code && inRange(a)), (a) => a.montant);
   const amendesDues = Math.max(0, amendeRetard + amendeAbs - amendesPaid);
   const loan = activeLoan(code);
-  const loanDue = loan ? nextInstallment(loan) : null;
   const cotMois = m.statut === 'Inactif' ? 0 : COT();
-  const totalAVerser = reste + amendesDues + cotMois + (loanDue ? loanDue.du : 0);
   return {
     member: m, cots, verte, rouge, total, attendu, reste, moisRetard, statut, amendeRetard, nbCotRetard, cotMonths,
-    meetings, attendance, absentDates, presents, retards, amendeAbs, amendesPaid, amendesDues, loan, loanDue, cotMois, totalAVerser,
+    meetings, attendance, absentDates, presents, retards, amendeAbs, amendesPaid, amendesDues, loan, cotMois,
   };
 }
 
@@ -144,17 +157,24 @@ function loanSchedule(p) {
     rows.push({ n: i + 1, due: due(i + 1), cap: c, int, grace: grace && i === 0 });
     rest = round2(rest - c);
   }
-  const pct = num(RULES.penalite_pret_pct) / 100;
+  const pct = num(RULES.penalite_pret_pct) / 100; const pctInt = num(RULES.penalite_interet_pct) / 100; // décision du trésorier : 3 % sur le capital, 0 % sur l'intérêt
   const t0 = today();
   rows.forEach((r) => {
     r.total = r.cap + r.int;
     r.payment = (p.payments || []).find((x) => +x.n === r.n) || null;
     r.late = !r.payment && r.due < t0;
     r.monthsLate = r.late ? Math.max(1, (t0.getFullYear() - r.due.getFullYear()) * 12 + t0.getMonth() - r.due.getMonth()) : 0;
-    r.pen = r.late ? round2(r.cap * pct * r.monthsLate) : 0;
+    r.penMonths = r.late ? meetMonthsLate(r.due, t0) : 0;
+    r.pen = round2((r.cap * pct + r.int * pctInt) * r.penMonths);
     r.du = r.total + r.pen;
   });
   return rows;
+}
+/* Mois de retard qui comptent pour une pénalité : seulement ceux dont la réunion a eu lieu, avec le quorum.
+   Sans réunion le versement reste dû, mais sans pénalité (même règle que les amendes). */
+function meetMonthsLate(due, to) {
+  let n = 0; for (let i = 0; i < Math.max(1, monthDiff(due, to)); i++) if (validMeetingMonth(monthKey(new Date(due.getFullYear(), due.getMonth() + i, 1)))) n++;
+  return n;
 }
 function loanTotals(p) {
   const rows = loanSchedule(p);

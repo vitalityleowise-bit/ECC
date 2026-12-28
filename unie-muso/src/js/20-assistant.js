@@ -66,8 +66,8 @@ const ASK = [
   }],
   ['vesman', ['vesman'], 'pre kile dwe rete limit peye konbyen', (m) => {
     if (!m) return ASK_NOACC(); const p = activeLoan(m.code); if (!p) return askP('Vous n’avez pas de prêt en cours.', 'Ou pa gen prè an kou.') + askGo('meligibilite');
-    const r = nextInstallment(p); const T = loanTotals(p); return (r && r.late ? askP('<b>Ce versement est en retard.</b>', '<b>Vèsman sa a an reta.</b>') : '') +
-      askRows((r ? [[L2('Prochain versement, ', 'Pwochen vèsman, ') + r.n + L2(' sur ', ' sou ') + T.nb, money(r.du)], [L2('Date limite', 'Dat limit'), dayMonth(r.due)]] : []).concat([[L2('Reste à rembourser', 'Sa ki rete pou ranbouse'), money(T.reste), 1]])) + askGo('monpret');
+    const r = nextInstallment(p); const T = loanTotals(p); const l = dueNow(m.code).loanDues; return (r && r.late ? askP('<b>Ce versement est en retard.</b>', '<b>Vèsman sa a an reta.</b>') : '') +
+      askRows((l.length > 1 ? l.map((x) => [L2('Versement ', 'Vèsman ') + x.n + ', ' + monthNames([x.due]), money(x.du)]).concat([[L2('À payer avant le ', 'Pou peye anvan ') + dayMonth(nextMeeting()), money(sum(l, (x) => x.du)), 1]]) : r ? [[L2('Prochain versement, ', 'Pwochen vèsman, ') + r.n + L2(' sur ', ' sou ') + T.nb, money(r.du)], [L2('Date limite', 'Dat limit'), dayMonth(r.due)]] : []).concat([[L2('Reste à rembourser', 'Sa ki rete pou ranbouse'), money(T.reste), 1]])) + askGo('monpret');
   }],
   ['vesman2', ['pre', 'kile|dwe|rete|limit|peye'], 'konbyen gen', (m) => ASK.find((x) => x[0] === 'vesman')[3](m)],
   ['kapre', ['pre', 'ka|konbyen|gen'], 'mande not', (m, q) => {
@@ -105,8 +105,8 @@ const ASK = [
   ['sekre', ['kiyes', 'reta|dwe|pre|peye'], 'manm gen kot', () => askP('Seules les personnes autorisées voient les comptes des autres membres.', 'Se moun ki otorize yo sèlman ki ka wè kont lòt manm yo.')],
   // Personnes autorisées à modifier et trésorier
   ['kireta', ['kiyes|manm', 'reta|dwe|peye'], 'kot konbyen', () => {
-    const l = DB.members.filter((x) => x.statut !== 'Inactif' && !isBlankMember(x)).map((x) => dueNow(x.code)).filter((s) => s.reste + s.amendesDues > 0).sort((a, b) => b.reste + b.amendesDues - a.reste - a.amendesDues);
-    return l.length ? askP(l.length + ' membre(s) doivent de l’argent :', l.length + ' manm dwe lajan:') + askRows(l.slice(0, 10).map((s) => [esc(properName(s.member)), fmt(s.reste + s.amendesDues)]).concat([['Total', money(sum(l, (s) => s.reste + s.amendesDues)), 1]])) + askGo('membres') : askP('Tous les membres sont à jour.', 'Tout manm yo a jou.');
+    const l = DB.members.filter((x) => x.statut !== 'Inactif' && !isBlankMember(x)).map((x) => dueNow(x.code)).filter((s) => !isUpToDate(s)).sort((a, b) => b.totalAVerser - a.totalAVerser);
+    return l.length ? askP(l.length + ' membre(s) doivent de l’argent :', l.length + ' manm dwe lajan:') + askRows(l.slice(0, 10).map((s) => [esc(properName(s.member)), fmt(s.totalAVerser)]).concat([['Total', money(sum(l, (s) => s.totalAVerser)), 1]])) + askGo('membres') : askP('Tous les membres sont à jour.', 'Tout manm yo a jou.');
   }, canEdit],
   ['vfich', ['fich', 'verifye|konbyen|gen'], '', () => { const l = (DB.fiches || []).filter((x) => x.st === 'tann' && x.code !== mySelfCode()); return l.length ? askP(l.length + ' fiche(s) à vérifier :', l.length + ' fich pou verifye:') + askRows(l.slice(0, 10).map((x) => [esc(firstLast(x.code)), fmt(x.a)])) + askGo('fiches') : askP('Aucune fiche à vérifier.', 'Pa gen fich pou verifye.'); }, canEdit],
   ['kach', ['kach'], 'konbyen gen kes', () => askRows([[L2('Espèces en main', 'Kach nan men'), money(cashInHand().tot), 1]]) + askGo('kach'), canEdit],

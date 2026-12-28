@@ -2,7 +2,7 @@
 /* =========================================================================
    UNIE-MUSO — noyau : stockage, données de départ, utilitaires
    ========================================================================= */
-const APP_VERSION = '4.4.0';
+const APP_VERSION = '4.4.1';
 const KEYS = {
   db: 'uniemuso-data-v2',
   users: 'uniemuso-users-v1',
@@ -41,7 +41,7 @@ const DEFAULT_RULES = {
   cot_verte: 2000, cot_rouge: 50, frais_inscription: 1000,
   amende_absence: 50, amende_retard_reunion: 25, amende_cot_retard: 50,
   frais_recherche: 250, carnet_perdu: 500, carnet_abime: 250,
-  penalite_pret_pct: 2,
+  penalite_pret_pct: 3, penalite_interet_pct: 0,
   mutuelle_start: '2026-04-01', nb_cotisations_attendues: 7, fiscal_start: '2026-04-01',
   // anciens paramètres en pourcentage, conservés pour compatibilité des sauvegardes
   amende_absence_pct: 10, amende_retard_pct: 5,

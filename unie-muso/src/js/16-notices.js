@@ -67,14 +67,22 @@ function comingMeetings() {
   return Object.keys(out).sort().map((k) => out[k]);
 }
 function remindTitle(x, n) { const h = clockText(x.h); return n === 0 ? L2('Réunion aujourd’hui à ', 'Reyinyon jodi a, ') + h : n === 1 ? L2('Réunion demain à ', 'Reyinyon demen, ') + h : L2('Réunion dans ', 'Reyinyon nan ') + n + L2(' jours', ' jou'); }
-const remindText = (x) => upFirst(longDate(x.d)) + ', ' + clockText(x.h) + L2('. Nous vous attendons.', '. N ap tann ou.');
+/* Les données du membre sont-elles toutes arrivées ? Sinon aucun montant n'est annoncé. */
+function dataReady() { return !(ONLINE.who && ['members', 'cotisations', 'amendes_paid', 'prets', 'absences'].some((t2) => readMode(t2) && !ONLINE.ready[t2])); }
+/* Ce que la personne connectée doit payer à cette réunion (cotisations, amendes, prêt). 0 : rien, ou pas un membre. */
+function dueAt(x) { const m = currentMember(); return m && m.statut !== 'Inactif' && dataReady() && monthKey(x.d) === monthKey(nextMeeting()) ? dueNow(m.code).totalAVerser : 0; }
+/* « alarm » : écrit d'avance pour le téléphone, donc avec le jour du calcul */
+function remindText(x, alarm) {
+  const due = dueAt(x); const when = longDate(x.d) + ', ' + clockText(x.h); if (!due) return upFirst(when) + L2('. Nous vous attendons.', '. N ap tann ou.');
+  return L2('Vous devez ', 'Ou dwe ') + money(due) + L2('. Payez avant la réunion ou pendant la réunion : ', '. Peye anvan reyinyon an oswa nan reyinyon an: ') + when + '.' + (alarm ? L2(' (Calculé le ', ' (Kalkile ') + dayMonth(today()) + ')' : '');
+}
 /* Alarmes du téléphone : elles sonnent même si l'application est fermée */
 function reminderAlarms() {
-  return comingMeetings().slice(0, 4).flatMap((x) => REMIND_DAYS.map((n) => ({ at: new Date(x.d.getFullYear(), x.d.getMonth(), x.d.getDate() - n, n ? 9 : 8, 0).getTime(), title: musoName() + ' — ' + remindTitle(x, n), body: remindText(x) }))).filter((a) => a.at > Date.now());
+  return comingMeetings().slice(0, 4).flatMap((x) => REMIND_DAYS.map((n) => ({ at: new Date(x.d.getFullYear(), x.d.getMonth(), x.d.getDate() - n, n ? 9 : 8, 0).getTime(), title: musoName() + ' — ' + remindTitle(x, n), body: remindText(x, true) }))).filter((a) => a.at > Date.now());
 }
 function reminderPanel() {
   const x = comingMeetings()[0]; if (!x) return '';
-  return '<section class="panel pad rpl"><h2>' + t('next_meeting') + '</h2><b>' + esc(upFirst(longDate(x.d))) + ', ' + clockText(x.h) + '</b><p class="nt">' + L2('L’application vous le rappelle :', 'Aplikasyon an ap raple w:') + '</p><ul>' +
+  return '<section class="panel pad rpl"><h2>' + t('next_meeting') + '</h2><b>' + esc(upFirst(longDate(x.d))) + ', ' + clockText(x.h) + '</b><p class="nt">' + L2('L’application vous rappelle la réunion et ce que vous devez payer :', 'Aplikasyon an ap raple w reyinyon an ak sa ou dwe peye:') + '</p><ul>' +
     REMIND_DAYS.map((n) => '<li>' + dayMonth(new Date(x.d.getFullYear(), x.d.getMonth(), x.d.getDate() - n)) + '<span>' + (n === 0 ? L2('le jour même', 'jou a menm') : n === 1 ? L2('la veille', 'yon jou anvan') : n + L2(' jours avant', ' jou anvan')) + '</span></li>').join('') + '</ul></section>';
 }
 
@@ -85,7 +93,7 @@ function noticeRead(k) { const l = readNotices(); if (!l.includes(k)) store.rawS
 /* « Vous êtes à jour » : même règle que la carte bleue ; une fois par mois, et après chaque cotisation enregistrée */
 function upToDateNotice(m) {
   if (!m || m.statut === 'Inactif' || !cotsOf(m.code).length) return null;
-  if (ONLINE.who && ['members', 'cotisations', 'amendes_paid', 'prets', 'absences'].some((t2) => readMode(t2) && !ONLINE.ready[t2])) return null; // données pas encore toutes reçues
+  if (!dataReady()) return null;
   const s = dueNow(m.code); if (!isUpToDate(s)) return null;
   return {
     k: 'ajou' + monthKey(today()) + '-' + cotsOf(m.code).length, ti: L2('Vous êtes à jour dans la mutuelle', 'Ou ajou nan mityèl la'),
@@ -96,8 +104,11 @@ function upToDateNotice(m) {
 function pendingNotices() {
   if (!SESSION || SESSION.type !== 'member') return []; const me = SESSION.code; const out = []; const read = readNotices(); const page = STATE.page;
   const own = (k, ti, tx, open) => { const kk = me + '|' + k; if (!read.includes(kk)) out.push({ k: kk, ti, tx, open: () => { noticeRead(kk); open(); } }); };
-  const x = comingMeetings()[0]; const n = x && daysBetween(today(), x.d);
-  if (x && REMIND_DAYS.includes(n)) own('rap' + toISO(x.d) + n, remindTitle(x, n), remindText(x), () => go('mesannonces'));
+  // À partir de 7 jours avant : un rappel à chaque étape (7, 3, 1, 0), même si l'application est ouverte un autre jour
+  comingMeetings().forEach((x) => {
+    const n = daysBetween(today(), x.d); const step = REMIND_DAYS.filter((d) => d >= n).pop(); if (step === undefined) return;
+    own('rap' + toISO(x.d) + step, remindTitle(x, n), remindText(x), () => go(dueAt(x) ? 'moncompte' : 'mesannonces'));
+  });
   if (canSee('kach')) (DB.depots || []).filter((d) => d.by !== me && !(d.seen || []).includes(me)).reverse().forEach((d) => out.push({
     k: d.id + d.st, ti: d.st === 'anile' ? L2('Dépôt annulé', 'Depo anile') : L2('Le trésorier a déposé l’argent', 'Trezorye a depoze kòb la'),
     tx: money(d.a) + ', ' + dayMonth(d.ds) + (d.st === 'anile' ? '.' : d.a < d.du ? L2('. Il manque ', '. Li manke ') + money(d.du - d.a) + '.' : L2('. Touchez pour voir la fiche.', '. Peze pou wè fich la.')), open: () => { go('kach'); ACTIONS.depOpen(d.id); },

@@ -60,7 +60,7 @@ ACTIONS.payNew = (key) => {
     title: (old ? 'Modifier le paiement' : 'Paiement') + ' — mensualité n° ' + n, submit: t('save'),
     body: '<div class="form-grid">' + field(t('date'), input('date', toISO(v.date), 'type="date" required')) + field('Mode', select('mode', [BANK, CASH], v.mode)) +
       field('Capital', input('cap', v.cap, 'type="number" step="any" min="0" data-sum')) + field('Intérêts', input('int', v.int, 'type="number" step="any" min="0" data-sum')) +
-      field('Pénalité', input('pen', v.pen, 'type="number" step="any" min="0" data-sum'), '', !old && r.late ? r.monthsLate + ' mois de retard × ' + RULES.penalite_pret_pct + ' % du capital' : '') +
+      field('Pénalité', input('pen', v.pen, 'type="number" step="any" min="0" data-sum'), '', !old && r.late ? (r.penMonths ? r.penMonths + ' mois de retard × ' + RULES.penalite_pret_pct + ' % du capital' + (num(RULES.penalite_interet_pct) ? ' + ' + RULES.penalite_interet_pct + ' % de l’intérêt' : '') : L2('Pas de pénalité : il n’y a pas eu de réunion ce mois-là', 'Pa gen penalite: pa t gen reyinyon mwa sa a')) : '') +
       field('Montant total', input('montant', v.du, 'type="number" step="any" readonly')) + field('Commentaire', input('commentaire', v.com), 'full') + '</div>',
     onOpen: (el) => el.querySelectorAll('[data-sum]').forEach((i) => i.addEventListener('input', () => {
       const f = el.querySelector('form'); f.montant.value = round2(num(f.cap.value) + num(f.int.value) + num(f.pen.value));

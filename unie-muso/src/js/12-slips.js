@@ -154,15 +154,17 @@ const PARTS = ['ama', 'rou', 'vet', 'pre'];
 const partLabel = { ama: () => L2('Amendes', 'Amand'), rou: () => L2('Caisse Rouge', 'Kès Wouj'), vet: () => L2('Cotisation, Caisse Verte', 'Kotizasyon, Kès Vèt'), pre: () => L2('Versement du prêt', 'Vèsman prè'), res: () => L2('Reste, gardé en avance', 'Rès la, yon avans') };
 /* Tout ce que le membre doit, mois en cours compris */
 function owedParts(code) {
-  const s = dueNow(code); const n = num(RULES.nb_cotisations_attendues) + (s.member.statut === 'Inactif' ? 0 : 1);
-  return { ama: s.amendesDues, rou: Math.max(0, n * num(RULES.cot_rouge) - s.rouge), vet: Math.max(0, n * num(RULES.cot_verte) - s.verte), pre: s.loanDue ? s.loanDue.du : 0 };
+  const s = dueNow(code); const n = monthsDue() + (s.member.statut === 'Inactif' ? 0 : 1);
+  return { ama: s.amendesDues, rou: Math.max(0, n * num(RULES.cot_rouge) - s.rouge), vet: Math.max(0, n * num(RULES.cot_verte) - s.verte), pre: s.loanSum, steps: loanSteps(s) };
 }
-/* D'abord ce que le membre a choisi, puis ses autres dettes, enfin une avance. Un versement de prêt est complet ou absent. */
+/* Sommes possibles pour le prêt : 1er versement dû, 1er + 2e, etc. Un versement est complet ou absent, le plus ancien d'abord. */
+function loanSteps(s) { let t2 = 0; return s.loanDues.map((r) => (t2 = round2(t2 + r.du))); }
+/* D'abord ce que le membre a choisi, puis ses autres dettes, enfin une avance. */
 function splitAmount(x, owed) {
   const s = dueNow(x.code); const has = (k) => (x.k || []).includes(k); const months = (has('ret') ? Math.ceil(s.reste / COT() - 1e-9) : 0) + (has('kot') ? 1 : 0);
   const first = { ama: has('ama') ? owed.ama : 0, rou: Math.min(owed.rou, months * num(RULES.cot_rouge)), vet: Math.min(owed.vet, months * num(RULES.cot_verte)), pre: has('pre') ? owed.pre : 0 };
   const p = { ama: 0, rou: 0, vet: 0, pre: 0 }; let rest = x.a;
-  [first, owed].forEach((want) => PARTS.forEach((k) => { const need = Math.max(0, want[k] - p[k]); const v = k === 'pre' ? (rest >= need ? need : 0) : Math.min(rest, need); p[k] = round2(p[k] + v); rest = round2(rest - v); }));
+  [first, owed].forEach((want) => PARTS.forEach((k) => { const need = Math.max(0, want[k] - p[k]); const v = k === 'pre' ? Math.max(0, ...owed.steps.filter((x2) => x2 <= want.pre && round2(x2 - p.pre) <= rest).map((x2) => round2(x2 - p.pre))) : Math.min(rest, need); p[k] = round2(p[k] + v); rest = round2(rest - v); }));
   return p;
 }
 let SPLIT = null; // x, d (dû), p (réparti), ok
@@ -176,7 +178,7 @@ function splitCheck() {
   const r = round2(x.a - sum(PARTS, (k) => p[k])); const left = sum(PARTS, (k) => Math.max(0, d[k] - p[k])); const el = byId('sv-r'); let bad = '';
   if (r < 0) bad = L2('Vous avez réparti ', 'Ou separe ') + money(-r) + L2(' de trop.', ' twòp.');
   else if (p.ama > d.ama) bad = L2('Les amendes dues sont ', 'Amand li dwe yo se ') + money(d.ama) + '.';
-  else if (p.pre && p.pre !== d.pre) bad = L2('Le versement du prêt est ', 'Vèsman prè a se ') + money(d.pre) + L2(', ou 0.', ', oswa 0.');
+  else if (p.pre && !d.steps.includes(p.pre)) bad = L2('Le versement du prêt est ', 'Vèsman prè a se ') + d.steps.map((v) => money(v)).join(L2(' ou ', ' oswa ')) + L2(', ou 0.', ', oswa 0.');
   else if (r > 0 && (p.ama < d.ama || p.rou < d.rou || p.vet < d.vet)) bad = L2('Il reste ', 'Rete ') + money(r) + L2(' à répartir : il doit encore.', ' pou separe, paske li dwe toujou.');
   const row = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
   el.className = 'sr rs' + (bad ? ' bad' : '');
@@ -190,16 +192,21 @@ function bookPayment(code, date, p, mode, key) {
   const put = (arr, id, rec) => { const row = Object.assign({ _id: id }, own, rec); const i = DB[arr].findIndex((x) => x._id === id); if (i < 0) DB[arr].push(row); else DB[arr][i] = row; };
   if (verte || p.rou) put('cotisations', key + '-c', { date, code, verte, rouge: num(p.rou), mode });
   if (p.ama) put('amendes_paid', key + '-a', { date, code, montant: p.ama, motif: 'cotisation', mode });
-  const paid = DB.prets.some((x) => x.code_membre === code && (x.payments || []).some((y) => y.fi === key));
-  if (p.pre && s.loanDue && !paid) { const r = s.loanDue; s.loan.payments.push({ fi: key, n: r.n, date, montant: r.du, cap: r.cap, int: r.int, pen: r.pen, mode }); refreshLoanStatus(s.loan); }
+  const paid = DB.prets.some((x) => x.code_membre === code && (x.payments || []).some((y) => slipPaid(y, key)));
+  if (!p.pre || !s.loanDues.length || paid) return;
+  // Plusieurs versements d'un coup : le 1er garde le numéro de la fiche, les autres « numéro-n » (jamais deux fois le même)
+  const nb = Math.max(1, loanSteps(s).filter((v) => v <= p.pre + 0.01).length);
+  s.loanDues.slice(0, nb).forEach((r, i) => s.loan.payments.push({ fi: i ? key + '-' + r.n : key, n: r.n, date, montant: r.du, cap: r.cap, int: r.int, pen: r.pen, mode })); refreshLoanStatus(s.loan);
 }
+/* Ce versement vient-il de cette fiche ? */
+function slipPaid(r, key) { return r.fi === key || String(r.fi || '').startsWith(key + '-'); }
 
 /* Une autre personne a décidé cette fiche avant nous (serveur) : les écritures d'ici suivent sa décision, sans doublon */
 function slipLost(x, srv) {
   if (x.st !== 'ok') return; const p = srv.st === 'ok' && srv.p ? srv.p : {};
   if (!num(p.vet) && !num(p.res) && !num(p.rou)) DB.cotisations = DB.cotisations.filter((r) => r._id !== x.id + '-c');
   if (!num(p.ama)) DB.amendes_paid = DB.amendes_paid.filter((r) => r._id !== x.id + '-a');
-  if (!num(p.pre)) DB.prets.forEach((l) => { const n = (l.payments || []).length; l.payments = (l.payments || []).filter((r) => r.fi !== x.id); if (l.payments.length !== n) refreshLoanStatus(l); });
+  if (!num(p.pre)) DB.prets.forEach((l) => { const n = (l.payments || []).length; l.payments = (l.payments || []).filter((r) => !slipPaid(r, x.id)); if (l.payments.length !== n) refreshLoanStatus(l); });
   if (srv.st === 'ok') bookPayment(x.code, x.ds, p, payMode(x.mo), x.id);
   if (srv.dby !== x.dby || srv.dat !== x.dat) toast(L2('Une autre personne a déjà traité la fiche de ', 'Yon lòt moun te trete fich sa a anvan: ') + firstLast(x.code) + L2(' : sa décision est gardée.', '. Se desizyon pa l la ki rete.'), 'err');
 }

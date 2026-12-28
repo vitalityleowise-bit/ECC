@@ -531,12 +531,12 @@ PAGES.parametres = function () {
     const f = (k, l, h) => field(l, input(k, RULES[k], 'type="number" min="0" step="any"'), '', h);
     body = '<form class="panel"><div class="panel-head"><h2>Cotisations</h2></div><div class="panel-body"><div class="form-grid">' +
       f('cot_verte', 'Caisse Verte (HTG / mois)', 'Règlement chap. II art. 1 : 2 000 HTG') + f('cot_rouge', 'Caisse Rouge (HTG / mois)', 'Règlement chap. II art. 2 : 50 HTG') +
-      f('frais_inscription', 'Frais d’inscription (HTG)', 'Non remboursable') + f('nb_cotisations_attendues', 'Nombre de cotisations attendues', 'Avril → octobre 2026 = 7 ; +1 après chaque réunion') +
+      f('frais_inscription', 'Frais d’inscription (HTG)', 'Non remboursable') +
       '</div></div><div class="panel-head"><h2>Amendes (règlement interne)</h2></div><div class="panel-body"><div class="form-grid">' +
       f('amende_absence', 'Absence non motivée (HTG)', 'Chap. IV art. 4 : 50 HTG') + f('amende_retard_reunion', 'Retard non motivé à la réunion (HTG)', 'Chap. IV art. 4 : 25 HTG') +
       f('amende_cot_retard', 'Cotisation mensuelle en retard (HTG)', 'Chap. II art. 5 : 50 HTG par cotisation') + f('frais_recherche', 'Frais de recherche — dépôt non prouvé (HTG)', 'Chap. II art. 4 : 250 HTG') +
       f('carnet_perdu', 'Carnet perdu (HTG)', 'Résolution : 500 HTG') + f('carnet_abime', 'Carnet sale ou déchiré (HTG)', 'Résolution : 250 HTG') +
-      f('penalite_pret_pct', 'Pénalité prêt (% du capital en retard / mois)', 'Chap. VI art. 41 : 2 %') +
+      f('penalite_pret_pct', 'Pénalité prêt (% du capital en retard / mois)', 'Décision du comité : 3 %. Jamais pour un mois sans réunion.') + field(L2('Pénalité sur l’intérêt du prêt (% / mois)', 'Penalite sou enterè prè a (% pa mwa)'), input('penalite_interet_pct', num(RULES.penalite_interet_pct), 'type="number" min="0" step="any"'), '', L2('0 = aucune pénalité sur l’intérêt.', '0 = pa gen penalite sou enterè a.')) +
       '</div></div><div class="modal-foot"><button class="btn btn-primary" data-act="saveRegles">' + t('save') + '</button></div></form>';
   } else if (tab === 'portail') {
     const rows = DB.members.slice().sort(sortByCode).map((m) => '<tr><td class="code">' + m.code + '</td><td>' + esc(memberName(m)) + '</td>' +
