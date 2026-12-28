@@ -474,20 +474,21 @@ ACTIONS.selMode = (key) => {
 function amendesPanel() {
   const sel = selSet('am'); const af = STATE.afilt || {};
   const months = [...new Set(DB.amendes_paid.map((a) => monthKey(a.date)))].sort().reverse();
-  let list = DB.amendes_paid.map((a, i) => Object.assign({ i }, a));
+  let list = DB.amendes_paid.map((a, i) => Object.assign({ i, odd: canEdit() ? fineOdd(a) : '' }, a)); const odd = list.filter((a) => a.odd).length;
   if (af.month) list = list.filter((a) => monthKey(a.date) === af.month);
   if (af.code) list = list.filter((a) => a.code === af.code);
-  if (af.motif) list = list.filter((a) => (a.motif || 'autre') === af.motif);
+  if (af.motif) list = list.filter((a) => (af.motif === '?' ? a.odd : (a.motif || 'autre') === af.motif));
   list.sort((a, b) => parseD(b.date) - parseD(a.date));
   const motif = (v) => (AMENDE_TYPES.find((x) => x.v === v) || { l: '—' }).l;
   const rows = list.map((a) => '<tr' + (sel.has(a.i) ? ' class="row-sel"' : '') + '>' + (canEdit() ? '<td class="c"><input type="checkbox" aria-label="Sélectionner" data-change="selToggle" data-id="am:' + a.i + '"' + (sel.has(a.i) ? ' checked' : '') + '></td>' : '') +
-    '<td class="num">' + esc(a.date) + '</td><td><span class="code">' + a.code + '</span> ' + esc(nameOf(a.code)) + '</td><td>' + esc(motif(a.motif)) + '</td>' +
+    '<td class="num">' + esc(a.date) + '</td><td><span class="code">' + a.code + '</span> ' + esc(nameOf(a.code)) + '</td><td>' + esc(motif(a.motif)) + (a.odd ? ' <span class="badge b-orange">' + L2('à vérifier', 'pou verifye') + '</span><small class="muted" style="display:block">' + a.odd + '</small>' : '') + '</td>' +
     '<td class="n">' + fmt(a.montant) + '</td><td>' + esc(a.mode || BANK) + (a.mode ? '' : ' <span class="muted">(par défaut)</span>') + '</td><td class="act">' +
     (canEdit() ? '<button class="btn btn-sm" data-act="amendeEdit" data-id="' + a.i + '">' + t('edit') + '</button><button class="btn btn-sm btn-danger" data-act="amendeDel" data-id="' + a.i + '">' + t('del') + '</button>' : '') + '</td></tr>');
   return '<section class="panel"><div class="panel-head"><h2>Amendes encaissées</h2><span class="meta">' + list.length + ' · ' + money(sum(list, (a) => a.montant)) + '</span></div>' +
+    (odd ? '<div class="section-note">' + odd + L2(' paiement(s) à vérifier par le comité. L’application ne les change pas.', ' peman pou komite a verifye. Aplikasyon an pa chanje yo.') + '</div>' : '') +
     '<div class="toolbar"><select data-change="amFilter" data-id="month"><option value="">Tous les mois</option>' + months.map((k) => '<option value="' + k + '"' + (af.month === k ? ' selected' : '') + '>' + monthLabel(k) + '</option>').join('') + '</select>' +
     '<select data-change="amFilter" data-id="code"><option value="">Tous les membres</option>' + memberOptions().map((o) => '<option value="' + o.v + '"' + (af.code === o.v ? ' selected' : '') + '>' + esc(o.l) + '</option>').join('') + '</select>' +
-    '<select data-change="amFilter" data-id="motif"><option value="">Tous les motifs</option>' + AMENDE_TYPES.map((x) => '<option value="' + x.v + '"' + (af.motif === x.v ? ' selected' : '') + '>' + esc(x.l) + '</option>').join('') + '</select>' +
+    '<select data-change="amFilter" data-id="motif"><option value="">Tous les motifs</option>' + (odd || af.motif === '?' ? '<option value="?"' + (af.motif === '?' ? ' selected' : '') + '>' + L2('À vérifier', 'Pou verifye') + '</option>' : '') + AMENDE_TYPES.map((x) => '<option value="' + x.v + '"' + (af.motif === x.v ? ' selected' : '') + '>' + esc(x.l) + '</option>').join('') + '</select>' +
     modeSummary(list) + '</div>' +
     (canEdit() ? bulkBar('am', list.map((a) => a.i)) : '') +
     table((canEdit() ? [['', 'c']] : []).concat(['Date', 'Membre', 'Motif', ['Montant', 'n'], 'Mode', '']), rows,

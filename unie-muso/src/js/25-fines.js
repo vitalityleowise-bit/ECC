@@ -21,12 +21,22 @@ function fineSteps(s) {
   return n(s.nbCotRetard, RULES.amende_cot_retard).concat(n(s.retFined, RULES.amende_retard_reunion), n(s.absFined, RULES.amende_absence))
     .map((v) => { const x = Math.min(paid, v); paid = round2(paid - x); return round2(v - x); }).filter((v) => v > 0).map((v) => (t2 = round2(t2 + v)));
 }
+/* La plus petite part commune aux amendes de réunion et de cotisation (25 pour 50, 25, 50) ; 0 si on ne peut pas le dire */
+function fineUnit() {
+  const l = [RULES.amende_cot_retard, RULES.amende_retard_reunion, RULES.amende_absence].map(num).filter((x) => x > 0); const g = (a, b) => (b ? g(b, a % b) : a);
+  return l.length && l.every(Number.isInteger) ? l.reduce(g) : 0;
+}
+const FINE_WHOLE = ['absence', 'retard_reunion', 'cotisation'];
 /* Nouvelle amende saisie à la main : payée en entier (multiple de la plus petite amende), ou le reste exact d'une ancienne */
 function fineAmountBad(d) {
-  if (!['absence', 'retard_reunion', 'cotisation'].includes(d.motif)) return ''; const v = round2(num(d.montant));
-  const l = [RULES.amende_cot_retard, RULES.amende_retard_reunion, RULES.amende_absence].map(num).filter((x) => x > 0); const g = (a, b) => (b ? g(b, a % b) : a);
-  if (!l.length || !l.every(Number.isInteger)) return ''; const u = l.reduce(g); if (v % u === 0 || fineSteps(memberStats(d.code)).includes(v)) return '';
+  const u = fineUnit(); const v = round2(num(d.montant)); if (!u || !FINE_WHOLE.includes(d.motif) || v % u === 0 || fineSteps(memberStats(d.code)).includes(v)) return '';
   return L2('Une amende se paie en entier : ', 'Yon amand peye nèt: ') + [1, 2, 4, 6].map((k) => fmt(u * k)).join(', ') + '…';
+}
+/* Paiement d'amende déjà enregistré qui paraît bizarre : l'application le signale seulement. Elle ne modifie JAMAIS une ligne
+   de comptabilité déjà passée ; le trésorier la change à la main si le comité le décide. */
+function fineOdd(a) {
+  const x = (DB.fiches || []).find((y) => y.id + '-a' === a._id && y.st === 'ok' && Array.isArray(y.k)); if (x && !x.k.includes('ama')) return L2('le membre n’avait pas choisi l’amende', 'manm nan pa t chwazi amand lan');
+  const u = fineUnit(); return u && FINE_WHOLE.concat('autre', '').includes(a.motif || '') && round2(num(a.montant)) % u ? L2('ce n’est pas une amende entière', 'se pa yon amand antye') : '';
 }
 function fineDetail(s) { return fineRows(s, finePaidText(s)).map((x) => '<span>' + x[0] + ' <i>' + fmt(x[1]) + '</i></span>').join(''); }
 
