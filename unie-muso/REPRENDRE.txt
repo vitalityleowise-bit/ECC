@@ -1,6 +1,6 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.4.0 (code) — 27/12/2026, fichier de mise à jour signé remis au trésorier pour essai (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
+Version actuelle : 4.4.0 (code) — 27/12/2026, essayée puis envoyée à tout le monde par le trésorier le 28/12/2026 (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
 La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. Augmenter APP_VERSION avant la prochaine mise à jour.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
