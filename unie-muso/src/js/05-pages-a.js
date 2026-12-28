@@ -155,7 +155,7 @@ function memberSheet(code) {
         '<tr><td>Total</td><td class="n">' + fmt(s.verte) + '</td><td class="n">' + fmt(s.rouge) + '</td><td class="n">' + fmt(s.total) + '</td><td></td></tr>'), { flush: true }) +
     '</div><div>' + duePanel(m) +
       '<div class="kpis" style="grid-template-columns:1fr 1fr">' + kpi('Versé', fmt(s.total), 'attendu ' + fmt(s.attendu), 'green') + kpi('Reste dû', fmt(s.reste), s.statut, s.reste ? 'red' : 'green') +
-        kpi('Amendes dues', fmt(s.amendesDues), 'payées ' + fmt(s.amendesPaid) + '<div class="kt3 fnd">' + fineDetail(s) + '</div>' + cotLateDetail(s), 'orange') + kpi('Grille (auto)', fmt(sc.auto) + ' <small>/' + sc.autoMax + '</small>', '+ appréciation du comité /' + GRILLE.pts_comite, 'navy') + '</div>' +
+        kpi('Amendes dues', fmt(s.amendesDues), (finePaidText(s) || 'payées ' + fmt(s.amendesPaid)) + '<div class="kt3 fnd">' + fineDetail(s) + '</div>' + cotLateDetail(s), 'orange') + kpi('Grille (auto)', fmt(sc.auto) + ' <small>/' + sc.autoMax + '</small>', '+ appréciation du comité /' + GRILLE.pts_comite, 'navy') + '</div>' +
       panel('Présences', attendanceSummary(s)) +
       panel('Prêt en cours', loan ? '<dl class="dl"><dt>Capital</dt><dd class="num">' + money(loan.capital) + '</dd><dt>Remboursé</dt><dd class="num">' + money(lt.rembourse) + '</dd>' +
         '<dt>Reste</dt><dd class="num">' + money(lt.reste) + '</dd><dt>Mensualités</dt><dd class="num">' + lt.nbPaid + ' / ' + lt.nb + '</dd></dl>' +
@@ -165,8 +165,8 @@ function memberSheet(code) {
 /* Fiche du membre : le total à verser et tout ce qu'il contient : cotisations, amendes par motif, prêt mois par mois */
 function duePanel(m) {
   const s = dueNow(m.code); if (!s.totalAVerser) return '';
-  const rows = dueLines(s).flatMap((x) => (x[0] === 'pre' && s.loanDues.length > 1 ? s.loanDues.map((r) => [L2('Prêt, ', 'Prè, ') + monthNames([r.due]) + (r.cap ? '' : L2(' (intérêt)', ' (enterè)')), r.du]) : x[0] === 'ama' ? fineRows(s).map((r) => [L2('Amende : ', 'Amand: ') + r[0].toLowerCase(), r[1]]) : [[x[1], x[2]]]));
-  return panel(L2('Total à verser avant le ', 'Total pou peye anvan ') + dayMonth(nextMeeting()), '<div class="lin">' + rows.map((x) => '<div><span>' + x[0] + '</span><i>' + fmt(x[1]) + '</i></div>').join('') + '<div class="ktl"><span>Total</span><i>' + money(s.totalAVerser) + '</i></div></div>');
+  const rows = dueLines(s).flatMap((x) => (x[0] === 'pre' && s.loanDues.length > 1 ? s.loanDues.map((r) => [L2('Prêt, ', 'Prè, ') + monthNames([r.due]) + (r.cap ? '' : L2(' (intérêt)', ' (enterè)')), r.du]) : x[0] === 'ama' ? fineRows(s, finePaidText(s)).map((r) => [L2('Amende : ', 'Amand: ') + r[0].toLowerCase(), r[1]]).concat(finePaidText(s) ? [[L2('Amendes déjà payées', 'Amand ki peye deja'), -s.amendesPaid]] : []) : [[x[1], x[2]]]));
+  return panel(L2('Total à verser avant le ', 'Total pou peye anvan ') + dayMonth(nextMeeting()), '<p class="ddn"><b data-raw>' + esc(memberName(m)) + '</b> <span class="code">' + m.code + '</span></p><div class="lin">' + rows.map((x) => '<div><span>' + x[0] + '</span><i>' + (x[1] < 0 ? '− ' + fmt(-x[1]) : fmt(x[1])) + '</i></div>').join('') + '<div class="ktl"><span>Total</span><i>' + money(s.totalAVerser) + '</i></div></div><div style="margin-top:10px">' + detailBtn(m.code) + '</div>');
 }
 function cotLateDetail(s) {
   const late = (s.cotMonths || []).filter((x) => x.late);
@@ -423,7 +423,7 @@ PAGES.previsions = function () {
     // Les amendes déjà payées sont déduites d'abord de la cotisation, puis des retards, puis des absences
     const f = fineParts(s); const ar = f.cot; const re = f.ret; const ab = f.abs;
     tot.verse += s.total; tot.reste += s.reste; tot.ar += ar; tot.re += re; tot.ab += ab; tot.pret += pret; tot.cot += s.cotMois; tot.all += s.totalAVerser;
-    rows.push('<tr class="clickable" data-act="openMember" data-id="' + m.code + '"><td class="code">' + m.code + '</td><td>' + esc(memberName(m)) + '</td>' +
+    rows.push('<tr class="clickable" data-act="dueDetail" data-id="' + m.code + '"><td class="code">' + m.code + '</td><td>' + esc(memberName(m)) + '</td>' +
       '<td class="n">' + fmt(s.total) + '</td><td class="n">' + fmt(s.reste) + sub(lateMonthNames(s.reste)) + '</td><td>' + statusBadge(s.statut) + '</td>' +
       '<td class="n">' + fmt(ar) + '</td><td class="n">' + fmt(re) + '</td><td class="n">' + fmt(ab) + ' <span class="muted">(' + s.absFined + ')</span></td><td class="n">' + fmt(pret) + sub(s.loanDues.length > 3 ? s.loanDues.length + L2(' versements', ' vèsman') : monthNames(s.loanDues.map((r) => r.due))) + '</td>' +
       '<td class="n">' + fmt(s.cotMois) + '</td><td class="n"><b>' + fmt(s.totalAVerser) + '</b></td></tr>');

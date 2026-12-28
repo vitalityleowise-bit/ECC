@@ -581,6 +581,9 @@ table.tbl,.dl,.banner{font-size:14px}
 .lin>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;color:var(--ink-2)}
 .lin span{font-size:14.5px;font-weight:500;color:inherit}
 .lin i{font-style:normal;font-weight:600;color:var(--ink)}
+.lin.dd>div{padding:8px 0;border-bottom:1px solid var(--line-soft)}.lin.dd i{white-space:nowrap}.lin.dd .ddt{font-weight:600;color:var(--ink);border-bottom:0}.lin.dd .ddt span{font-weight:600}.lin.dd .dl8 i,.lin.dd .dl8 small{color:#B3261E}.lin.dd .dok i{color:#1A3A6B}.lin.dd .dok svg{width:18px;height:18px}
+.lin.dd .ddx{border:0;margin-top:8px;padding:12px 14px;border-radius:12px;background:#EDF1F8;color:var(--ink)}.lin.dd .ddx span{font-weight:700}.lin.dd .ddx i{font-size:17px;font-weight:700;color:#1A3A6B}
+.ddn{margin:0 0 6px;font-size:15.5px;color:var(--ink)}
 .lin .badge{font-size:12.5px;font-weight:700;background:#fff;color:#A34500}
 .gwo{width:100%;min-height:50px;font-size:16px;margin-top:8px;font-weight:700}
 .k2{grid-template-columns:1fr 1fr;margin:0}

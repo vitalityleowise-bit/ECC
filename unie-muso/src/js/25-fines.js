@@ -9,11 +9,12 @@ function fineParts(s) {
   const cot = left(s.amendeRetard); const ret = left(num(s.retFined) * num(RULES.amende_retard_reunion)); const abs = left(s.absFined * num(RULES.amende_absence));
   return { cot, ret, abs };
 }
-function fineRows(s) {
-  const p = fineParts(s);
+/* full : les montants entiers, avant de retirer ce qui est payé */
+function fineRows(s, full) {
+  const p = fineParts(full ? Object.assign({}, s, { amendesPaid: 0 }) : s);
   return [p.cot && [L2('Cotisation en retard', 'Kotizasyon an reta'), p.cot], p.ret && [L2('Retard à la réunion', 'Reta nan reyinyon'), p.ret], p.abs && [L2('Absence à la réunion', 'Absans nan reyinyon'), p.abs]].filter(Boolean);
 }
-function fineDetail(s) { return fineRows(s).map((x) => '<span>' + x[0] + ' <i>' + fmt(x[1]) + '</i></span>').join(''); }
+function fineDetail(s) { return fineRows(s, finePaidText(s)).map((x) => '<span>' + x[0] + ' <i>' + fmt(x[1]) + '</i></span>').join(''); }
 
 /* Mois passés qui ne comptent pas : { key, iso, why: 'sheet' (pas de feuille) | 'quorum' } */
 function fineGaps() {
