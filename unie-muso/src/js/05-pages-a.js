@@ -178,7 +178,7 @@ function attendanceSummary(s) {
   return '<div class="num" style="font-size:16px;font-weight:600">' + s.presents + ' / ' + s.meetings.length + ' réunions</div>' +
     '<div class="muted" style="margin:4px 0 8px">' + s.absentDates.length + ' absence(s) · ' + s.retards + ' retard(s)</div>' + (s.attendance.some((a) => a.motive) ? '<div class="muted" style="margin:-4px 0 8px">' + L2('Motivé : pas d’amende.', 'Motive: pa gen amand.') + '</div>' : '') +
     (s.attendance.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px">' + s.attendance.slice().reverse().map((a) =>
-      '<span class="badge ' + cls[a.type] + '" title="' + lbl[a.type] + '">' + fmtD(a.date).slice(0, 5) + ' · ' + lbl[a.type] + '</span>' + (a.motive ? '<span class="badge b-grey">' + L2('motivé', 'motive') + '</span>' : '')).join('') + '</div>' : '<span class="muted">Aucune réunion enregistrée.</span>');
+      '<span class="badge ' + cls[a.type] + '" title="' + lbl[a.type] + '">' + fmtD(a.date).slice(0, 5) + ' · ' + lbl[a.type] + '</span>' + (a.motive ? '<span class="badge b-grey">' + L2('motivé', 'motive') + '</span>' : '') + (repName(s.member.code, a.date) ? '<span class="muted" data-raw>' + esc(repName(s.member.code, a.date)) + '</span>' : '')).join('') + '</div>' : '<span class="muted">Aucune réunion enregistrée.</span>');
 }
 function memberForm(m) {
   const isNew = !m; m = m || { code: nextMemberCode(), statut: 'Actif', can_see_documents: true };
@@ -341,6 +341,18 @@ function pastMeetingOptions() {
   }
   return out.reverse();
 }
+/* « Représenté par » : un membre présent (ou en retard) représente une seule personne. at(code) : le pointage, reps : [membre, représentant].
+   Rend la première erreur : { code, tx }. old : feuilles d'avant cette liste, où le nom peut manquer. */
+function repError(at, reps, old) {
+  const seen = new Map();
+  for (const [code, rep] of reps) {
+    if (!rep) { if (old(code)) continue; return { code, tx: L2('Choisissez qui représente ', 'Chwazi moun ki reprezante ') + firstLast(code) + '.' }; }
+    if (!['present', 'retard'].includes(at(rep))) return { code, tx: firstLast(rep) + L2(' n’est pas marqué présent. Il faut être là pour représenter ', ' pa make la. Fòk moun nan la pou l reprezante ') + firstLast(code) + '.' };
+    if (seen.has(rep)) return { code, tx: firstLast(rep) + L2(' représente déjà ', ' deja reprezante ') + firstLast(seen.get(rep)) + L2('. Une seule personne par membre.', '. Yon sèl moun pou chak manm.') };
+    seen.set(rep, code);
+  }
+  return null;
+}
 ACTIONS.attendanceSheet = (iso) => {
   const d = parseD(iso) || (lastThursdayOf(today()) <= today() ? lastThursdayOf(today()) : lastThursday(today().getFullYear(), today().getMonth() - 1));
   const optsFor = (date) => { const o = pastMeetingOptions(); if (!o.some((x) => x.v === toISO(date))) o.unshift({ v: toISO(date), l: longDate(date) }); return o; };
@@ -350,6 +362,8 @@ ACTIONS.attendanceSheet = (iso) => {
       const rec = attendanceRecord(m.code, date); const type = attendanceType(m.code, date); const why = rec ? rec.reason || '' : '';
       return '<div class="att-r"><div class="att-n"><b data-raw>' + esc(memberName(m)) + '</b><small>' + m.code + '</small></div>' +
         '<div class="att-s" role="radiogroup" aria-label="' + esc(memberName(m)) + '">' + ATT_TYPES.map((x) => '<label class="a-' + x.v + '"><input type="radio" name="att_' + m.code + '" value="' + x.v + '"' + (x.v === type ? ' checked' : '') + '><span>' + x.l.replace(/ \(.*/, '') + '</span></label>').join('') + '</div>' +
+        '<select class="att-p" data-raw name="rep_' + m.code + '" aria-label="' + L2('Représenté par', 'Moun ki reprezante l') + '"><option value="">' + L2('Représenté par…', 'Ki moun ki reprezante l?') + '</option>' +
+          DB.members.filter((x) => x.statut !== 'Inactif' && x.code !== m.code && !isBlankMember(x)).sort(sortByCode).map((x) => '<option value="' + x.code + '"' + (rec && rec.type === 'represente' && rec.rep === x.code ? ' selected' : '') + '>' + esc(properName(x)) + '</option>').join('') + '</select>' +
         '<label class="att-m"><input type="checkbox" name="mot_' + m.code + '"' + (rec && rec.motive ? ' checked' : '') + '><span>' + L2('Motivé, pas d’amende', 'Motive, pa gen amand') + '</span></label>' +
         input('reason_' + m.code, why, 'class="att-w" placeholder="' + L2('Motif (facultatif)', 'Rezon (si ou vle)') + '" aria-label="' + L2('Motif', 'Rezon') + '"' + (why ? ' data-full="1"' : '')) + '</div>';
     }).join('') + '</div>';
@@ -364,21 +378,30 @@ ACTIONS.attendanceSheet = (iso) => {
         el.querySelector('#att-quorum').innerHTML = '<span class="bt">' + pres + L2(' présent(s) sur ', ' moun la sou ') + N + '</span><span>' + L2('quorum : ', 'kowòm: ') + req + ' (50 % + 1)</span>' +
           '<span class="badge ' + (pres >= req ? 'b-green">' + L2('Quorum atteint', 'Gen kowòm') : 'b-red">' + L2('Pas de quorum', 'Pa gen kowòm')) + '</span>';
       };
+      // Seuls les membres présents qui ne représentent encore personne peuvent être choisis
+      const repsLive = () => {
+        const at = (c) => (el.querySelector('input[name=att_' + c + ']:checked') || {}).value; const L = [...el.querySelectorAll('.att-p')].filter((s) => at(s.name.slice(4)) === 'represente');
+        L.forEach((s) => [...s.options].forEach((o) => { o.disabled = !!o.value && !o.selected && (!['present', 'retard'].includes(at(o.value)) || L.some((z) => z !== s && z.value === o.value)); }));
+      };
       const rebind = () => {
         el.querySelector('[name=date]').addEventListener('change', (e) => { const nd = parseD(e.target.value); if (nd) { el.querySelector('#att-body').innerHTML = bodyFor(nd); toCreole(el.querySelector('#att-body')); rebind(); } });
-        el.querySelectorAll('.att input[type=radio]').forEach((s) => s.addEventListener('change', quorumLive));
-        el.querySelector('[data-all]').addEventListener('click', () => { el.querySelectorAll('.att input[value=present]').forEach((s) => { s.checked = true; }); quorumLive(); });
-        quorumLive();
+        el.querySelectorAll('.att input[type=radio]').forEach((s) => s.addEventListener('change', () => { quorumLive(); repsLive(); }));
+        el.querySelectorAll('.att-p').forEach((s) => s.addEventListener('change', repsLive));
+        el.querySelector('[data-all]').addEventListener('click', () => { el.querySelectorAll('.att input[value=present]').forEach((s) => { s.checked = true; }); quorumLive(); repsLive(); });
+        quorumLive(); repsLive();
       };
       rebind();
     },
     onSubmit: (v) => {
       const date = fmtD(v.date); if (!date) { toast('Date invalide.', 'err'); return false; }
+      const D = parseD(date); const reps = DB.members.filter((m) => v['att_' + m.code] === 'represente').map((m) => [m.code, v['rep_' + m.code] || '']);
+      const bad = repError((c) => v['att_' + c], reps, (c) => { const r = attendanceRecord(c, D); return !!r && r.type === 'represente' && !r.rep; });
+      if (bad) { toast(bad.tx, 'err'); const s = document.querySelector('#modal [name=rep_' + bad.code + ']'); if (s) { s.focus(); s.scrollIntoView({ block: 'center' }); } return false; }
       const first = new Map(); DB.absences.forEach((a) => { if (fmtD(a.date) === date && !first.has(a.code)) first.set(a.code, a); });
       DB.absences = DB.absences.filter((a) => fmtD(a.date) !== date || first.get(a.code) === a);
       DB.members.filter((m) => m.statut !== 'Inactif').forEach((m) => {
         // Feuille complète : le pointage fait foi (un membre peut cotiser sans être présent)
-        const p = { code: m.code, date, reason: (v['reason_' + m.code] || '').trim(), type: v['att_' + m.code] }; if (!p.type) return; p.motive = !!v['mot_' + m.code] && (p.type === 'absence' || p.type === 'retard');
+        const p = { code: m.code, date, reason: (v['reason_' + m.code] || '').trim(), type: v['att_' + m.code] }; if (!p.type) return; p.motive = !!v['mot_' + m.code] && (p.type === 'absence' || p.type === 'retard'); p.rep = p.type === 'represente' ? v['rep_' + m.code] || '' : '';
         if (first.has(m.code)) Object.assign(first.get(m.code), p); else DB.absences.push(p);
       });
       saveDB(); const q = quorumInfo(parseD(date));
@@ -494,7 +517,7 @@ function attendanceRegister() {
       if (adh && d < adh) return '<td class="c muted">·</td>';
       const ty = attendanceType(m.code, d); tot++; if (ty !== 'absence') pres++;
       const rec = attendanceRecord(m.code, d);
-      return '<td class="c"><span class="badge ' + L[ty][1] + '" title="' + L[ty][2] + (rec && rec.reason ? ' — ' + esc(rec.reason) : '') + '">' + L[ty][0] + (isMotive(m.code, d) ? '·m' : '') + '</span></td>';
+      return '<td class="c"><span class="badge ' + L[ty][1] + '" title="' + L[ty][2] + (repName(m.code, d) ? ' ' + esc(repName(m.code, d)) : '') + (rec && rec.reason ? ' — ' + esc(rec.reason) : '') + '">' + L[ty][0] + (isMotive(m.code, d) ? '·m' : '') + '</span></td>';
     }).join('');
     return '<tr><td><span class="code">' + m.code + '</span> ' + esc(memberName(m)) + '</td>' + cells + '<td class="n num">' + pres + '/' + tot + '</td></tr>';
   }).join('') + '<tr><td><b>Quorum</b></td>' + meets.map((d) => { const q = quorumInfo(d);

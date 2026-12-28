@@ -272,7 +272,7 @@ function memberCodeAfter(code) {
 /* Nouveau membre dont le code vient d'être pris ailleurs : son code change, avec ses fiches pas encore envoyées */
 function renumberMember(m, code) {
   const st = syncState(); const old = m.code; m.code = code;
-  ARR_TABLES.forEach((t2) => (DB[t2] || []).forEach((x) => { if ((st.base[t2] || {})[x._id]) return; if (x.code === old) x.code = code; if (x.code_membre === old) x.code_membre = code; }));
+  ARR_TABLES.forEach((t2) => (DB[t2] || []).forEach((x) => { if ((st.base[t2] || {})[x._id]) return; if (x.code === old) x.code = code; if (x.code_membre === old) x.code_membre = code; if (x.rep === old) x.rep = code; }));
   if (st.pendingPwd && st.pendingPwd[old]) { delete st.pendingPwd[old]; st.pendingPwd[code] = true; }
   toast('Le code ' + old + ' venait d’être donné à un autre membre : ' + memberName(m) + ' reçoit le code ' + code + '.', 'warn');
 }
