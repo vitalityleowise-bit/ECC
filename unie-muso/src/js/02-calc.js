@@ -45,10 +45,13 @@ function meetingDates() {
 }
 /* Réunions qui donnent des amendes : les réunions valides, et celles où des membres sont venus sans atteindre le quorum
    (feuille de présence faite). Personne n'est venu, ou pas de feuille : pas de réunion, donc pas d'amende. */
+/* La règle « sans quorum » vaut à partir de la réunion de novembre 2026 (décision de la présidente et du trésorier) :
+   les mois d'avant gardent leurs montants, rien n'est recalculé dans le passé. */
+const NO_QUORUM_FROM = '2026-11';
 function fineMeetings() {
   if (CALC.fine) return CALC.fine;
   const inf = pubInfos(); if (inf) { CALC.fine = (inf.fine || inf.valid || []).map(parseD); return CALC.fine; }
-  CALC.fine = heldMeetingDates().filter((d) => { const q = quorumInfo(d); return q.reached || (q.sheet && q.pres > 0); });
+  CALC.fine = heldMeetingDates().filter((d) => { const q = quorumInfo(d); return q.reached || (monthKey(d) >= NO_QUORUM_FROM && q.sheet && q.pres > 0); });
   return CALC.fine;
 }
 function fineMeetingMonth(key) { return fineMeetings().some((d) => monthKey(d) === key); }

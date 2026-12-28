@@ -21,6 +21,13 @@ function fineSteps(s) {
   return n(s.nbCotRetard, RULES.amende_cot_retard).concat(n(s.retFined, RULES.amende_retard_reunion), n(s.absFined, RULES.amende_absence))
     .map((v) => { const x = Math.min(paid, v); paid = round2(paid - x); return round2(v - x); }).filter((v) => v > 0).map((v) => (t2 = round2(t2 + v)));
 }
+/* Nouvelle amende saisie à la main : payée en entier (multiple de la plus petite amende), ou le reste exact d'une ancienne */
+function fineAmountBad(d) {
+  if (!['absence', 'retard_reunion', 'cotisation'].includes(d.motif)) return ''; const v = round2(num(d.montant));
+  const l = [RULES.amende_cot_retard, RULES.amende_retard_reunion, RULES.amende_absence].map(num).filter((x) => x > 0); const g = (a, b) => (b ? g(b, a % b) : a);
+  if (!l.length || !l.every(Number.isInteger)) return ''; const u = l.reduce(g); if (v % u === 0 || fineSteps(memberStats(d.code)).includes(v)) return '';
+  return L2('Une amende se paie en entier : ', 'Yon amand peye nèt: ') + [1, 2, 4, 6].map((k) => fmt(u * k)).join(', ') + '…';
+}
 function fineDetail(s) { return fineRows(s, finePaidText(s)).map((x) => '<span>' + x[0] + ' <i>' + fmt(x[1]) + '</i></span>').join(''); }
 
 /* Mois passés qui ne comptent pas : { key, iso, why: 'sheet' (pas de feuille) | 'quorum' } */
@@ -28,6 +35,8 @@ function fineGaps() {
   const none = SETTINGS.nomeet || []; const held = new Map(); heldMeetingDates().forEach((d) => held.set(monthKey(d), d)); const out = []; const start = parseD(RULES.mutuelle_start); const t0 = today();
   for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= t0; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     const key = monthKey(d); const meet = lastThursday(d.getFullYear(), d.getMonth()); if (meet >= t0 || fineMeetingMonth(key) || none.includes(key)) continue;
+    // Ancien mois sans quorum, feuille faite : rien à faire, il reste sans amende
+    if (key < NO_QUORUM_FROM && held.has(key)) { const q = quorumInfo(held.get(key)); if (q.sheet && q.pres > 0) continue; }
     out.push({ key, iso: toISO(held.get(key) || meet), why: held.has(key) ? 'quorum' : 'sheet' });
   }
   return out;

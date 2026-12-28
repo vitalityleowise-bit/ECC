@@ -327,6 +327,7 @@ ACTIONS.amendeNew = (code) => openModal({
   },
   onSubmit: (d) => {
     if (num(d.montant) <= 0) { toast('Montant invalide.', 'err'); return false; }
+    const bad = fineAmountBad(d); if (bad) { toast(bad, 'err'); return false; }
     DB.amendes_paid.push({ date: fmtD(d.date), code: d.code, montant: num(d.montant), motif: d.motif, mode: d.mode });
     saveDB(); toast('Amende enregistrée.', 'ok'); render();
   },
