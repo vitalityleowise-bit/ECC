@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche leçon 03</title>
+<style>
+:root{--navy:#13294B;--sub:#4A5D80;--pale:#EEF2F8;--line:#DCE6F5;--gold:#D4A73A;--goldd:#8A6418;--goldbg:#FBF3DF;--ok:#1F7A4D;--okbg:#E6F4EC;--bad:#A3322A;--badbg:#FBEAE8;--card:#fff;--code:#F3F5F9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}}
+:root[data-theme="dark"]{--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:22px}
+.kicker{font-weight:700;color:var(--goldd);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:6px 0}
+h2{font-size:23px;margin:34px 0 12px}
+h3{font-size:18px;margin:0 0 6px}
+.meta{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.lvl{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:6px;background:var(--goldbg);color:var(--goldd)}
+code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--ok)}
+.sol{background:var(--okbg);border-radius:8px;padding:10px 14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}
+td:first-child{color:var(--bad);font-weight:600;width:34%}
+.wrap{overflow-x:auto}
+ul.check{list-style:none;padding:0}ul.check li::before{content:"☐ ";color:var(--goldd)}
+.note{font-size:14px;color:var(--sub)}
+@media print{details{display:block}details>*{display:block}summary{display:none}.sol::before{content:"Correction — ";font-weight:700}body{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Module M0 · Bien démarrer · Leçon 03</div>
+  <h1>Le navigateur et ses outils (F12)</h1>
+  <div class="meta">Vidéo : 10 min · Pratique : 45 min · Fichiers : <code>exemples-lecon-03.zip</code> · Toutes les données sont fictives.</div>
+</header>
+
+<h2>Objectifs</h2>
+<ul class="check">
+  <li>Expliquer le rôle du navigateur et lire une URL (protocole, domaine, chemin, <code>127.0.0.1</code>).</li>
+  <li>Ouvrir les outils de développement de 3 façons.</li>
+  <li>Inspecter et modifier une page dans l’onglet Éléments, en sachant que c’est temporaire.</li>
+  <li>Utiliser la console : calculs, <code>console.log</code>, lecture des erreurs.</li>
+  <li>Repérer un fichier manquant (404) dans l’onglet Réseau.</li>
+  <li>Tester une page en mode téléphone et en réseau lent.</li>
+</ul>
+
+<h2>Exercices</h2>
+<p class="note">Faites-les dans l’ordre. Essayez seul d’abord, et ouvrez la correction ensuite.</p>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.1 Lire des adresses</h3>
+  <p>Pour chaque adresse, indiquez le protocole, le domaine (ou l’ordinateur) et le chemin :<br><code>https://muso-exemple.ht/membres/carte.html</code><br><code>http://127.0.0.1:5500/index.html</code><br><code>file:///C:/Users/Eleve/Desktop/formation-code/m1-html/premiere-page/index.html</code></p>
+  <details><summary>Voir la correction</summary><div class="sol">1) protocole <code>https</code> (sécurisé), domaine <code>muso-exemple.ht</code>, chemin <code>/membres/carte.html</code>.<br>2) protocole <code>http</code>, <code>127.0.0.1</code> = votre ordinateur, port <code>5500</code> (Live Server), chemin <code>/index.html</code>.<br>3) protocole <code>file</code> : le fichier est lu directement sur le disque, sans serveur. Le chemin, c’est celui de Windows écrit avec des <code>/</code>.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.2 Ouvrir les outils de 3 façons</h3>
+  <p>Sur n’importe quelle page, ouvrez les outils avec <kbd>F12</kbd>, puis avec <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>I</kbd>, puis avec clic droit → <b>Inspecter</b>. Ouvrez directement la console avec <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>J</kbd>.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Les 3 méthodes ouvrent le même panneau. <b>Inspecter</b> sélectionne en plus l’élément cliqué dans l’onglet Éléments. Si <kbd>F12</kbd> change le volume sur votre portable, essayez <kbd>Fn</kbd> + <kbd>F12</kbd>.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.3 La console calculatrice</h3>
+  <p>Dans la console, calculez : 1) l’épargne d’un membre qui verse 500 HTG pendant 12 mois ; 2) la cotisation totale de 20 membres pour un mois ; 3) la part de chacun si 9 000 HTG sont partagés entre 18 membres. Affichez ensuite <code>"MUSO Lespwa"</code> avec <code>console.log</code>.</p>
+  <details><summary>Voir la correction</summary><div class="sol"><code>500 * 12</code> → <code>6000</code> · <code>500 * 20</code> → <code>10000</code> · <code>9000 / 18</code> → <code>500</code> · <code>console.log("MUSO Lespwa")</code> affiche <code>MUSO Lespwa</code>. Attention : dans la console, la virgule décimale s’écrit avec un <b>point</b> : <code>2.5</code> et non <code>2,5</code>.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.1 Modifier en direct (et comprendre la limite)</h3>
+  <p>Ouvrez votre <code>premiere-page</code> avec Live Server. Avec l’onglet Éléments, changez le titre <code>h1</code> en « MUSO Solidarite », puis ajoutez <code>color: green</code> dans le panneau Styles. Rechargez avec <kbd>F5</kbd>. Que se passe-t-il, et pourquoi ?</p>
+  <details><summary>Voir la correction</summary><div class="sol">Le titre et la couleur reviennent comme avant après <kbd>F5</kbd>. Les outils modifient seulement la copie affichée dans <b>votre</b> navigateur, jamais le fichier sur le disque. Pour garder un changement, recopiez-le dans VS Code et enregistrez. Conséquence pratique : une capture d’écran d’un solde n’est jamais une preuve.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.2 Mode téléphone</h3>
+  <p>Activez le mode appareil (<kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>M</kbd>) sur votre page. Testez une largeur de 360 px, puis un réseau « 3G » dans l’onglet Réseau. Notez ce qui change.</p>
+  <details><summary>Voir la correction</summary><div class="sol">À 360 px, la page prend la largeur d’un petit téléphone Android. Grâce à la ligne <code>meta viewport</code>, le texte reste lisible. En 3G, l’onglet Réseau montre des temps de chargement plus longs. Pensez à remettre « Pas de limitation » après le test.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.1 Le détective de la carte cassée</h3>
+  <p>Décompressez <code>exemples-lecon-03.zip</code>, ouvrez le <b>dossier</b> <code>carte-cassee</code> dans VS Code et lancez Live Server. La carte devrait avoir un cadre doré et un fond bleu clair, mais elle est toute blanche. Avec la Console et l’onglet Réseau : 1) trouvez les <b>2 fichiers introuvables</b> ; 2) réparez la page <b>sans</b> déplacer de fichier ; 3) dites quels messages de <code>app.js</code> s’affichent.</p>
+  <details><summary>Voir la correction</summary><div class="sol">1) L’onglet Réseau (avec <kbd>F5</kbd>) montre deux <b>404</b> : <code>style.css</code> (le fichier est en réalité dans <code>css/style.css</code>) et <code>images/logo.png</code> (le dossier <code>images</code> n’existe pas).<br>2) Dans <code>index.html</code>, remplacez <code>href="style.css"</code> par <code>href="css/style.css"</code>. Pour le logo, supprimez la ligne <code>&lt;img…&gt;</code>, ou créez un dossier <code>images</code> avec une image nommée <code>logo.png</code>.<br>3) La console affiche « Bienvenue sur la carte de membre ! » et « Épargne sur 12 mois : 6000 HTG ». Les erreurs 404 n’empêchent pas <code>app.js</code> de fonctionner.</div></details>
+</div>
+
+<h2>Ça ne marche pas ?</h2>
+<p class="note">Les erreurs les plus fréquentes de cette leçon, avec leur solution.</p>
+<div class="card wrap">
+<table>
+  <thead><tr><th>Ce que vous voyez</th><th>Pourquoi / Comment corriger</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>F12</kbd> ne fait rien, ou change le son.</td><td>Sur un portable, essayez <kbd>Fn</kbd> + <kbd>F12</kbd>, ou <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>I</kbd>, ou clic droit → <b>Inspecter</b>.</td></tr>
+    <tr><td>Je ne vois pas l’onglet Console.</td><td>Le panneau est trop étroit : cliquez sur <b>»</b> pour voir les onglets cachés, ou agrandissez le panneau.</td></tr>
+    <tr><td>La console affiche des dizaines de messages qui ne viennent pas de moi.</td><td>Ce sont souvent les extensions du navigateur. Effacez avec <kbd>Ctrl</kbd> + <kbd>L</kbd>, ou testez dans une fenêtre privée (<kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>N</kbd>).</td></tr>
+    <tr><td>Erreur <code>404 (Not Found)</code>.</td><td>Le fichier demandé n’existe pas à cet endroit. Vérifiez le nom exact, les majuscules, l’extension et le dossier.</td></tr>
+    <tr><td>Le navigateur affiche toujours l’ancienne version.</td><td>Faites <kbd>Ctrl</kbd> + <kbd>F5</kbd>, ou cochez <b>Désactiver le cache</b> dans l’onglet Réseau (outils ouverts).</td></tr>
+    <tr><td>Mes modifications dans l’onglet Éléments ont disparu.</td><td>C’est normal : elles sont temporaires. Recopiez-les dans VS Code.</td></tr>
+    <tr><td>Coller dans la console est bloqué (« allow pasting »).</td><td>C’est une protection de Chrome contre les arnaques. Si <b>vous</b> avez écrit ce code, tapez <code>allow pasting</code>, puis Entrée. Ne le faites jamais pour un code envoyé par quelqu’un d’autre.</td></tr>
+    <tr><td><code>Uncaught SyntaxError</code> après avoir tapé un calcul.</td><td>Il y a une faute de frappe. Exemple : virgule au lieu du point décimal, ou guillemet non fermé. Corrigez et réessayez.</td></tr>
+    <tr><td>Le mode téléphone n’apparaît pas.</td><td>Les outils doivent être ouverts avant de faire <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>M</kbd>. Sinon, cliquez sur l’icône téléphone/tablette en haut à gauche du panneau.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Avant de passer à la suite</h2>
+<ul class="check">
+  <li>J’ouvre les outils sans réfléchir (<kbd>F12</kbd> / clic droit → Inspecter).</li>
+  <li>J’ai trouvé les deux 404 du défi.</li>
+  <li>Je sais pourquoi une capture d’écran d’une page web n’est pas une preuve.</li>
+  <li>J’ai noté la séance dans <code>CARNET-DE-PROGRESSION.xlsx</code>.</li>
+</ul>
+<p class="note">Prochaine leçon : 04 · Apprendre seul : lire une erreur, chercher, demander.</p>
+</main>
+</body>
+</html>

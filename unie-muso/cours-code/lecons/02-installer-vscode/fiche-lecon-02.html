@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche leçon 02</title>
+<style>
+:root{--navy:#13294B;--sub:#4A5D80;--pale:#EEF2F8;--line:#DCE6F5;--gold:#D4A73A;--goldd:#8A6418;--goldbg:#FBF3DF;--ok:#1F7A4D;--okbg:#E6F4EC;--bad:#A3322A;--badbg:#FBEAE8;--card:#fff;--code:#F3F5F9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}}
+:root[data-theme="dark"]{--navy:#E6ECF7;--sub:#A9B7CF;--pale:#0F1726;--line:#26344D;--goldd:#F0CF7A;--goldbg:#2A2414;--ok:#7FD3A6;--okbg:#14291E;--bad:#F2A49C;--badbg:#2E1714;--card:#172238;--code:#1E2B45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pale);color:var(--navy);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:14px;margin-bottom:22px}
+.kicker{font-weight:700;color:var(--goldd);letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:6px 0}
+h2{font-size:23px;margin:34px 0 12px}
+h3{font-size:18px;margin:0 0 6px}
+.meta{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.lvl{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:6px;background:var(--goldbg);color:var(--goldd)}
+code,kbd{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--ok)}
+.sol{background:var(--okbg);border-radius:8px;padding:10px 14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}
+td:first-child{color:var(--bad);font-weight:600;width:34%}
+.wrap{overflow-x:auto}
+ul.check{list-style:none;padding:0}ul.check li::before{content:"☐ ";color:var(--goldd)}
+.note{font-size:14px;color:var(--sub)}
+@media print{details{display:block}details>*{display:block}summary{display:none}.sol::before{content:"Correction — ";font-weight:700}body{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Module M0 · Bien démarrer · Leçon 02</div>
+  <h1>Installer et maîtriser VS Code</h1>
+  <div class="meta">Vidéo : 10 min · Pratique : 45 min · Fichiers : <code>exemples-lecon-02.zip</code> · Toutes les données sont fictives.</div>
+</header>
+
+<h2>Objectifs</h2>
+<ul class="check">
+  <li>Installer VS Code depuis le site officiel, en français, avec « Ouvrir avec Code ».</li>
+  <li>Reconnaître les 5 zones : barre d’activité, explorateur, éditeur, panneau, barre d’état.</li>
+  <li>Toujours ouvrir un <b>dossier</b>, et créer des fichiers dedans.</li>
+  <li>Générer une page avec Emmet (<code>!</code> + <kbd>Tab</kbd>) et la voir avec Live Server.</li>
+  <li>Utiliser les raccourcis : enregistrer, commenter, dupliquer, déplacer, chercher, remplacer.</li>
+  <li>Régler l’enregistrement automatique, la mise en forme et le retour à la ligne.</li>
+</ul>
+
+<h2>Exercices</h2>
+<p class="note">Faites-les dans l’ordre. Essayez seul d’abord, et ouvrez la correction ensuite.</p>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.1 Installer et franciser VS Code</h3>
+  <p>Installez VS Code depuis <code>code.visualstudio.com</code> en cochant les cases « Ouvrir avec Code ». Installez ensuite <b>French Language Pack</b>, <b>Live Server</b> et <b>Prettier</b>.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Vérification : les menus sont en français. Dans l’onglet Extensions (<kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>X</kbd>), les 3 extensions apparaissent comme « installées ». Le bouton <b>Go Live</b> est visible en bas à droite quand un dossier est ouvert. Faites un clic droit sur un dossier dans Windows : « Ouvrir avec Code » doit apparaître (sur Windows 11, il peut être sous « Afficher d’autres options »).</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 1 · Facile</span>
+  <h3>1.2 Votre première page avec Emmet</h3>
+  <p>Créez <code>formation-code\m1-html\premiere-page</code>. Ouvrez ce <b>dossier</b> dans VS Code et créez <code>index.html</code>. Tapez <code>!</code> + <kbd>Tab</kbd>, mettez <code>lang="fr"</code> et un vrai titre. Ajoutez un <code>h1</code> et deux paragraphes, puis ouvrez la page avec Live Server.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Comparez votre fichier avec <code>exemples/premiere-page/index.html</code>. Dans la barre d’adresse, vous devez voir <code>127.0.0.1:5500/index.html</code>. Si vous voyez <code>file:///C:/…</code>, vous avez double-cliqué sur le fichier au lieu d’utiliser Live Server.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.1 Les raccourcis en action</h3>
+  <p>Dans votre page, créez une liste <code>&lt;ul&gt;</code> de 6 membres fictifs <b>sans retaper</b> les lignes : écrivez une ligne <code>&lt;li&gt;</code>, puis dupliquez-la avec <kbd>Maj</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd>. Remettez la liste en ordre alphabétique avec <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>Alt</kbd> + <kbd>↓</kbd>. Mettez le 6<sup>e</sup> membre en commentaire avec <kbd>Ctrl</kbd> + <kbd>/</kbd>.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Le 6<sup>e</sup> membre devient <code>&lt;!-- &lt;li&gt;…&lt;/li&gt; --&gt;</code> et disparaît de la page, mais il reste dans le code. Si <kbd>Ctrl</kbd> + <kbd>/</kbd> ne fait rien sur votre clavier AZERTY, utilisez <b>Édition → Afficher/masquer le commentaire de ligne</b>, ou essayez <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>/</kbd>.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 2 · Moyen</span>
+  <h3>2.2 Nettoyer avec Prettier</h3>
+  <p>Ouvrez <code>exemples/a-nettoyer.html</code>, qui est mal indenté. Rangez-le en une seule commande. Ensuite, activez « format on save » pour que cela se fasse automatiquement.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Clic droit dans le fichier → <b>Mettre le document en forme</b> (<kbd>Maj</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd>). La première fois, VS Code peut demander quel outil utiliser : choisissez <b>Prettier</b>. Ensuite : <kbd>Ctrl</kbd> + <kbd>,</kbd> → cherchez <code>format on save</code> → cochez la case. Tous les <code>&lt;p&gt;</code> sont alors alignés sous le <code>&lt;h1&gt;</code>.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.1 Changer un tarif partout</h3>
+  <p>Dans <code>a-nettoyer.html</code>, la cotisation <b>et</b> les frais d’adhésion valent 500 HTG. L’assemblée décide que <b>seule la cotisation</b> passe à 750 HTG. Faites ce changement avec <kbd>Ctrl</kbd> + <kbd>H</kbd>, sans modifier les frais d’adhésion.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Dans <kbd>Ctrl</kbd> + <kbd>H</kbd>, cherchez une partie plus précise : <code>mensuelle : 500</code> et remplacez par <code>mensuelle : 750</code>. Si vous cherchez seulement <code>500</code>, « Remplacer tout » change aussi les frais d’adhésion : c’est le piège. Vous pouvez aussi utiliser la flèche « Remplacer » (un seul à la fois) et vérifier chaque résultat. En cas d’erreur : <kbd>Ctrl</kbd> + <kbd>Z</kbd>.</div></details>
+</div>
+<div class="card">
+  <span class="lvl">Niveau 3 · Défi</span>
+  <h3>3.2 Mon aide-mémoire</h3>
+  <p>Dans VS Code, ouvrez le dossier <code>formation-code</code> et créez <code>aide-memoire.txt</code> avec les 10 raccourcis que vous trouvez les plus utiles, et à quoi ils servent. Ensuite, fermez l’onglet et rouvrez le fichier avec <kbd>Ctrl</kbd> + <kbd>P</kbd> en tapant seulement <code>aide</code>.</p>
+  <details><summary>Voir la correction</summary><div class="sol">Il n’y a pas de liste unique. Une bonne liste contient au minimum : <kbd>Ctrl</kbd> + <kbd>S</kbd>, <kbd>Ctrl</kbd> + <kbd>Z</kbd>, <kbd>Ctrl</kbd> + <kbd>/</kbd>, <kbd>Maj</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd>, <kbd>Alt</kbd> + <kbd>↑</kbd>, <kbd>Ctrl</kbd> + <kbd>D</kbd>, <kbd>Ctrl</kbd> + <kbd>P</kbd>, <kbd>Ctrl</kbd> + <kbd>F</kbd>, <kbd>Ctrl</kbd> + <kbd>H</kbd>, <kbd>Alt</kbd> + <kbd>Z</kbd>. <kbd>Ctrl</kbd> + <kbd>P</kbd> fonctionne seulement si <code>formation-code</code> est le dossier ouvert : c’est encore la règle d’or.</div></details>
+</div>
+
+<h2>Ça ne marche pas ?</h2>
+<p class="note">Les erreurs les plus fréquentes de cette leçon, avec leur solution.</p>
+<div class="card wrap">
+<table>
+  <thead><tr><th>Ce que vous voyez</th><th>Pourquoi / Comment corriger</th></tr></thead>
+  <tbody>
+    <tr><td>Je ne trouve pas « Go Live » en bas à droite.</td><td>Live Server n’est pas installé, ou vous avez ouvert un <b>fichier</b> au lieu d’un <b>dossier</b>. Faites Fichier → Ouvrir le dossier. Sinon, faites un clic droit dans le fichier → <b>Open with Live Server</b>.</td></tr>
+    <tr><td>Live Server ouvre une page qui liste des fichiers, ou une erreur « Cannot GET ».</td><td>Il n’y a pas de <code>index.html</code> à la racine du dossier ouvert, ou il est mal nommé (<code>Index.html</code>, <code>index.html.txt</code>). Renommez-le en <code>index.html</code>.</td></tr>
+    <tr><td>La page ne se met pas à jour.</td><td>Le fichier n’est pas enregistré : un point blanc est visible sur l’onglet. Faites <kbd>Ctrl</kbd> + <kbd>S</kbd> ou activez l’enregistrement automatique. Sinon, faites <kbd>Ctrl</kbd> + <kbd>F5</kbd> dans le navigateur.</td></tr>
+    <tr><td>Taper <code>!</code> + <kbd>Tab</kbd> ne fait rien.</td><td>Le fichier n’a pas l’extension <code>.html</code>, ou le langage indiqué en bas à droite n’est pas « HTML ». Renommez le fichier, ou cliquez sur le langage pour choisir HTML. Sinon, utilisez <kbd>Entrée</kbd> quand la suggestion Emmet apparaît.</td></tr>
+    <tr><td>Le port 5500 est déjà utilisé.</td><td>Live Server tourne déjà dans une autre fenêtre. Cliquez sur <b>Port : 5500</b> en bas pour l’arrêter, ou fermez l’autre fenêtre de VS Code.</td></tr>
+    <tr><td>VS Code est resté en anglais.</td><td>Faites <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>P</kbd> → <code>Configure Display Language</code> → <b>français</b>, puis redémarrez.</td></tr>
+    <tr><td>Windows SmartScreen bloque l’installation.</td><td>Vérifiez que le fichier vient de <code>code.visualstudio.com</code> et que l’éditeur est Microsoft. Ensuite, cliquez sur <b>Informations complémentaires → Exécuter quand même</b>. Ne faites jamais ça pour un fichier d’origine inconnue.</td></tr>
+    <tr><td>« Mode restreint » en haut de VS Code.</td><td>Vous n’avez pas fait confiance au dossier. Cliquez sur la bannière → <b>Faire confiance</b>, seulement pour vos propres dossiers.</td></tr>
+    <tr><td>Un raccourci ne marche pas (clavier AZERTY).</td><td>Certains raccourcis changent sur AZERTY. Faites <kbd>Ctrl</kbd> + <kbd>K</kbd> puis <kbd>Ctrl</kbd> + <kbd>S</kbd> pour voir la liste réelle des raccourcis et les chercher par nom.</td></tr>
+    <tr><td>L’ordinateur est très lent avec VS Code.</td><td>Fermez les onglets et les programmes inutiles, et gardez peu d’extensions. Sur un vieil ordinateur, désactivez les extensions dont vous ne vous servez pas.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Avant de passer à la suite</h2>
+<ul class="check">
+  <li>VS Code est installé, en français, avec Live Server et Prettier.</li>
+  <li>Ma page <code>premiere-page/index.html</code> s’affiche à l’adresse <code>127.0.0.1:5500</code>.</li>
+  <li>Je connais par cœur au moins 6 raccourcis.</li>
+  <li>J’ai noté la séance dans <code>CARNET-DE-PROGRESSION.xlsx</code>.</li>
+</ul>
+<p class="note">Prochaine leçon : 03 · Le navigateur et ses outils (F12).</p>
+</main>
+</body>
+</html>

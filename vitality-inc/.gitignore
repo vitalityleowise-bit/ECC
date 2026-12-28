@@ -1,0 +1,12 @@
+private/
+dist/
+release/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/
+*.keystore
+electron/node_modules/
+electron/release/
+electron/app/

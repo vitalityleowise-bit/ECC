@@ -1,0 +1,5 @@
+Complément A — exercice 3.1 sans internet
+1. Ouvrez ce dossier « exemples » dans VS Code et lancez Live Server sur accueil.html.
+2. Ouvrez F12 → onglet Réseau, puis rechargez (F5) : notez le code de accueil.html.
+3. Dans la barre d'adresse, remplacez accueil.html par page-qui-nexiste-pas.html.
+4. Observez la page et le code affiché dans l'onglet Réseau.
