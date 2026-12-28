@@ -2,7 +2,7 @@
 /* =========================================================================
    UNIE-MUSO — noyau : stockage, données de départ, utilitaires
    ========================================================================= */
-const APP_VERSION = '4.4.5';
+const APP_VERSION = '4.4.6';
 const KEYS = {
   db: 'uniemuso-data-v2',
   users: 'uniemuso-users-v1',

@@ -155,16 +155,20 @@ const partLabel = { ama: () => L2('Amendes', 'Amand'), rou: () => L2('Caisse Rou
 /* Tout ce que le membre doit, mois en cours compris */
 function owedParts(code) {
   const s = dueNow(code); const n = monthsDue() + (s.member.statut === 'Inactif' ? 0 : 1);
-  return { ama: s.amendesDues, rou: Math.max(0, n * num(RULES.cot_rouge) - s.rouge), vet: Math.max(0, n * num(RULES.cot_verte) - s.verte), pre: s.loanSum, steps: loanSteps(s) };
+  return { ama: s.amendesDues, rou: Math.max(0, n * num(RULES.cot_rouge) - s.rouge), vet: Math.max(0, n * num(RULES.cot_verte) - s.verte), pre: s.loanSum, steps: loanSteps(s), fines: fineSteps(s) };
 }
 /* Sommes possibles pour le prêt : 1er versement dû, 1er + 2e, etc. Un versement est complet ou absent, le plus ancien d'abord. */
 function loanSteps(s) { let t2 = 0; return s.loanDues.map((r) => (t2 = round2(t2 + r.du))); }
-/* D'abord ce que le membre a choisi, puis ses autres dettes, enfin une avance. */
+/* La cotisation et les amendes sont séparées : l'argent de la cotisation ne paie jamais une amende.
+   La cotisation choisie passe d'abord, puis les amendes et le prêt SEULEMENT si le membre les a choisis.
+   Ce qui dépasse va à la cotisation, et reste une avance sur son compte. */
 function splitAmount(x, owed) {
   const s = dueNow(x.code); const has = (k) => (x.k || []).includes(k); const months = (has('ret') ? Math.ceil(s.reste / COT() - 1e-9) : 0) + (has('kot') ? 1 : 0);
   const first = { ama: has('ama') ? owed.ama : 0, rou: Math.min(owed.rou, months * num(RULES.cot_rouge)), vet: Math.min(owed.vet, months * num(RULES.cot_verte)), pre: has('pre') ? owed.pre : 0 };
   const p = { ama: 0, rou: 0, vet: 0, pre: 0 }; let rest = x.a;
-  [first, owed].forEach((want) => PARTS.forEach((k) => { const need = Math.max(0, want[k] - p[k]); const v = k === 'pre' ? Math.max(0, ...owed.steps.filter((x2) => x2 <= want.pre && round2(x2 - p.pre) <= rest).map((x2) => round2(x2 - p.pre))) : Math.min(rest, need); p[k] = round2(p[k] + v); rest = round2(rest - v); }));
+  const give = (k, v) => { p[k] = round2(p[k] + v); rest = round2(rest - v); }; const whole = (l, max) => Math.max(0, ...l.filter((v) => v <= max && v <= rest));
+  const cot = (want) => ['rou', 'vet'].forEach((k) => give(k, Math.min(rest, Math.max(0, want[k] - p[k]))));
+  cot(first); give('ama', whole(owed.fines, first.ama)); give('pre', whole(owed.steps, first.pre)); cot(owed);
   return p;
 }
 let SPLIT = null; // x, d (dû), p (réparti), ok
@@ -178,8 +182,9 @@ function splitCheck() {
   const r = round2(x.a - sum(PARTS, (k) => p[k])); const left = sum(PARTS, (k) => Math.max(0, d[k] - p[k])); const el = byId('sv-r'); let bad = '';
   if (r < 0) bad = L2('Vous avez réparti ', 'Ou separe ') + money(-r) + L2(' de trop.', ' twòp.');
   else if (p.ama > d.ama) bad = L2('Les amendes dues sont ', 'Amand li dwe yo se ') + money(d.ama) + '.';
+  else if (p.ama && !d.fines.includes(p.ama)) bad = L2('Une amende se paie en entier : ', 'Yon amand peye nèt: ') + d.fines.map((v) => money(v)).join(L2(' ou ', ' oswa ')) + L2(', ou 0.', ', oswa 0.');
   else if (p.pre && !d.steps.includes(p.pre)) bad = L2('Le versement du prêt est ', 'Vèsman prè a se ') + d.steps.map((v) => money(v)).join(L2(' ou ', ' oswa ')) + L2(', ou 0.', ', oswa 0.');
-  else if (r > 0 && (p.ama < d.ama || p.rou < d.rou || p.vet < d.vet)) bad = L2('Il reste ', 'Rete ') + money(r) + L2(' à répartir : il doit encore.', ' pou separe, paske li dwe toujou.');
+  else if (r > 0 && (p.rou < d.rou || p.vet < d.vet)) bad = L2('Il reste ', 'Rete ') + money(r) + L2(' à mettre dans la cotisation.', ' pou mete nan kotizasyon an.');
   const row = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
   el.className = 'sr rs' + (bad ? ' bad' : '');
   el.innerHTML = bad ? '<span>' + bad + '</span>' : (r ? row(partLabel.res(), fmt(r)) : '') + (left ? row(L2('Il doit encore', 'Li rete dwe'), fmt(left)) : '') || '<div>' + okText(L2('Tout est réparti', 'Tout kòb la separe')) + '</div>';

@@ -14,6 +14,13 @@ function fineRows(s, full) {
   const p = fineParts(full ? Object.assign({}, s, { amendesPaid: 0 }) : s);
   return [p.cot && [L2('Cotisation en retard', 'Kotizasyon an reta'), p.cot], p.ret && [L2('Retard à la réunion', 'Reta nan reyinyon'), p.ret], p.abs && [L2('Absence à la réunion', 'Absans nan reyinyon'), p.abs]].filter(Boolean);
 }
+/* Sommes possibles pour payer des amendes : une amende se paie en entier (50, 100, 150…), jamais un morceau.
+   Seule exception : une amende déjà payée en partie, dont le reste se paie d'un coup. */
+function fineSteps(s) {
+  const n = (k, v) => Array(k).fill(num(v)); let paid = num(s.amendesPaid); let t2 = 0;
+  return n(s.nbCotRetard, RULES.amende_cot_retard).concat(n(s.retFined, RULES.amende_retard_reunion), n(s.absFined, RULES.amende_absence))
+    .map((v) => { const x = Math.min(paid, v); paid = round2(paid - x); return round2(v - x); }).filter((v) => v > 0).map((v) => (t2 = round2(t2 + v)));
+}
 function fineDetail(s) { return fineRows(s, finePaidText(s)).map((x) => '<span>' + x[0] + ' <i>' + fmt(x[1]) + '</i></span>').join(''); }
 
 /* Mois passés qui ne comptent pas : { key, iso, why: 'sheet' (pas de feuille) | 'quorum' } */

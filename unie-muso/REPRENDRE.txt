@@ -1,7 +1,7 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.4.5 (code) — 28/12/2026, remise au trésorier pour essai ; la 4.4.0 est chez tout le monde (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
-La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. La 4.4.1 (jamais envoyée à tous) : total à verser complet et rappel du montant avant la réunion. La 4.4.2 : amendes d'une réunion sans quorum. La 4.4.3 : absence ou retard motivé. La 4.4.4 : « Représenté par ». La 4.4.5 : détail d'un membre. Augmenter APP_VERSION avant la prochaine mise à jour.
+Version actuelle : 4.4.6 (code) — 28/12/2026, remise au trésorier pour essai ; la 4.4.0 est chez tout le monde (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
+La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. La 4.4.1 (jamais envoyée à tous) : total à verser complet et rappel du montant avant la réunion. La 4.4.2 : amendes d'une réunion sans quorum. La 4.4.3 : absence ou retard motivé. La 4.4.4 : « Représenté par ». La 4.4.5 : détail d'un membre. La 4.4.6 : cotisation et amendes séparées. Augmenter APP_VERSION avant la prochaine mise à jour.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -149,6 +149,10 @@ TOTAL À VERSER (règle du trésorier, 28/12/2026 ; elle passe avant le texte de
     - Détail d'un membre (25b-due-detail.js) : son nom, chaque mois de cotisation, chaque amende, déjà payé, prêt, total. S'ouvre
       en touchant un nom dans Prévisions, et par « Voir tous les détails » (fiche et profil du membre). Une amende en partie
       payée s'écrit « 200 − 114 déjà payé », jamais un reste seul. La case « Versé » reste comme elle est.
+    - COTISATION ET AMENDES SÉPARÉES (trésorier, 28/12/2026) : l'argent de la cotisation ne paie jamais une amende, et rien n'est
+      retiré du compte d'une personne. Une avance reste une avance ; l'amende reste due à part. Fiche ou espèces (splitAmount,
+      12-slips.js) : cotisation d'abord, amendes et prêt seulement s'ils sont choisis, le surplus reste en avance. Une amende se
+      paie en entier (fineSteps, 25-fines.js).
     - Le code d'un membre ne change jamais (décision du trésorier).
     - Mois de grâce : seulement l'intérêt, pas de capital. Pénalité de prêt : 3 % du capital ; intérêt : 0 % (Paramètres).
     - Le total contient tout : cotisations en retard et du mois, amendes (cotisation, retard, absence), prêt et pénalités.
