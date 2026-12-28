@@ -79,9 +79,12 @@ function attendanceRecord(code, date) {
 }
 /* Absence ou retard motivé (case cochée sur la feuille) : pas d'amende. Le motif écrit seul ne suffit pas. */
 function isMotive(code, date) { const r = attendanceRecord(code, date); return !!(r && r.motive && (r.type === 'absence' || r.type === 'retard')); }
-/* Qui représentait ce membre : un autre membre (son code) */
+/* Qui représentait ce membre : un autre membre (son code), ou une personne qui n'est pas membre, famille par exemple
+   (REP_OTHER ; son nom s'écrit dans le motif) */
+const REP_OTHER = 'x';
 function repName(code, date) {
   const r = attendanceRecord(code, date); if (!r || r.type !== 'represente' || !r.rep) return '';
+  if (r.rep === REP_OTHER) return L2('par une personne qui n’est pas membre', 'pa yon moun ki pa manm') + (r.reason ? L2(' : ', ': ') + r.reason : '');
   return L2('par ', 'pa ') + firstLast(r.rep);
 }
 function attendanceType(code, date, cots) {

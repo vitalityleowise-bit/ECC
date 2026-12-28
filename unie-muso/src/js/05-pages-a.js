@@ -347,6 +347,7 @@ function repError(at, reps, old) {
   const seen = new Map();
   for (const [code, rep] of reps) {
     if (!rep) { if (old(code)) continue; return { code, tx: L2('Choisissez qui représente ', 'Chwazi moun ki reprezante ') + firstLast(code) + '.' }; }
+    if (rep === REP_OTHER) continue;
     if (!['present', 'retard'].includes(at(rep))) return { code, tx: firstLast(rep) + L2(' n’est pas marqué présent. Il faut être là pour représenter ', ' pa make la. Fòk moun nan la pou l reprezante ') + firstLast(code) + '.' };
     if (seen.has(rep)) return { code, tx: firstLast(rep) + L2(' représente déjà ', ' deja reprezante ') + firstLast(seen.get(rep)) + L2('. Une seule personne par membre.', '. Yon sèl moun pou chak manm.') };
     seen.set(rep, code);
@@ -363,7 +364,7 @@ ACTIONS.attendanceSheet = (iso) => {
       return '<div class="att-r"><div class="att-n"><b data-raw>' + esc(memberName(m)) + '</b><small>' + m.code + '</small></div>' +
         '<div class="att-s" role="radiogroup" aria-label="' + esc(memberName(m)) + '">' + ATT_TYPES.map((x) => '<label class="a-' + x.v + '"><input type="radio" name="att_' + m.code + '" value="' + x.v + '"' + (x.v === type ? ' checked' : '') + '><span>' + x.l.replace(/ \(.*/, '') + '</span></label>').join('') + '</div>' +
         '<select class="att-p" data-raw name="rep_' + m.code + '" aria-label="' + L2('Représenté par', 'Moun ki reprezante l') + '"><option value="">' + L2('Représenté par…', 'Ki moun ki reprezante l?') + '</option>' +
-          DB.members.filter((x) => x.statut !== 'Inactif' && x.code !== m.code && !isBlankMember(x)).sort(sortByCode).map((x) => '<option value="' + x.code + '"' + (rec && rec.type === 'represente' && rec.rep === x.code ? ' selected' : '') + '>' + esc(properName(x)) + '</option>').join('') + '</select>' +
+          DB.members.filter((x) => x.statut !== 'Inactif' && x.code !== m.code && !isBlankMember(x)).sort(sortByCode).concat({ code: REP_OTHER }).map((x) => '<option value="' + x.code + '"' + (rec && rec.type === 'represente' && rec.rep === x.code ? ' selected' : '') + '>' + (x.code === REP_OTHER ? L2('Famille ou autre (pas membre)', 'Fanmi oswa lòt moun (pa manm)') : esc(properName(x))) + '</option>').join('') + '</select>' +
         '<label class="att-m"><input type="checkbox" name="mot_' + m.code + '"' + (rec && rec.motive ? ' checked' : '') + '><span>' + L2('Motivé, pas d’amende', 'Motive, pa gen amand') + '</span></label>' +
         input('reason_' + m.code, why, 'class="att-w" placeholder="' + L2('Motif (facultatif)', 'Rezon (si ou vle)') + '" aria-label="' + L2('Motif', 'Rezon') + '"' + (why ? ' data-full="1"' : '')) + '</div>';
     }).join('') + '</div>';
@@ -380,8 +381,9 @@ ACTIONS.attendanceSheet = (iso) => {
       };
       // Seuls les membres présents qui ne représentent encore personne peuvent être choisis
       const repsLive = () => {
+        el.querySelectorAll('.att-p').forEach((s) => { const w = el.querySelector('[name=reason_' + s.name.slice(4) + ']'); const o = s.value === REP_OTHER && el.querySelector('input[name=att_' + s.name.slice(4) + '][value=represente]').checked; w.placeholder = o ? L2('Nom de cette personne', 'Non moun sa a') : L2('Motif (facultatif)', 'Rezon (si ou vle)'); });
         const at = (c) => (el.querySelector('input[name=att_' + c + ']:checked') || {}).value; const L = [...el.querySelectorAll('.att-p')].filter((s) => at(s.name.slice(4)) === 'represente');
-        L.forEach((s) => [...s.options].forEach((o) => { o.disabled = !!o.value && !o.selected && (!['present', 'retard'].includes(at(o.value)) || L.some((z) => z !== s && z.value === o.value)); }));
+        L.forEach((s) => [...s.options].forEach((o) => { o.disabled = !!o.value && o.value !== REP_OTHER && !o.selected && (!['present', 'retard'].includes(at(o.value)) || L.some((z) => z !== s && z.value === o.value)); }));
       };
       const rebind = () => {
         el.querySelector('[name=date]').addEventListener('change', (e) => { const nd = parseD(e.target.value); if (nd) { el.querySelector('#att-body').innerHTML = bodyFor(nd); toCreole(el.querySelector('#att-body')); rebind(); } });

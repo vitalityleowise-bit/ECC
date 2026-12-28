@@ -144,7 +144,8 @@ TOTAL À VERSER (règle du trésorier, 28/12/2026 ; elle passe avant le texte de
       un motif écrit sans la case ne suffit pas. L'amende de cotisation reste due. Quorum et note de prêt : inchangés.
     - REPRÉSENTÉ : un membre présent (ou en retard) peut représenter UN SEUL autre membre (champ rep, liste « Représenté par »,
       repError dans 05-pages-a.js). Le représenté compte pour le quorum et ne paie pas l'absence ; sa cotisation reste due.
-      Quelqu'un qui n'est pas membre : non prévu, question encore ouverte.
+      Quelqu'un qui n'est pas membre (famille) peut
+      aussi représenter : choix « Famille ou autre » (REP_OTHER), son nom s'écrit à côté.
     - Le code d'un membre ne change jamais (décision du trésorier).
     - Mois de grâce : seulement l'intérêt, pas de capital. Pénalité de prêt : 3 % du capital ; intérêt : 0 % (Paramètres).
     - Le total contient tout : cotisations en retard et du mois, amendes (cotisation, retard, absence), prêt et pénalités.
