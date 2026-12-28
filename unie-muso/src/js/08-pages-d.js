@@ -57,7 +57,7 @@ PAGES.reunions = function () {
       '<td>' + esc(type) + (r.objet ? '<div class="muted" style="font-size:11px">' + esc(r.objet) + '</div>' : '') + '</td>' +
       '<td class="c num">' + pres + '</td><td class="c num">' + qreq + '</td><td>' + st + '</td><td class="act">' + act + '</td></tr>';
   });
-  return pageHead('Gestion', t('reunions'), 'Quorum : 50 % + 1 des membres actifs (présents, en retard et représentés comptent). Sans quorum, la réunion ne compte pas : pas d’amende de retard ni d’absence, et ses opérations passent au rapport du mois suivant.',
+  return pageHead('Gestion', t('reunions'), 'Quorum : 50 % + 1 des membres actifs (présents, en retard et représentés comptent). Sans quorum, les absents et ceux qui n’avaient pas cotisé paient l’amende, et les opérations passent au rapport du mois suivant.',
     (canEdit() ? '<button class="btn" data-go="membres">Registre des présences</button>' : '') + (canPlanMeetings() ? '<button class="btn btn-primary" data-act="reunionNew">Programmer une réunion</button>' : '')) +
     '<div class="muted" style="margin:-8px 0 12px;font-size:12px">Planification des réunions et ordre du jour : ' + esc(planners()) + '.</div>' +
     '<div class="kpis">' + kpi('Membres actifs', N, '', 'navy') + kpi('Quorum requis', req, Math.floor(N / 2) + ' + 1', 'orange') +

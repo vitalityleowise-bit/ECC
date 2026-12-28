@@ -381,7 +381,7 @@ ACTIONS.attendanceSheet = (iso) => {
         if (first.has(m.code)) Object.assign(first.get(m.code), p); else DB.absences.push(p);
       });
       saveDB(); const q = quorumInfo(parseD(date));
-      toast('Feuille du ' + date + ' enregistrée : ' + q.pres + ' présent(s) sur ' + q.N + ' — ' + (q.reached ? 'quorum atteint.' : 'PAS DE QUORUM (' + q.req + ' requis) : la réunion ne compte pas.'), q.reached ? 'ok' : 'warn'); render();
+      toast('Feuille du ' + date + ' enregistrée : ' + q.pres + ' présent(s) sur ' + q.N + ' — ' + (q.reached ? 'quorum atteint.' : 'PAS DE QUORUM (' + q.req + ' requis).' + (q.pres ? L2(' Les absents paient l’amende d’absence.', ' Moun ki pa t la yo ap peye amand absans.') : L2(' Personne n’est venu : pas d’amende.', ' Pèsonn pa t vini: pa gen amand.'))), q.reached ? 'ok' : 'warn'); render();
     },
   });
 };
@@ -406,7 +406,7 @@ PAGES.previsions = function () {
     (canEdit() ? '<button class="btn" data-act="attendanceSheet">Feuille de présence</button>' : '') + '<button class="btn" onclick="window.print()">' + t('print') + '</button>') +
     '<section class="panel">' + table(['Code', 'Membre', ['Versé', 'n'], ['Reste dû', 'n'], 'Statut', ['Amende retard cot.', 'n'], ['Amende retard réunion', 'n'], ['Amende absences', 'n'], ['Remb. prêt', 'n'], ['Cotisation du mois', 'n'], ['Total à verser', 'n']], rows,
       '<tr><td colspan="2">Totaux</td><td class="n">' + fmt(tot.verse) + '</td><td class="n">' + fmt(tot.reste) + '</td><td></td><td class="n">' + fmt(tot.ar) + '</td><td class="n">' + fmt(tot.re) + '</td><td class="n">' + fmt(tot.ab) + '</td><td class="n">' + fmt(tot.pret) + '</td><td class="n">' + fmt(tot.cot) + '</td><td class="n">' + fmt(tot.all) + '</td></tr>') +
-    '<div class="section-note">Règlement interne : ' + money(RULES.amende_cot_retard) + ' par cotisation mensuelle versée en retard · ' + money(RULES.amende_absence) + ' par absence non motivée · ' + money(RULES.amende_retard_reunion) + ' par retard à la réunion (montants modifiables dans Paramètres). Les amendes déjà encaissées sont déduites.</div><div class="section-note">' + L2('Les mois se comptent tout seuls. Un mois sans réunion ou sans quorum reste dû : il s’ajoute au total du mois suivant, avec le versement du prêt, mais sans amende ni pénalité.', 'Mwa yo konte poukont yo. Yon mwa san reyinyon oswa san kowòm rete pou peye: li ajoute nan total pwochen mwa a, ansanm ak vèsman prè a, men san amand ni penalite.') + '</div></section>';
+    '<div class="section-note">Règlement interne : ' + money(RULES.amende_cot_retard) + ' par cotisation mensuelle versée en retard · ' + money(RULES.amende_absence) + ' par absence non motivée · ' + money(RULES.amende_retard_reunion) + ' par retard à la réunion (montants modifiables dans Paramètres). Les amendes déjà encaissées sont déduites.</div><div class="section-note">' + L2('Les mois se comptent tout seuls. Un mois non payé s’ajoute au total du mois suivant, avec le versement du prêt. Pas de réunion du tout : pas d’amende. Réunion sans quorum : les absents et ceux qui n’avaient pas cotisé paient l’amende.', 'Mwa yo konte poukont yo. Yon mwa ki pa peye ajoute nan total pwochen mwa a, ansanm ak vèsman prè a. Pa t gen reyinyon ditou: pa gen amand. Reyinyon san kowòm: moun ki pa t la ak moun ki pa t kotize peye amand.') + '</div></section>';
 };
 
 /* ---------- Correction du mode de paiement (Banque CAP-AIDER / Liquidité) ---------- */

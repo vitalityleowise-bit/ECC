@@ -792,7 +792,7 @@ function computeResumes() {
     const months = activityMonths().filter((k) => k <= monthKey(today()));
     months.slice(-18).forEach((k) => { try { put(k, resumeRow(k)); } catch (e) { console.error('[UNIE-MUSO] résumé ' + k, e); } });
     const iso = (l) => l.map(toISO); const held = heldMeetingDates();
-    put('_infos', { held: iso(held), valid: iso(meetingDates()), sheet: iso(held.filter(sheetExists)), months: months.slice(-18), last: lastReportMonth() });
+    put('_infos', { held: iso(held), valid: iso(meetingDates()), fine: iso(fineMeetings()), sheet: iso(held.filter(sheetExists)), months: months.slice(-18), last: lastReportMonth() });
   }); } finally { FORCE_LANG = ''; resetCalc(); }
   if (ch) savePub(); return ch;
 }

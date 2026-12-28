@@ -36,13 +36,22 @@ function heldMeetingDates() {
   return CALC.held;
 }
 /* Réunions VALIDES : tenues ET avec le quorum (50 % + 1 des membres actifs, représentés compris).
-   Sans quorum, la réunion ne compte pas (ni retard, ni absence) et ses opérations passent au mois suivant. */
+   Sans quorum, la réunion ne compte pas pour le rapport ni pour la note : ses opérations passent au mois suivant. */
 function meetingDates() {
   if (CALC.valid) return CALC.valid;
   const inf = pubInfos(); if (inf) { CALC.valid = (inf.valid || []).map(parseD); return CALC.valid; }
   CALC.valid = heldMeetingDates().filter((d) => quorumInfo(d).reached);
   return CALC.valid;
 }
+/* Réunions qui donnent des amendes : les réunions valides, et celles où des membres sont venus sans atteindre le quorum
+   (feuille de présence faite). Personne n'est venu, ou pas de feuille : pas de réunion, donc pas d'amende. */
+function fineMeetings() {
+  if (CALC.fine) return CALC.fine;
+  const inf = pubInfos(); if (inf) { CALC.fine = (inf.fine || inf.valid || []).map(parseD); return CALC.fine; }
+  CALC.fine = heldMeetingDates().filter((d) => { const q = quorumInfo(d); return q.reached || (q.sheet && q.pres > 0); });
+  return CALC.fine;
+}
+function fineMeetingMonth(key) { return fineMeetings().some((d) => monthKey(d) === key); }
 function membersActiveAt(date) {
   return DB.members.filter((m) => m.statut !== 'Inactif' && (!parseD(m.date_adhesion) || parseD(m.date_adhesion) <= date));
 }
@@ -116,13 +125,14 @@ function memberStats(code, asOf) {
   const nbCotRetard = cotMonths.filter((x) => x.late).length;
   const amendeRetard = nbCotRetard * num(RULES.amende_cot_retard);
 
-  // Présences : réunions tenues depuis l'adhésion
+  // Présences : réunions tenues depuis l'adhésion. Sans quorum, l'absent paie ; celui qui est venu ne paie rien, même en retard
   const start = parseD(m.date_adhesion);
-  const meetings = meetingDates().filter((d) => (!start || d >= start) && (!limit || d <= limit));
-  const attendance = meetings.map((d) => ({ date: d, type: attendanceType(code, d, cots) }));
+  const valid = new Set(meetingDates().map(fmtD));
+  const meetings = fineMeetings().filter((d) => (!start || d >= start) && (!limit || d <= limit));
+  const attendance = meetings.map((d) => ({ date: d, type: attendanceType(code, d, cots), valid: valid.has(fmtD(d)) }));
   const absentDates = attendance.filter((a) => a.type === 'absence').map((a) => a.date);
   const presents = meetings.length - absentDates.length;
-  const retards = attendance.filter((a) => a.type === 'retard').length;
+  const retards = attendance.filter((a) => a.type === 'retard' && a.valid).length;
   const amendeAbs = absentDates.length * num(RULES.amende_absence) + retards * num(RULES.amende_retard_reunion);
 
   const amendesPaid = sum(DB.amendes_paid.filter((a) => a.code === code && inRange(a)), (a) => a.montant);
@@ -207,7 +217,7 @@ function seuilFor(score) {
 /* Rubrique 1 : 5 dernières rencontres */
 function gridPresence(code, asOf) {
   const s = memberStats(code, asOf);
-  const last = s.attendance.slice(-num(GRILLE.nb_reunions));
+  const last = s.attendance.filter((a) => a.valid).slice(-num(GRILLE.nb_reunions));
   const ded = { present: 0, represente: num(GRILLE.ded_represente), retard: num(GRILLE.ded_retard), absence: num(GRILLE.ded_absence) };
   const lost = sum(last, (a) => ded[a.type] || 0);
   return { pts: Math.max(0, num(GRILLE.pts_presence) - lost), max: num(GRILLE.pts_presence), detail: last };
@@ -219,8 +229,8 @@ function cotMonthsStatus(code, asOf) {
   const start = parseD(RULES.mutuelle_start); const adh = parseD(m.date_adhesion);
   const adhMonth = adh ? new Date(adh.getFullYear(), adh.getMonth(), 1) : null;
   const cots = cotsOf(code).map((c) => ({ t: +parseD(c.date), v: num(c.verte) + num(c.rouge) }));
-  // Seuls les mois où une réunion s'est réellement tenue comptent (ex. : pas de réunion en juillet 2026)
-  const held = validMonths();
+  // Seuls les mois où des membres se sont réunis comptent, avec ou sans quorum (ex. : pas de réunion en juillet 2026)
+  const held = new Set(fineMeetings().map((d) => monthKey(d)));
   const out = []; let idx = 0;
   for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= t0; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     const meet = lastThursday(d.getFullYear(), d.getMonth());
@@ -230,13 +240,13 @@ function cotMonthsStatus(code, asOf) {
     if (adhMonth && meet < adhMonth) continue;
     if (!held.has(monthKey(meet))) continue;
     const paid = cots.reduce((s, c) => (c.t <= +meet ? s + c.v : s), 0);
-    out.push({ key: monthKey(d), meet, idx, paid, late: paid + 0.01 < idx * COT() });
+    out.push({ key: monthKey(d), meet, idx, paid, late: paid + 0.01 < idx * COT(), valid: validMeetingMonth(monthKey(meet)) });
   }
   return out;
 }
 /* Rubrique 2 : cotisations des 5 derniers mois (un mois est en retard si le cumul versé à la réunion est inférieur au cumul attendu) */
 function gridCotisation(code, asOf) {
-  const recent = cotMonthsStatus(code, asOf).slice(-num(GRILLE.nb_mois_cot));
+  const recent = cotMonthsStatus(code, asOf).filter((x) => x.valid).slice(-num(GRILLE.nb_mois_cot));
   const nbLate = recent.filter((x) => x.late).length;
   return { pts: Math.max(0, num(GRILLE.pts_cotisation) - nbLate * num(GRILLE.ded_cot_mois)), max: num(GRILLE.pts_cotisation), nbLate, detail: recent };
 }
