@@ -5,6 +5,8 @@ La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de 
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
+0. LE PLUS SIMPLE : ouvrir la session sur le dépôt PRIVÉ vitalityleowise-bit/UNIE-MUSO (branche main). Il contient
+   tout, réglages et clés compris ; lire son CLAUDE.md. Les étapes ci-dessous servent seulement s'il manque.
 1. Ouvrir une nouvelle session Claude Code sur le dépôt GitHub (branche ci-dessous).
 2. Écrire : « Lis unie-muso/REPRENDRE.txt et unie-muso/CAHIER-DES-CHARGES.txt, puis continue. »
 3. Envoyer aussi (ces fichiers ne sont PAS sur GitHub, ils sont privés) :
