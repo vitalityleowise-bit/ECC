@@ -972,6 +972,8 @@ body:has(#modal) #pnt,body:has(.welcome) #pnt,body:has(.app.menu-open) #pnt{disp
 .att-s span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:9px;font-size:13.5px;font-weight:600;color:#46536A;text-align:center}
 .att-s input:checked+span{color:#fff;background:#1A3A6B}
 .att-s .a-retard input:checked+span{background:#B84A00}.att-s .a-absence input:checked+span{background:#B3261E}.att-s .a-represente input:checked+span{background:#1F5FA8}
+.att-m{display:none;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;grid-column:2/-1;order:1}.att-m input{width:22px;height:22px;min-height:0;margin:0;accent-color:#1A3A6B}
+.att-r:has(input[value=retard]:checked) .att-m,.att-r:has(input[value=absence]:checked) .att-m{display:flex}
 .att-s input:focus-visible+span{outline:3px solid #7FA6DE;outline-offset:1px}
 /* Rappels de réunion */
 .alm{display:grid;grid-template-columns:140px 160px minmax(0,1fr);gap:8px 16px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line-soft)}
@@ -981,7 +983,7 @@ body:has(#modal) #pnt,body:has(.welcome) #pnt,body:has(.app.menu-open) #pnt{disp
 .field .hint{font-size:12.5px}
 .panel-head>span:last-child{margin-left:auto}
 @media screen and (max-width:700px){
-.att-r{grid-template-columns:minmax(0,1fr);gap:8px}
+.att-r{grid-template-columns:minmax(0,1fr);gap:8px}.att-m{grid-column:1/-1;order:0}
 .att-w{display:none}.att-w[data-full],.att-r:has(input[value=retard]:checked) .att-w,.att-r:has(input[value=absence]:checked) .att-w,.att-r:has(input[value=represente]:checked) .att-w{display:block}
 .alm{grid-template-columns:112px minmax(0,1fr)}.alm .check{grid-column:1/-1;min-height:32px}
 .field .hint{font-size:13px}

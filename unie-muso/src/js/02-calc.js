@@ -77,6 +77,8 @@ function attendanceRecord(code, date) {
   const k = fmtD(date); if (CALC_ON) return attIndex().rec.get(code + '|' + k) || null;
   return DB.absences.find((a) => a.code === code && fmtD(a.date) === k) || null;
 }
+/* Absence ou retard motivé (case cochée sur la feuille) : pas d'amende. Le motif écrit seul ne suffit pas. */
+function isMotive(code, date) { const r = attendanceRecord(code, date); return !!(r && r.motive && (r.type === 'absence' || r.type === 'retard')); }
 function attendanceType(code, date, cots) {
   const rec = attendanceRecord(code, date);
   if (rec) return rec.type || 'absence';
@@ -129,11 +131,12 @@ function memberStats(code, asOf) {
   const start = parseD(m.date_adhesion);
   const valid = new Set(meetingDates().map(fmtD));
   const meetings = fineMeetings().filter((d) => (!start || d >= start) && (!limit || d <= limit));
-  const attendance = meetings.map((d) => ({ date: d, type: attendanceType(code, d, cots), valid: valid.has(fmtD(d)) }));
+  const attendance = meetings.map((d) => ({ date: d, type: attendanceType(code, d, cots), valid: valid.has(fmtD(d)), motive: isMotive(code, d) }));
   const absentDates = attendance.filter((a) => a.type === 'absence').map((a) => a.date);
   const presents = meetings.length - absentDates.length;
   const retards = attendance.filter((a) => a.type === 'retard' && a.valid).length;
-  const amendeAbs = absentDates.length * num(RULES.amende_absence) + retards * num(RULES.amende_retard_reunion);
+  const absFined = attendance.filter((a) => a.type === 'absence' && !a.motive).length; const retFined = attendance.filter((a) => a.type === 'retard' && a.valid && !a.motive).length;
+  const amendeAbs = absFined * num(RULES.amende_absence) + retFined * num(RULES.amende_retard_reunion);
 
   const amendesPaid = sum(DB.amendes_paid.filter((a) => a.code === code && inRange(a)), (a) => a.montant);
   const amendesDues = Math.max(0, amendeRetard + amendeAbs - amendesPaid);
@@ -141,7 +144,7 @@ function memberStats(code, asOf) {
   const cotMois = m.statut === 'Inactif' ? 0 : COT();
   return {
     member: m, cots, verte, rouge, total, attendu, reste, moisRetard, statut, amendeRetard, nbCotRetard, cotMonths,
-    meetings, attendance, absentDates, presents, retards, amendeAbs, amendesPaid, amendesDues, loan, cotMois,
+    meetings, attendance, absentDates, presents, retards, absFined, retFined, amendeAbs, amendesPaid, amendesDues, loan, cotMois,
   };
 }
 

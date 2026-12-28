@@ -176,9 +176,9 @@ function attendanceSummary(s) {
   const lbl = { present: 'Présent', retard: 'Retard', represente: 'Représenté', absence: 'Absent' };
   const cls = { present: 'b-green', retard: 'b-orange', represente: 'b-navy', absence: 'b-red' };
   return '<div class="num" style="font-size:16px;font-weight:600">' + s.presents + ' / ' + s.meetings.length + ' réunions</div>' +
-    '<div class="muted" style="margin:4px 0 8px">' + s.absentDates.length + ' absence(s) · ' + s.retards + ' retard(s)</div>' +
+    '<div class="muted" style="margin:4px 0 8px">' + s.absentDates.length + ' absence(s) · ' + s.retards + ' retard(s)</div>' + (s.attendance.some((a) => a.motive) ? '<div class="muted" style="margin:-4px 0 8px">' + L2('Motivé : pas d’amende.', 'Motive: pa gen amand.') + '</div>' : '') +
     (s.attendance.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px">' + s.attendance.slice().reverse().map((a) =>
-      '<span class="badge ' + cls[a.type] + '" title="' + lbl[a.type] + '">' + fmtD(a.date).slice(0, 5) + ' · ' + lbl[a.type] + '</span>').join('') + '</div>' : '<span class="muted">Aucune réunion enregistrée.</span>');
+      '<span class="badge ' + cls[a.type] + '" title="' + lbl[a.type] + '">' + fmtD(a.date).slice(0, 5) + ' · ' + lbl[a.type] + '</span>' + (a.motive ? '<span class="badge b-grey">' + L2('motivé', 'motive') + '</span>' : '')).join('') + '</div>' : '<span class="muted">Aucune réunion enregistrée.</span>');
 }
 function memberForm(m) {
   const isNew = !m; m = m || { code: nextMemberCode(), statut: 'Actif', can_see_documents: true };
@@ -350,12 +350,13 @@ ACTIONS.attendanceSheet = (iso) => {
       const rec = attendanceRecord(m.code, date); const type = attendanceType(m.code, date); const why = rec ? rec.reason || '' : '';
       return '<div class="att-r"><div class="att-n"><b data-raw>' + esc(memberName(m)) + '</b><small>' + m.code + '</small></div>' +
         '<div class="att-s" role="radiogroup" aria-label="' + esc(memberName(m)) + '">' + ATT_TYPES.map((x) => '<label class="a-' + x.v + '"><input type="radio" name="att_' + m.code + '" value="' + x.v + '"' + (x.v === type ? ' checked' : '') + '><span>' + x.l.replace(/ \(.*/, '') + '</span></label>').join('') + '</div>' +
+        '<label class="att-m"><input type="checkbox" name="mot_' + m.code + '"' + (rec && rec.motive ? ' checked' : '') + '><span>' + L2('Motivé, pas d’amende', 'Motive, pa gen amand') + '</span></label>' +
         input('reason_' + m.code, why, 'class="att-w" placeholder="' + L2('Motif (facultatif)', 'Rezon (si ou vle)') + '" aria-label="' + L2('Motif', 'Rezon') + '"' + (why ? ' data-full="1"' : '')) + '</div>';
     }).join('') + '</div>';
   openModal({
     title: 'Feuille de présence', wide: true, submit: t('save'), body: '<div id="att-body">' + bodyFor(d) + '</div>' +
       '<div class="banner soft" id="att-quorum" style="margin:10px 0 0"></div>' +
-      '<div class="muted" style="margin-top:8px">Le pointage fait foi : un membre peut cotiser sans être présent. Présent, retard et représenté comptent pour le quorum (50 % + 1). Amendes : absence ' + money(RULES.amende_absence) + ', retard ' + money(RULES.amende_retard_reunion) + ', représenté : aucune.</div>',
+      '<div class="muted" style="margin-top:8px">Le pointage fait foi : un membre peut cotiser sans être présent. Présent, retard et représenté comptent pour le quorum (50 % + 1). Amendes : absence ' + money(RULES.amende_absence) + ', retard ' + money(RULES.amende_retard_reunion) + ', représenté : aucune.</div><div class="muted" style="margin-top:4px">' + L2('Absence ou retard motivé avant la réunion : cochez « Motivé », la personne ne paie pas cette amende. L’amende de cotisation reste due.', 'Si moun nan te motive absans li oswa reta li anvan reyinyon an, make « Motive »: li p ap peye amand sa a. Amand kotizasyon an rete.') + '</div>',
     onOpen: (el) => {
       const quorumLive = () => {
         const N = el.querySelectorAll('.att-r').length; const on = [...el.querySelectorAll('.att input[type=radio]:checked')];
@@ -377,11 +378,11 @@ ACTIONS.attendanceSheet = (iso) => {
       DB.absences = DB.absences.filter((a) => fmtD(a.date) !== date || first.get(a.code) === a);
       DB.members.filter((m) => m.statut !== 'Inactif').forEach((m) => {
         // Feuille complète : le pointage fait foi (un membre peut cotiser sans être présent)
-        const p = { code: m.code, date, reason: (v['reason_' + m.code] || '').trim(), type: v['att_' + m.code] }; if (!p.type) return;
+        const p = { code: m.code, date, reason: (v['reason_' + m.code] || '').trim(), type: v['att_' + m.code] }; if (!p.type) return; p.motive = !!v['mot_' + m.code] && (p.type === 'absence' || p.type === 'retard');
         if (first.has(m.code)) Object.assign(first.get(m.code), p); else DB.absences.push(p);
       });
       saveDB(); const q = quorumInfo(parseD(date));
-      toast('Feuille du ' + date + ' enregistrée : ' + q.pres + ' présent(s) sur ' + q.N + ' — ' + (q.reached ? 'quorum atteint.' : 'PAS DE QUORUM (' + q.req + ' requis).' + (q.pres ? L2(' Les absents paient l’amende d’absence.', ' Moun ki pa t la yo ap peye amand absans.') : L2(' Personne n’est venu : pas d’amende.', ' Pèsonn pa t vini: pa gen amand.'))), q.reached ? 'ok' : 'warn'); render();
+      toast('Feuille du ' + date + ' enregistrée : ' + q.pres + ' présent(s) sur ' + q.N + ' — ' + (q.reached ? 'quorum atteint.' : 'PAS DE QUORUM (' + q.req + ' requis).' + (q.pres ? L2(' Les absents sans motif paient l’amende.', ' Moun ki absan san rezon ap peye amand.') : L2(' Personne n’est venu : pas d’amende.', ' Pèsonn pa t vini: pa gen amand.'))), q.reached ? 'ok' : 'warn'); render();
     },
   });
 };
@@ -399,7 +400,7 @@ PAGES.previsions = function () {
     tot.verse += s.total; tot.reste += s.reste; tot.ar += ar; tot.re += re; tot.ab += ab; tot.pret += pret; tot.cot += s.cotMois; tot.all += s.totalAVerser;
     rows.push('<tr class="clickable" data-act="openMember" data-id="' + m.code + '"><td class="code">' + m.code + '</td><td>' + esc(memberName(m)) + '</td>' +
       '<td class="n">' + fmt(s.total) + '</td><td class="n">' + fmt(s.reste) + sub(lateMonthNames(s.reste)) + '</td><td>' + statusBadge(s.statut) + '</td>' +
-      '<td class="n">' + fmt(ar) + '</td><td class="n">' + fmt(re) + '</td><td class="n">' + fmt(ab) + ' <span class="muted">(' + s.absentDates.length + ')</span></td><td class="n">' + fmt(pret) + sub(s.loanDues.length > 3 ? s.loanDues.length + L2(' versements', ' vèsman') : monthNames(s.loanDues.map((r) => r.due))) + '</td>' +
+      '<td class="n">' + fmt(ar) + '</td><td class="n">' + fmt(re) + '</td><td class="n">' + fmt(ab) + ' <span class="muted">(' + s.absFined + ')</span></td><td class="n">' + fmt(pret) + sub(s.loanDues.length > 3 ? s.loanDues.length + L2(' versements', ' vèsman') : monthNames(s.loanDues.map((r) => r.due))) + '</td>' +
       '<td class="n">' + fmt(s.cotMois) + '</td><td class="n"><b>' + fmt(s.totalAVerser) + '</b></td></tr>');
   });
   return meetingBanner() + fineBanner() + pageHead('Gestion', t('previsions'), 'Réunion du ' + esc(longDate(d)) + ' · attendu à jour : ' + monthsDue() + ' × ' + fmt(COT()) + ' = ' + money(monthsDue() * COT()),
@@ -493,12 +494,12 @@ function attendanceRegister() {
       if (adh && d < adh) return '<td class="c muted">·</td>';
       const ty = attendanceType(m.code, d); tot++; if (ty !== 'absence') pres++;
       const rec = attendanceRecord(m.code, d);
-      return '<td class="c"><span class="badge ' + L[ty][1] + '" title="' + L[ty][2] + (rec && rec.reason ? ' — ' + esc(rec.reason) : '') + '">' + L[ty][0] + '</span></td>';
+      return '<td class="c"><span class="badge ' + L[ty][1] + '" title="' + L[ty][2] + (rec && rec.reason ? ' — ' + esc(rec.reason) : '') + '">' + L[ty][0] + (isMotive(m.code, d) ? '·m' : '') + '</span></td>';
     }).join('');
     return '<tr><td><span class="code">' + m.code + '</span> ' + esc(memberName(m)) + '</td>' + cells + '<td class="n num">' + pres + '/' + tot + '</td></tr>';
   }).join('') + '<tr><td><b>Quorum</b></td>' + meets.map((d) => { const q = quorumInfo(d);
     return '<td class="c"><span class="badge ' + (q.reached ? 'b-green' : 'b-red') + '" title="' + q.pres + ' présents / ' + q.req + ' requis' + (q.sheet ? '' : ' (présence estimée, pas de feuille)') + '">' + q.pres + '/' + q.req + '</span></td>'; }).join('') + '<td></td></tr>';
-  return '<section class="panel"><div class="panel-head"><h2>Registre des présences</h2><span class="meta">P présent · R retard · Rp représenté · A absent</span>' +
+  return '<section class="panel"><div class="panel-head"><h2>Registre des présences</h2><span class="meta">P présent · R retard · Rp représenté · A absent</span><span class="meta">' + L2('m motivé, sans amende', 'm motive, san amand') + '</span>' +
     (canEdit() ? '<div class="right"><button class="btn btn-sm btn-primary" data-act="attendanceSheet">Pointer une réunion</button></div>' : '') + '</div>' +
     (meets.length ? '<div class="tbl-wrap"><table class="tbl"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">Aucune réunion enregistrée.</div>') +
     '<div class="section-note">Cliquez sur une date pour faire ou corriger la feuille de présence. Le pointage fait foi ; pour les anciennes réunions sans feuille, la présence est estimée d’après les cotisations du jour. Ligne Quorum : présents / requis. Voir aussi l’onglet <button class="btn-link" data-go="reunions">Réunions et quorum</button>.</div></section>';

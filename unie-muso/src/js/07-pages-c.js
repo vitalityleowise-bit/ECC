@@ -132,7 +132,8 @@ function rapportCtx(key) {
   const lateLoans = DB.prets.filter((p) => p.status !== 'Remboursé' && loanTotals(p).retard > 0);
   const reco = [];
   if (enRetard.length) reco.push(enRetard.length + ' membre(s) ne sont pas à jour de leurs cotisations (total ' + money(sum(enRetard, (s) => s.reste)) + ') : rappel individuel avant la prochaine réunion.');
-  if (absents.length) reco.push(absents.length + ' absence(s) non motivée(s) à la réunion du ' + fmtD(meet) + ' : amendes de ' + money(RULES.amende_absence) + ' à percevoir.');
+  const fined = absents.filter((a) => !isMotive(a.m.code, meet)).length;
+  if (fined) reco.push(fined + ' absence(s) non motivée(s) à la réunion du ' + fmtD(meet) + ' : amendes de ' + money(RULES.amende_absence) + ' à percevoir.');
   if (lateLoans.length) reco.push(lateLoans.length + ' prêt(s) avec mensualités en retard : appliquer la pénalité de ' + RULES.penalite_pret_pct + ' % et suivre avec le comité de crédit.');
   if (T.caisse > 0) reco.push('Déposer la liquidité en caisse (' + money(T.caisse) + ') sur le compte CAP-AIDER.');
   if (DB.demandes_pret.some((d) => d.statut === 'En attente')) reco.push('Des demandes de prêt attendent l’évaluation du comité.');
@@ -151,7 +152,7 @@ function reportSections(c, sec) {
   const paid = (x) => num(x.verte) + num(x.rouge); const modes = {}; c.cots.forEach((x) => { const k = x.mode || BANK; modes[k] = num(modes[k]) + paid(x); });
   const cot = c.cots.length ? two([row(L2('Membres qui ont payé', 'Manm ki peye'), new Set(c.cots.map((x) => x.code)).size + of + c.actifs.length), row(L2('Caisse Verte', 'Kès Vèt'), money(sum(c.cots, (x) => x.verte))), row(L2('Caisse Rouge', 'Kès Wouj'), money(sum(c.cots, (x) => x.rouge))), row('<b>Total</b>', '<b>' + money(c.totCot) + '</b>')]
     .concat(Object.keys(modes).map((k) => row(k === BANK ? L2('Déposé à la banque par les membres', 'Manm yo depoze l labank') : k === CASH ? L2('Reçu en espèces', 'Yo bay an kach') : esc(k), money(modes[k]))))) : none(L2('Aucune cotisation ce mois.', 'Pa gen kotizasyon nan mwa a.'));
-  const ab = c.absents.length; const why = c.absents.filter((a) => { const q = attendanceRecord(a.m.code, c.meet); return q && q.reason; }).length;
+  const ab = c.absents.length; const why = c.absents.filter((a) => { const q = attendanceRecord(a.m.code, c.meet); return q && (q.motive === undefined ? q.reason : q.motive); }).length;
   const att = c.heldMeeting ? '<p>' + L2('Réunion du ', 'Reyinyon ') + esc(longDate(c.meet)) + '</p>' + two([row(L2('Présents', 'Manm ki te la'), (c.att.length - ab) + of + c.att.length), row(L2('Arrivés en retard', 'Manm ki rive an reta'), c.retards.length), row(L2('Absents avec motif', 'Absan ki bay rezon'), why), row(L2('Absents sans motif', 'Absan san rezon'), ab - why)])
     : none(L2('Aucune réunion enregistrée pour ce mois (prévue le ', 'Pa gen reyinyon ki anrejistre pou mwa sa a (li te prevwa pou ') + esc(longDate(c.meet)) + ').');
   const g = {}; const add = (l, a) => { g[l] = g[l] || [0, 0]; g[l][0]++; g[l][1] += num(a); }; c.am.forEach((a) => add((AMENDE_TYPES.find((x) => x.v === a.motif) || { l: 'Autre' }).l, a.montant)); c.rmb.filter((x) => num(x.pen) > 0).forEach((x) => add('Pénalités de retard sur prêts', x.pen));

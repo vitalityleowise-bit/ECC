@@ -6,7 +6,7 @@
 /* Ce qui reste à payer, par motif. Les paiements couvrent d'abord la cotisation, puis les retards, puis les absences. */
 function fineParts(s) {
   let paid = num(s.amendesPaid); const left = (v) => { const p = Math.min(paid, v); paid = round2(paid - p); return round2(v - p); };
-  const cot = left(s.amendeRetard); const ret = left(num(s.retards) * num(RULES.amende_retard_reunion)); const abs = left(s.absentDates.length * num(RULES.amende_absence));
+  const cot = left(s.amendeRetard); const ret = left(num(s.retFined) * num(RULES.amende_retard_reunion)); const abs = left(s.absFined * num(RULES.amende_absence));
   return { cot, ret, abs };
 }
 function fineRows(s) {
@@ -32,7 +32,7 @@ ACTIONS.fineGaps = () => {
   const g = fineGaps(); if (!canEdit() || !g.length) return;
   openModal({
     title: L2('Amendes non calculées', 'Amand ki pa kalkile'), noCancel: true, noFocus: true,
-    body: '<p style="margin-top:0">' + L2('Pour ces mois, personne n’a d’amende. Si des membres sont venus, même peu nombreux, faites la feuille et cochez-les : les autres paient l’amende d’absence, et ceux qui n’avaient pas cotisé paient l’amende de cotisation. Sinon, touchez « Pas de réunion ».', 'Pou mwa sa yo, pèsonn pa gen amand. Si gen manm ki te vini, menm si yo pa t anpil, fè lis la epi make yo: lòt yo ap peye amand absans, epi moun ki pa t kotize yo ap peye amand kotizasyon. Si pa t gen reyinyon, peze « Pa t gen reyinyon ».') + '</p>' +
+    body: '<p style="margin-top:0">' + L2('Pour ces mois, personne n’a d’amende. Si des membres sont venus, même peu nombreux, faites la feuille et cochez-les : les autres paient l’amende d’absence (sauf si c’est motivé), et ceux qui n’avaient pas cotisé paient l’amende de cotisation. Sinon, touchez « Pas de réunion ».', 'Pou mwa sa yo, pèsonn pa gen amand. Si gen manm ki te vini, menm si yo pa t anpil, fè lis la epi make yo: lòt yo ap peye amand absans (sòf si yo motive l), epi moun ki pa t kotize yo ap peye amand kotizasyon. Si pa t gen reyinyon, peze « Pa t gen reyinyon ».') + '</p>' +
       g.map((x) => '<div class="fr"><div><b>' + monthLabel(x.key) + '</b><small>' + (x.why === 'quorum' ? L2('personne n’est marqué présent', 'pa gen moun ki make la') : L2('pas de feuille de présence', 'pa gen lis prezans')) + '</small></div><div class="btns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn btn-sm btn-accent" data-act="fineSheet" data-id="' + x.iso + '">' + L2('Feuille', 'Fè lis la') + '</button>' +
         (isAdmin() ? '<button type="button" class="btn btn-sm" data-act="fineNoMeet" data-id="' + x.key + '">' + L2('Pas de réunion', 'Pa t gen reyinyon') + '</button>' : '') + '</div></div>').join(''),
   });

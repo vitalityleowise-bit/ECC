@@ -1,7 +1,7 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.4.2 (code) — 28/12/2026, remise au trésorier pour essai ; la 4.4.0 est chez tout le monde (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
-La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. La 4.4.1 (jamais envoyée à tous) : total à verser complet et rappel du montant avant la réunion. La 4.4.2 : amendes d'une réunion sans quorum. Augmenter APP_VERSION avant la prochaine mise à jour.
+Version actuelle : 4.4.3 (code) — 28/12/2026, remise au trésorier pour essai ; la 4.4.0 est chez tout le monde (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
+La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. La 4.4.1 (jamais envoyée à tous) : total à verser complet et rappel du montant avant la réunion. La 4.4.2 : amendes d'une réunion sans quorum. La 4.4.3 : absence ou retard motivé. Augmenter APP_VERSION avant la prochaine mise à jour.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -140,6 +140,8 @@ TOTAL À VERSER (règle du trésorier, 28/12/2026 ; elle passe avant le texte de
       venu ne paie rien pour la présence, même en retard ; celui qui n'avait pas cotisé avant la réunion paie 50 HTG,
       venu ou non. La feuille de présence doit être faite (fineMeetings, 02-calc.js). Le rapport passe au mois suivant.
       Pénalité de prêt de 3 % pour un mois sans quorum : 0, question encore ouverte.
+    - Absence ou retard MOTIVÉ avant la réunion : pas d'amende. Case « Motivé » de la feuille de présence (champ motive) ;
+      un motif écrit sans la case ne suffit pas. L'amende de cotisation reste due. Quorum et note de prêt : inchangés.
     - Mois de grâce : seulement l'intérêt, pas de capital. Pénalité de prêt : 3 % du capital ; intérêt : 0 % (Paramètres).
     - Le total contient tout : cotisations en retard et du mois, amendes (cotisation, retard, absence), prêt et pénalités.
     - Les mois se comptent seuls (monthsDue, 02-calc.js) ; RULES.nb_cotisations_attendues ne sert plus qu'aux versions 4.4.0 et avant.
