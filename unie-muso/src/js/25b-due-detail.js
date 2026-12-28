@@ -48,7 +48,7 @@ async function dueCanvas(s) {
   const W = 1080; const M = 64; const F = "'Plus Jakarta Sans', Arial, sans-serif"; const NAVY2 = '#1A3A6B'; const INK = '#1B2433'; const SOFT = '#55617A';
   try { await Promise.all(['400', '600', '700'].map((w) => document.fonts.load(w + ' 34px ' + "'Plus Jakarta Sans'"))); } catch (_e) { /* police du téléphone */ }
   const src = SETTINGS.logo || (typeof EMBEDDED_LOGO !== 'undefined' ? EMBEDDED_LOGO : ''); const logo = src && await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-  const S = dueSections(s); const rowH = (r) => (r[1] ? 92 : 68);
+  const S = dueSections(s); const ok = (r) => r[3] === 'dok'; const rowH = (r) => (ok(r) ? 62 : r[1] ? 92 : 68); // mois payé : une seule ligne, pour tenir sur un écran
   const H = 316 + S.reduce((h, x) => h + 88 + x[1].reduce((a, r) => a + rowH(r), 0) + 72, 0) + 24 + 132 + 96;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const tx = (v, x, y, size, w, col, right, max) => { let z = size; g.textAlign = right ? 'right' : 'left'; g.fillStyle = col; do { g.font = w + ' ' + z + 'px ' + F; z -= 2; } while (max && g.measureText(v).width > max && z > 20); g.fillText(v, x, y); };
@@ -60,8 +60,8 @@ async function dueCanvas(s) {
   S.forEach((x) => {
     y += 60; tx(x[0], M, y, 36, '700', NAVY2); y += 28;
     x[1].forEach((r) => {
-      const h = rowH(r); const mid = y + h / 2; const red = r[3] === 'dl8' ? '#B3261E' : ''; tx(r[0], M, r[1] ? y + 42 : mid + 11, 32, '400', INK, false, 660); if (r[1]) tx(r[1], M, y + 76, 26, '400', red || SOFT);
-      if (r[3] === 'dok') { g.strokeStyle = NAVY2; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(W - M - 36, mid); g.lineTo(W - M - 24, mid + 12); g.lineTo(W - M - 2, mid - 12); g.stroke(); } else tx(r[2], W - M, mid + 11, 34, '600', red || INK, true);
+      const h = rowH(r); const mid = y + h / 2; const red = r[3] === 'dl8' ? '#B3261E' : ''; tx(r[0], M, r[1] && !ok(r) ? y + 42 : mid + 11, 32, '400', INK, false, 660); if (ok(r)) tx(r[1], W - M - 56, mid + 10, 28, '400', SOFT, true); else if (r[1]) tx(r[1], M, y + 76, 26, '400', red || SOFT);
+      if (ok(r)) { g.strokeStyle = NAVY2; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(W - M - 36, mid); g.lineTo(W - M - 24, mid + 12); g.lineTo(W - M - 2, mid - 12); g.stroke(); } else tx(r[2], W - M, mid + 11, 34, '600', red || INK, true);
       y += h; line(y - 2);
     });
     tx(x[2], M, y + 46, 32, '700', INK); tx(fmt(x[3]), W - M, y + 46, 34, '700', INK, true); y += 72;
@@ -76,13 +76,20 @@ const isDroid = () => hasNative() && UnieNative.getPlatform && UnieNative.getPla
 ACTIONS.dueImage = async (code) => {
   const m = getMember(code); if (!m || (code !== mySelfCode() && !canSee('membres'))) return; const s = dueNow(code); let c;
   try { c = await dueCanvas(s); DUE_IMG = { w: c.width, h: c.height, url: c.toDataURL('image/png'), file: docFile(code), text: memberName(m) + L2(' : total à verser ', ': total pou peye ') + money(s.totalAVerser) + L2(' avant le ', ' anvan ') + dayMonth(nextMeeting()) + '.' }; } catch (e) { console.error('[UNIE-MUSO] image', e); toast(L2('L’image n’a pas pu être créée.', 'Imaj la pa rive fèt.'), 'err'); return; }
-  const old = isDroid() && !canImage(); // application Android d'avant la 4.4.9 : elle sait envoyer un PDF, pas une image
+  const old = isDroid() && !canImage(); // l'application Android de tout le monde (4.3.9) n'envoie pas d'image : une capture d'écran, ou un PDF
+  const b = (cls, act, icon, txt) => '<button type="button" class="btn ' + cls + ' gwo" data-act="' + act + '" style="margin-bottom:10px">' + ic(icon) + txt + '</button>';
   openModal({
     title: L2('Envoyer en image', 'Voye an imaj'), noCancel: true, noFocus: true,
-    body: '<button type="button" class="btn btn-accent gwo" data-act="dueSend">' + ic('up') + (old ? L2('Envoyer en PDF', 'Voye an PDF') : isPhone() ? L2('Envoyer', 'Voye') : L2('Enregistrer l’image', 'Sove imaj la')) + '</button>' +
-      '<p class="nt">' + (old ? L2('Pour envoyer une vraie image, il faut l’APK 4.4.9 sur ce téléphone. Vous pouvez aussi faire une capture d’écran.', 'Pou voye yon vrè imaj, fòk gen APK 4.4.9 sou telefòn sa a. Ou ka pran yon foto ekran tou.') : L2('Envoyez cette image seulement à ', 'Voye imaj sa a bay ') + esc(firstLast(code)) + L2('.', ' sèlman.')) + '</p>' +
+    body: (old ? b('btn-accent', 'dueFull', 'scan', L2('Plein écran pour la capture', 'Plen ekran pou foto a')) + '<p class="nt" style="margin-top:0">' + L2('Faites une capture d’écran, puis envoyez-la par WhatsApp. Touchez l’image pour revenir.', 'Pran yon foto ekran, epi voye l sou WhatsApp. Peze imaj la pou w tounen.') + '</p>' + b('', 'dueSend', 'up', L2('Envoyer en PDF', 'Voye an PDF')) :
+      b('btn-accent', 'dueSend', 'up', isPhone() ? L2('Envoyer', 'Voye') : L2('Enregistrer l’image', 'Sove imaj la'))) +
+      '<p class="nt" style="margin-top:0">' + L2('Seulement pour ', 'Sèlman pou ') + esc(firstLast(code)) + '.</p>' +
       '<img class="dimg" alt="' + esc(DUE_IMG.text) + '" src="' + DUE_IMG.url + '">',
   });
+};
+/* Tout le détail sur un seul écran, sans rien autour. Dans #modal : le bouton « retour » du téléphone le ferme aussi. */
+ACTIONS.dueFull = () => {
+  const m = document.getElementById('modal'); if (!m || !DUE_IMG) return; const e = document.createElement('div'); e.className = 'dfull';
+  e.innerHTML = '<img alt="' + esc(DUE_IMG.text) + '" src="' + DUE_IMG.url + '">'; e.addEventListener('click', (x) => { x.stopPropagation(); e.remove(); }); m.appendChild(e);
 };
 function isPhone() { return canImage() || !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })); }
 ACTIONS.dueSend = () => {

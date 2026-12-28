@@ -1,7 +1,7 @@
 UNIE-MUSO — FICHE DE REPRISE (pour continuer le travail dans une nouvelle conversation)
 =====================================================================================
-Version actuelle : 4.4.9 (code et APK) — 28/12/2026, remise au trésorier pour essai ; la 4.4.0 est chez tout le monde (EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
-La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. La 4.4.1 (jamais envoyée à tous) : total à verser complet et rappel du montant avant la réunion. La 4.4.2 : amendes d'une réunion sans quorum. La 4.4.3 : absence ou retard motivé. La 4.4.4 : « Représenté par ». La 4.4.5 : détail d'un membre. La 4.4.6 : cotisation et amendes séparées. La 4.4.7 : le passé ne change pas. La 4.4.8 : marque « à vérifier ». La 4.4.9 : le détail d'un membre part en image. Augmenter APP_VERSION avant la prochaine mise à jour.
+Version actuelle : 4.5.0 (code) — 28/12/2026, remise au trésorier pour essai ; la 4.4.0 est chez tout le monde (APK/EXE : toujours 4.3.9). Ce fichier ne contient AUCUNE donnée de membre.
+La 4.4.0 apporte les corrections d'écran (3 séries), les couleurs, le film de bienvenue du jour et sa musique. La 4.4.1 (jamais envoyée à tous) : total à verser complet et rappel du montant avant la réunion. La 4.4.2 : amendes d'une réunion sans quorum. La 4.4.3 : absence ou retard motivé. La 4.4.4 : « Représenté par ». La 4.4.5 : détail d'un membre. La 4.4.6 : cotisation et amendes séparées. La 4.4.7 : le passé ne change pas. La 4.4.8 : marque « à vérifier ». La 4.5.0 : le détail d'un membre en image, sans nouvel APK. Augmenter APP_VERSION avant la prochaine mise à jour.
 
 COMMENT REPRENDRE DANS UNE NOUVELLE CONVERSATION
 ------------------------------------------------
@@ -157,8 +157,10 @@ TOTAL À VERSER (règle du trésorier, 28/12/2026 ; elle passe avant le texte de
       un paiement bizarre comme 114. L'application le marque « à vérifier » (fineOdd, 25-fines.js) et ne le corrige JAMAIS :
       c'est de la comptabilité. Si le comité le décide, le trésorier le change à la main. L'amende « sans quorum » vaut à partir de novembre 2026
       (NO_QUORUM_FROM, 02-calc.js). Une nouvelle amende saisie à la main se paie en entier (fineAmountBad, 25-fines.js).
-    - DÉTAIL EN IMAGE (25b-due-detail.js) : dueSections() donne le contenu à l'écran ET à l'image (dueCanvas). Envoi : APK 4.4.9
-      (NativeBridge.shareImage), iPhone (navigator.share), ordinateur (enregistre) ; un APK plus ancien envoie le même détail en PDF.
+    - PAS DE NOUVEL APK (trésorier, 28/12/2026) : il ne veut donner aucune autre application que celle déjà installée (APK/EXE 4.3.9).
+      Toute nouveauté doit marcher avec le petit fichier MIZAJOU. L'APK 4.4.9 (NativeBridge.shareImage) a été fait mais NON distribué.
+    - DÉTAIL EN IMAGE (25b-due-detail.js) : dueSections() donne le contenu à l'écran ET à l'image (dueCanvas). Android 4.3.9 :
+      « Plein écran pour la capture » (dueFull, tout tient sur un écran) ou PDF ; iPhone : partage ; ordinateur : enregistre l'image.
       Le comité peut le faire pour tous ceux qu'il voit, un simple membre seulement pour lui-même.
     - Le code d'un membre ne change jamais (décision du trésorier).
     - Mois de grâce : seulement l'intérêt, pas de capital. Pénalité de prêt : 3 % du capital ; intérêt : 0 % (Paramètres).
