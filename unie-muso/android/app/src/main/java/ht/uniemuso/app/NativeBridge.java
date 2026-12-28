@@ -203,6 +203,27 @@ public class NativeBridge {
         } catch (Exception e) { return "ERR:" + e.getMessage(); }
     }
 
+    /** Image faite par la page (détail d'un membre) : ouvre la liste d'envoi (WhatsApp…). Aucune copie n'est gardée dans Documents. */
+    @JavascriptInterface public String shareImage(String name, String base64, String text) {
+        try {
+            File dir = new File(act.getCacheDir(), "partage");
+            dir.mkdirs();
+            File[] old = dir.listFiles((d, n) -> n.endsWith(".png"));
+            if (old != null) for (File o : old) if (System.currentTimeMillis() - o.lastModified() > 3600000L) o.delete();
+            File f = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+            Files.write(f.toPath(), Base64.decode(base64, Base64.DEFAULT));
+            Uri uri = FileProvider.getUriForFile(act, "ht.uniemuso.app.files", f);
+            Intent s = new Intent(Intent.ACTION_SEND);
+            s.setType("image/png");
+            s.putExtra(Intent.EXTRA_STREAM, uri);
+            s.putExtra(Intent.EXTRA_TEXT, text);
+            s.setClipData(ClipData.newRawUri("", uri));
+            s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            act.runOnUiThread(() -> { try { act.startActivity(Intent.createChooser(s, null)); } catch (Exception e) { toastJs("Partage impossible : " + e.getMessage()); } });
+            return "ok";
+        } catch (Exception e) { return "ERR:" + e.getMessage(); }
+    }
+
     private void toastJs(String msg) {
         act.runOnUiThread(() -> web.evaluateJavascript("toast(" + JSONObject.quote(msg) + ",'err')", null));
     }
