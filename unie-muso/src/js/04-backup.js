@@ -40,13 +40,22 @@ function backupName(ext, kind) {
 
 /* Enregistrement : localStorage + dossier natif (fichier courant + copie du jour) */
 let persistTimer = null;
+/* Pendant une saisie, rien de lourd : chaque écriture est enregistrée tout de suite dans l'application, mais la copie du
+   dossier et l'envoi sur Internet attendent que la personne arrête de toucher l'écran (6 secondes) ou quitte l'application.
+   Dix transactions à la suite = une seule copie et un seul envoi. */
+const QUIET = { ms: 6000, at: 0, left: () => QUIET.at + QUIET.ms - Date.now() };
+['pointerdown', 'keydown', 'input', 'wheel', 'touchmove'].forEach((n) => window.addEventListener(n, () => { QUIET.at = Date.now(); }, { capture: true, passive: true }));
+function leaveFlush() { if (persistTimer) persistNative(); if (typeof pushNow === 'function') pushNow(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaveFlush(); });
+window.addEventListener('pagehide', leaveFlush);
 function markSaved() { store.rawSet(SAVED_AT_KEY, new Date().toISOString()); schedulePersist(); if (typeof schedulePush === 'function' && SESSION) schedulePush(); }
 function schedulePersist() {
   if (!hasNative()) return;
   clearTimeout(persistTimer);
-  persistTimer = setTimeout(persistNative, 400);
+  persistTimer = setTimeout(() => (QUIET.left() > 0 ? schedulePersist() : persistNative()), Math.max(400, QUIET.left()));
 }
 function persistNative() {
+  clearTimeout(persistTimer); persistTimer = null;
   if (!hasNative()) return;
   try {
     const json = JSON.stringify(buildBackup('complet'));

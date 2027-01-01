@@ -440,8 +440,8 @@ PAGES.meligibilite = function () {
   return pageHead(t('g_compte'), t('meligibilite'), 'Grille d’évaluation de crédit ' + esc(musoName())) +
     '<div class="kpis">' + kpi('Sous-total automatique', fmt(sc.auto) + ' <small>/ ' + sc.autoMax + '</small>', '+ appréciation du comité / ' + GRILLE.pts_comite, 'navy') +
       kpi('Montant possible', sc.bestSeuil.eligible ? fmt(sc.bestMax) + ' <small>HTG</small>' : '—', sc.bestSeuil.eligible ? 'au mieux : ' + sc.bestSeuil.label : 'note de 50 ou moins : non éligible', sc.bestSeuil.eligible ? 'green' : 'red') + '</div>' +
-    panel('Détail de ma note', '<dl class="dl"><dt>1. Rencontres (5 dernières)</dt><dd class="num">' + fmt(sc.pres.pts) + ' / ' + sc.pres.max + '</dd>' +
-      '<dt>2. Cotisations (5 derniers mois)</dt><dd class="num">' + fmt(sc.cot.pts) + ' / ' + sc.cot.max + '</dd>' +
+    panel('Détail de ma note', '<dl class="dl"><dt>1. Rencontres (5 dernières)</dt><dd class="num">' + fmt(sc.pres.pts) + ' / ' + sc.pres.max + beforeNote(sc.pres.detail.filter((a) => a.avant && a.type === 'absence').length, L2('réunion', 'reyinyon')) + '</dd>' +
+      '<dt>2. Cotisations (5 derniers mois)</dt><dd class="num">' + fmt(sc.cot.pts) + ' / ' + sc.cot.max + beforeNote(sc.cot.detail.filter((x) => x.avant && x.late).length, L2('mois', 'mwa')) + '</dd>' +
       '<dt>3. Prêts précédents</dt><dd class="num">' + fmt(sc.cred.pts) + ' / ' + sc.cred.max + '</dd>' +
       '<dt>4. Appréciation du comité</dt><dd>/ ' + GRILLE.pts_comite + ', donnée lors de l’étude de la demande</dd>' +
       '<dt>Cotisations Caisse Verte à jour</dt><dd class="num">' + money(s.verte) + '</dd></dl>' +

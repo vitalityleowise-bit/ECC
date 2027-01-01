@@ -163,34 +163,42 @@ function memberStats(code, asOf) {
 /* Échéancier : intérêts 1,5 % dégressifs calculés sur le tableau d'amortissement standard
    (40 000 / 8 mois → 600, 525, 450 … 75 = 2 700 HTG).
    Mois de grâce (règle de l'ancienne application, appliquée aux prêts en cours) : la durée reste la même,
-   le 1er mois ne paie que l'intérêt, et le capital est réparti sur les mois restants ; les intérêts ne changent pas. */
+   le 1er mois ne paie que l'intérêt, et le capital est réparti sur les mois restants ; les intérêts ne changent pas.
+   Gourdes entières (décision du trésorier, 01/01/2027) : chaque versement PAS ENCORE PAYÉ est arrondi à la gourde
+   au-dessus (6 139,29 → 6 140). Ce qui est ajouté diminue le dernier versement. Un versement déjà payé ne change jamais. */
+function upG(v) { return Math.ceil(round2(v) - 0.001); }
 function loanSchedule(p) {
   const rows = []; const n = Math.max(1, num(p.duree)); const t = num(p.taux) / 100; const cap = num(p.capital);
   const start = parseD(p.date) || today();
   const due = (i) => lastThursday(start.getFullYear(), start.getMonth() + i);
   const grace = !!p.grace && n > 1;
   const nbCap = grace ? n - 1 : n;
-  const mc = round2(cap / nbCap);
+  const mc = round2(cap / nbCap); const pays = p.payments || [];
   let rest = cap;
   for (let i = 0; i < n; i++) {
-    const int = round2(cap * (1 - i / n) * t);
+    let int = round2(cap * (1 - i / n) * t); const pay = pays.find((x) => +x.n === i + 1);
     let c;
     if (grace && i === 0) c = 0;
     else if (i === n - 1) c = round2(rest);
     else c = mc;
+    if (pay) { // payé : ce qui est écrit, à une gourde près (versement arrondi), sinon le calcul d'origine
+      if (Math.abs(num(pay.cap) - c) <= 1) c = num(pay.cap); if (Math.abs(num(pay.int) - int) <= 1) int = num(pay.int);
+    } else if (grace && i === 0) int = upG(int);
+    else if (i === n - 1) int = round2(upG(c + int) - c);
+    else { const tot = upG(c + int); int = upG(int); c = tot - int; }
     rows.push({ n: i + 1, due: due(i + 1), cap: c, int, grace: grace && i === 0 });
     rest = round2(rest - c);
   }
   const pct = num(RULES.penalite_pret_pct) / 100; const pctInt = num(RULES.penalite_interet_pct) / 100; // décision du trésorier : 3 % sur le capital, 0 % sur l'intérêt
   const t0 = today();
   rows.forEach((r) => {
-    r.total = r.cap + r.int;
+    r.total = round2(r.cap + r.int);
     r.payment = (p.payments || []).find((x) => +x.n === r.n) || null;
     r.late = !r.payment && r.due < t0;
     r.monthsLate = r.late ? Math.max(1, (t0.getFullYear() - r.due.getFullYear()) * 12 + t0.getMonth() - r.due.getMonth()) : 0;
     r.penMonths = r.late ? meetMonthsLate(r.due, t0) : 0;
-    r.pen = round2((r.cap * pct + r.int * pctInt) * r.penMonths);
-    r.du = r.total + r.pen;
+    r.pen = upG((r.cap * pct + r.int * pctInt) * r.penMonths);
+    r.du = round2(r.total + r.pen);
   });
   return rows;
 }
@@ -228,17 +236,21 @@ function seuilFor(score) {
   const s = Math.round(score);
   return GRILLE.seuils.find((x) => s >= x.min && s <= x.max) || (s > 100 ? GRILLE.seuils[GRILLE.seuils.length - 1] : GRILLE.seuils[0]);
 }
+/* Nouveau membre (décision du trésorier, 01/01/2027) : il complète la grille comme les autres. Les réunions et les mois
+   d'avant son inscription comptent comme manqués dans sa NOTE ; il ne paie aucune amende pour eux.
+   old = une demande déjà décidée avant cette règle garde sa note. */
 /* Rubrique 1 : 5 dernières rencontres */
-function gridPresence(code, asOf) {
-  const s = memberStats(code, asOf);
-  const last = s.attendance.filter((a) => a.valid).slice(-num(GRILLE.nb_reunions));
+function gridPresence(code, asOf, old) {
+  const s = memberStats(code, asOf); const start = old ? null : parseD(s.member.date_adhesion); const lim = asOf ? parseD(asOf) : null;
+  const before = start ? meetingDates().filter((d) => d < start && (!lim || d <= lim)).map((d) => ({ date: d, type: attendanceType(code, d, s.cots), valid: true, avant: true })) : [];
+  const last = before.concat(s.attendance.filter((a) => a.valid)).slice(-num(GRILLE.nb_reunions));
   const ded = { present: 0, represente: num(GRILLE.ded_represente), retard: num(GRILLE.ded_retard), absence: num(GRILLE.ded_absence) };
   const lost = sum(last, (a) => ded[a.type] || 0);
   return { pts: Math.max(0, num(GRILLE.pts_presence) - lost), max: num(GRILLE.pts_presence), detail: last };
 }
 /* Pour chaque mois depuis le démarrage (à partir du mois d'adhésion) : la cotisation était-elle à jour à la réunion ?
    Tous les membres doivent cotiser depuis avril : le cumul attendu au mois n est n × cotisation mensuelle. */
-function cotMonthsStatus(code, asOf) {
+function cotMonthsStatus(code, asOf, all) {
   const m = getMember(code) || {}; const t0 = asOf ? parseD(asOf) : today();
   const start = parseD(RULES.mutuelle_start); const adh = parseD(m.date_adhesion);
   const adhMonth = adh ? new Date(adh.getFullYear(), adh.getMonth(), 1) : null;
@@ -251,16 +263,17 @@ function cotMonthsStatus(code, asOf) {
     idx++;
     // Le mois n'est « en retard » qu'une fois la réunion passée (le jour même, on peut encore payer)
     if (meet >= t0) break;
-    if (adhMonth && meet < adhMonth) continue;
+    const avant = !!adhMonth && meet < adhMonth;
+    if (avant && !all) continue;
     if (!held.has(monthKey(meet))) continue;
     const paid = cots.reduce((s, c) => (c.t <= +meet ? s + c.v : s), 0);
-    out.push({ key: monthKey(d), meet, idx, paid, late: paid + 0.01 < idx * COT(), valid: validMeetingMonth(monthKey(meet)) });
+    out.push({ key: monthKey(d), meet, idx, paid, late: paid + 0.01 < idx * COT(), avant, valid: validMeetingMonth(monthKey(meet)) });
   }
   return out;
 }
 /* Rubrique 2 : cotisations des 5 derniers mois (un mois est en retard si le cumul versé à la réunion est inférieur au cumul attendu) */
-function gridCotisation(code, asOf) {
-  const recent = cotMonthsStatus(code, asOf).filter((x) => x.valid).slice(-num(GRILLE.nb_mois_cot));
+function gridCotisation(code, asOf, old) {
+  const recent = cotMonthsStatus(code, asOf, !old).filter((x) => x.valid).slice(-num(GRILLE.nb_mois_cot));
   const nbLate = recent.filter((x) => x.late).length;
   return { pts: Math.max(0, num(GRILLE.pts_cotisation) - nbLate * num(GRILLE.ded_cot_mois)), max: num(GRILLE.pts_cotisation), nbLate, detail: recent };
 }
@@ -285,9 +298,9 @@ function gridCredits(code, asOf) {
   return { pts: sum(credits, (c) => c.pts), max: per * num(GRILLE.nb_credits), credits };
 }
 /* Score automatique (rubriques 1 à 3) ; la rubrique 4 vient des notes du comité */
-function creditScore(code, asOf) {
+function creditScore(code, asOf, old) {
   const s = memberStats(code, asOf);
-  const pres = gridPresence(code, asOf), cot = gridCotisation(code, asOf), cred = gridCredits(code, asOf);
+  const pres = gridPresence(code, asOf, old), cot = gridCotisation(code, asOf, old), cred = gridCredits(code, asOf);
   const auto = pres.pts + cot.pts + cred.pts;
   const autoMax = pres.max + cot.max + cred.max;
   const base = s.verte; // cotisations Caisse Verte à jour
@@ -298,10 +311,12 @@ function creditScore(code, asOf) {
 /* Évaluation complète d'une demande : automatique + moyenne des notes des membres du comité */
 function comiteMembers() { return DB.members.filter((m) => m.is_comite && m.statut !== 'Inactif').sort(sortByCode); }
 function evaluateDemande(d) {
-  const ev = d.evaluation || {};
-  const sc = creditScore(d.code_membre, d.date_demande);
-  const pres = ev.presence !== undefined && ev.presence !== null && ev.presence !== '' ? num(ev.presence) : sc.pres.pts;
-  const cot = ev.cotisation !== undefined && ev.cotisation !== null && ev.cotisation !== '' ? num(ev.cotisation) : sc.cot.pts;
+  const ev = d.evaluation || {}; const wait = d.statut === 'En attente';
+  const sc = creditScore(d.code_membre, d.date_demande, !wait && ev.gr !== 2);
+  // Grille en attente, enregistrée avant la règle des nouveaux membres : une note restée automatique suit la nouvelle règle
+  const o = wait && ev.gr !== 2 ? creditScore(d.code_membre, d.date_demande, true) : null;
+  const note = (k, now, was) => (ev[k] !== undefined && ev[k] !== null && ev[k] !== '' && !(o && num(ev[k]) === was) ? num(ev[k]) : now);
+  const pres = note('presence', sc.pres.pts, o && o.pres.pts); const cot = note('cotisation', sc.cot.pts, o && o.cot.pts);
   const cred = Array.isArray(ev.credits) && ev.credits.length ? sum(ev.credits) : sc.cred.pts;
   // Le demandeur ne note jamais sa propre demande, même s'il est membre du comité
   const graders = comiteMembers().filter((m) => m.code !== d.code_membre).map((m) => m.code);

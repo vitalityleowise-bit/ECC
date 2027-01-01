@@ -84,6 +84,8 @@ ACTIONS.demNew = (code) => {
   openModal({ title: 'Demande de prêt', body: demandeForm(fixed), submit: 'Envoyer la demande', onOpen: bindDemandePreview, onSubmit: saveDemande });
 };
 
+/* « dont 2 réunions avant son inscription » */
+function beforeNote(n, w) { return n ? ' <span class="muted">(' + L2('dont ' + n + ' ' + w + (n > 1 && w !== 'mois' ? 's' : '') + ' avant son inscription', n + ' ' + w + ' anvan li te enskri') + ')</span>' : ''; }
 /* Grille d'évaluation d'une demande */
 function gridTableHTML(d, editable) {
   const ev = evaluateDemande(d); const sc = ev.sc;
@@ -96,11 +98,11 @@ function gridTableHTML(d, editable) {
   let h = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rubrique</th><th class="c">Cote</th><th class="c">Constat</th><th class="n">Note</th></tr></thead><tbody>';
   h += sec('1. Régularité dans les rencontres (' + GRILLE.nb_reunions + ' dernières rencontres) — ' + GRILLE.pts_presence + ' pts');
   ['present', 'represente', 'retard', 'absence'].forEach((k, i) => {
-    h += '<tr><td>' + lbl[k] + '</td><td class="c num">' + (ded[k] ? '−' + fmt(ded[k]) : '0') + '</td><td class="c num">' + counts[k] + '</td>' + (i === 0 ? '<td class="n" rowspan="4">' + edit('presence', ev.pres, GRILLE.pts_presence) + '</td>' : '') + '</tr>';
+    h += '<tr><td>' + lbl[k] + (k === 'absence' ? beforeNote(sc.pres.detail.filter((a) => a.avant && a.type === k).length, L2('réunion', 'reyinyon')) : '') + '</td><td class="c num">' + (ded[k] ? '−' + fmt(ded[k]) : '0') + '</td><td class="c num">' + counts[k] + '</td>' + (i === 0 ? '<td class="n" rowspan="4">' + edit('presence', ev.pres, GRILLE.pts_presence) + '</td>' : '') + '</tr>';
   });
   h += sec('2. Régularité dans les cotisations (' + GRILLE.nb_mois_cot + ' derniers mois) — ' + GRILLE.pts_cotisation + ' pts');
   h += '<tr><td>Aucun retard</td><td class="c num">0</td><td class="c num">' + (sc.cot.detail.length - sc.cot.nbLate) + ' mois</td><td class="n" rowspan="2">' + edit('cotisation', ev.cot, GRILLE.pts_cotisation) + '</td></tr>';
-  h += '<tr><td>Retard</td><td class="c num">−' + fmt(GRILLE.ded_cot_mois) + '</td><td class="c num">' + sc.cot.nbLate + ' mois</td></tr>';
+  h += '<tr><td>Retard' + beforeNote(sc.cot.detail.filter((x) => x.avant && x.late).length, L2('mois', 'mwa')) + '</td><td class="c num">−' + fmt(GRILLE.ded_cot_mois) + '</td><td class="c num">' + sc.cot.nbLate + ' mois</td></tr>';
   h += sec('3. Historique des ' + GRILLE.nb_credits + ' derniers prêts (' + GRILLE.nb_mois_credit + ' derniers mois) — ' + GRILLE.nb_credits + ' × ' + GRILLE.pts_credit + ' pts');
   const evc = (d.evaluation && Array.isArray(d.evaluation.credits)) ? d.evaluation.credits : null;
   sc.cred.credits.forEach((c, i) => {
@@ -150,7 +152,7 @@ ACTIONS.demEval = (id) => {
         }
       }
       if (canGradeAll()) {
-        d.evaluation.presence = v.presence; d.evaluation.cotisation = v.cotisation;
+        d.evaluation.presence = v.presence; d.evaluation.cotisation = v.cotisation; d.evaluation.gr = 2;
         d.evaluation.credits = [0, 1, 2].slice(0, num(GRILLE.nb_credits)).map((i) => num(v['credit' + i]));
       }
       const ev = evaluateDemande(d); d.score_auto = ev.pres + ev.cot + ev.cred; if (ev.montant !== null) d.max_auto = ev.montant;
@@ -201,6 +203,8 @@ ACTIONS.demDecide = (id) => {
     onSubmit: (v) => {
       if (num(v.duree) > 24) { toast('Durée maximale : 24 mois.', 'err'); return false; }
       if (v.statut === 'Approuvée' && !ev.complete && !confirm('Toutes les notes du comité ne sont pas saisies. Approuver quand même ?')) return false;
+      // La note du jour de la décision est gardée : elle ne change plus après
+      if (v.statut !== 'En attente' && d.statut === 'En attente') { const e2 = evaluateDemande(d); d.evaluation = Object.assign({ notes_comite: {} }, d.evaluation, { presence: e2.pres, cotisation: e2.cot, gr: 2 }); }
       Object.assign(d, { statut: v.statut, date_decision: fmtD(v.date), montant_approuve: v.statut === 'Approuvée' ? num(v.montant) : 0, duree_approuvee: num(v.duree), grace_approuve: v.grace, membres_comite: v.membres, commentaire_comite: v.commentaire.trim() });
       noticeDecision(d); saveDB(); toast('Décision enregistrée.', 'ok'); render();
     },

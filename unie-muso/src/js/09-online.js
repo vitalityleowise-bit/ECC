@@ -118,6 +118,7 @@ function askNewPassword() {
 }
 ACTIONS.netInfo = () => {
   if (ONLINE.badPwd && SESSION) { askNewPassword(); return; }
+  pushNow();
   const last = ONLINE.lastSync ? ' Dernière synchronisation : ' + fmtDT(new Date(ONLINE.lastSync).toISOString()) + '.' : '';
   toast((ONLINE.detail || { off: 'Hors ligne : vos changements sont gardés et seront envoyés au retour d’Internet.', ok: 'En ligne : tout est enregistré sur le serveur.' }[ONLINE.status] || '') + last, ONLINE.status === 'err' ? 'err' : 'ok');
   if (isAdmin()) { STATE.ptab = 'enligne'; go('parametres'); }
@@ -508,11 +509,19 @@ function restartSync(mode) {
 function schedulePush() {
   asMe(noteDeletes); saveSyncState();
   if (!ONLINE.who) { if (ONLINE.status === 'off' && onlineAvailable()) setOnlineStatus('off', offText()); return; }
-  settleStatus(); pushSoon();
+  if (navigator.onLine && !ONLINE.failed) { ONLINE.pend = 0; setOnlineStatus('sync', L2('C’est enregistré sur cet appareil. L’envoi part tout seul quand vous arrêtez de saisir. Touchez ici pour envoyer maintenant.', 'Li anrejistre sou aparèy sa a. L ap voye pou kont li lè ou sispann ekri. Peze la pou voye kounya.')); } else settleStatus();
+  // Messages, annonces, demandes, fiches d'un membre : quelqu'un attend, envoi tout de suite. Le reste : groupé après la saisie.
+  if (Object.keys(COLLAB).some((a) => !(isFull() && (a === 'fiches' || a === 'depots')) && collabDirty(a).length)) pushSoon(); else pushQuiet();
 }
+/* Envoi groupé : attend que l'écran ne soit plus touché */
+function pushQuiet() {
+  clearTimeout(ONLINE.pushTimer); ONLINE.waiting = true;
+  ONLINE.pushTimer = setTimeout(() => (QUIET.left() > 0 ? pushQuiet() : pushSoon(1)), Math.max(800, QUIET.left()));
+}
+function pushNow() { if (ONLINE.waiting && ONLINE.who && navigator.onLine) pushSoon(1); }
 function pushSoon(ms) {
-  clearTimeout(ONLINE.pushTimer);
-  ONLINE.pushTimer = setTimeout(() => { if (ONLINE.who && navigator.onLine) pushAll().then(() => { ONLINE.lastSync = Date.now(); settleStatus(); }).catch(onlineFailed); }, ms || 800);
+  clearTimeout(ONLINE.pushTimer); ONLINE.waiting = true;
+  ONLINE.pushTimer = setTimeout(() => { ONLINE.waiting = false; if (ONLINE.who && navigator.onLine) pushAll().then(() => { ONLINE.lastSync = Date.now(); settleStatus(); }).catch(onlineFailed); }, ms || 800);
 }
 async function pushAll() {
   if (!ONLINE.who) return;
@@ -655,7 +664,7 @@ function afterRemoteChange() {
 const INBOX = [];
 function receive(fn) { INBOX.push(fn); if (!ONLINE.inTimer) ONLINE.inTimer = setTimeout(() => { ONLINE.inTimer = 0; drainInbox(); }, 60); }
 function drainInbox() {
-  if (!INBOX.length || uiBusy() || !ONLINE.me) return;
+  if (!INBOX.length || uiBusy() || !ONLINE.me || QUIET.left() > QUIET.ms - 1200) return; // écran touché à l'instant : on attend un peu
   let changed = false; INBOX.splice(0).forEach((f) => { try { if (f()) changed = true; } catch (e) { console.error('[UNIE-MUSO] réception', e); } });
   if (changed) {
     const me = mySelfCode(); if (me && ONLINE.prefLang && getMember(me)) getMember(me).lang = ONLINE.prefLang; // la langue choisie reste la sienne
@@ -664,7 +673,7 @@ function drainInbox() {
   }
   saveSyncState(); ONLINE.lastSync = Date.now();
   if (!ONLINE.pushing) settleStatus();
-  if (ONLINE.who && pendingCount(false)) pushSoon(); else schedulePublish();
+  if (ONLINE.who && pendingCount(false)) pushQuiet(); else schedulePublish();
 }
 setInterval(drainInbox, 700);
 function listenTable(t2, fail) {
@@ -799,11 +808,12 @@ function computeResumes() {
 function schedulePublish() { if (!isFull()) return; clearTimeout(ONLINE.pubTimer); ONLINE.pubTimer = setTimeout(publishResumes, 3000); }
 function publishResumes() {
   if (!ONLINE.who || !isFull() || ONLINE.pushing || INBOX.length) return;
+  if (QUIET.left() > 0) { schedulePublish(); return; }
   const src = ROW_NAMES.filter((t2) => t2 !== 'resume' && t2 !== 'annuaire');
   if (src.concat('resume').some((t2) => !ONLINE.ready[t2]) || pendingCount(true)) return; // seulement avec des données complètes
   const st = syncState(); const key = hash2(src.map((t2) => stable(st.base[t2] || {})).join('|') + toISO(today()) + APP_VERSION);
   if (st.pubKey === key) return;
-  st.pubKey = key; const ch = computeResumes(); saveSyncState(); if (ch) pushSoon(50);
+  st.pubKey = key; const ch = computeResumes(); saveSyncState(); if (ch) pushQuiet();
 }
 
 /* Dernière connexion (vue par le trésorier) : au plus une écriture toutes les 10 minutes */

@@ -349,8 +349,11 @@ function bindGlobal() {
   const root = document.getElementById('root');
   root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go, b.dataset.param)));
   const lo = root.querySelector('[data-logout]'); if (lo) lo.addEventListener('click', () => {
-    const n = onlineAvailable() ? asMe(() => pendingCount(false), 0) : 0; if (!n) { logout(); return; }
-    confirmBox('Déconnexion', n + ' changement(s) ne sont pas encore envoyés. Ils restent gardés sur cet appareil et partiront quand vous vous reconnecterez ici avec Internet. Se déconnecter quand même ?', logout, t('logout'));
+    const left = () => (onlineAvailable() ? asMe(() => pendingCount(false), 0) : 0); const n = left(); if (!n) { logout(); return; }
+    const ask = (k) => confirmBox('Déconnexion', k + ' changement(s) ne sont pas encore envoyés. Ils restent gardés sur cet appareil et partiront quand vous vous reconnecterez ici avec Internet. Se déconnecter quand même ?', logout, t('logout'));
+    // Saisie pas encore envoyée : elle part d'abord, puis la déconnexion se fait
+    if (!ONLINE.who || !navigator.onLine) { ask(n); return; }
+    toast(L2('Envoi de vos changements…', 'N ap voye chanjman ou yo…')); withTimeout(pushAll(), 8000).catch(() => {}).then(() => { if (!SESSION) return; const r = left(); if (r) ask(r); else logout(); });
   });
   // Menu sur téléphone : son état survit au réaffichage (dérouler un groupe ne le ferme pas)
   const app = root.querySelector('.app');
@@ -413,7 +416,7 @@ function panel(title, body, opts) {
     '</div><div class="panel-body' + (opts.flush ? ' flush' : '') + '">' + body + '</div>' + (opts.note ? '<div class="section-note">' + opts.note + '</div>' : '') + '</section>';
 }
 /* Longs tableaux : les premières lignes seulement, le reste à la demande (toujours complet à l'impression) */
-const ROWS_FIRST = 100; let CUT_ROWS = false;
+const ROWS_FIRST = window.innerWidth <= 700 ? 40 : 100; let CUT_ROWS = false;
 ACTIONS.moreRows = () => { STATE.rowMax = (STATE.rowMax || ROWS_FIRST) + 200; render(); };
 ACTIONS.allRows = () => { STATE.rowMax = Infinity; render(); };
 function fullTables() { if (CUT_ROWS && SESSION) ACTIONS.allRows(); }
